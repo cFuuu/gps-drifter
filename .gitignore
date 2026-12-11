@@ -1,0 +1,40 @@
+# ---- Local-only folders (never commit) ----
+# Reverse-engineering material: third-party APK, decompiled code, tools
+/reverse/
+# Project-local JDK / Android SDK
+/.toolchain/
+
+# ---- Gradle ----
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+
+# ---- Android ----
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+
+# ---- Signing keys / secrets ----
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+.env
+
+# ---- IDE ----
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
