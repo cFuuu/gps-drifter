@@ -79,6 +79,10 @@
     <string name="cancel">取消</string>
 
     <!-- Settings -->
+    <string name="settings_theme">外觀</string>
+    <string name="theme_system">跟隨系統</string>
+    <string name="theme_light">淺色</string>
+    <string name="theme_dark">深色</string>
     <string name="settings_map_source">地圖圖層來源</string>
     <string name="settings_route_planning">多點路徑規劃模式</string>
     <string name="route_foot">步行道路 (含登山步道)</string>

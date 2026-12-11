@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -43,6 +44,7 @@ import io.github.cfuuu.gpsdrifter.data.health.StepSync
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
 import io.github.cfuuu.gpsdrifter.data.settings.RoutePlanning
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
+import io.github.cfuuu.gpsdrifter.data.settings.ThemeMode
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
 
 @Composable
@@ -60,6 +62,12 @@ fun SettingsScreen(settings: SettingsStore) {
             modifier = Modifier.statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            SettingsCard(Icons.Filled.Palette, R.string.settings_theme) {
+                Radio(R.string.theme_system, settings.themeMode == ThemeMode.SYSTEM) { settings.updateThemeMode(ThemeMode.SYSTEM) }
+                Radio(R.string.theme_light, settings.themeMode == ThemeMode.LIGHT) { settings.updateThemeMode(ThemeMode.LIGHT) }
+                Radio(R.string.theme_dark, settings.themeMode == ThemeMode.DARK) { settings.updateThemeMode(ThemeMode.DARK) }
+            }
+
             SettingsCard(Icons.Filled.Layers, R.string.settings_map_source) {
                 Radio(R.string.layer_google_road, settings.mapLayer == MapLayer.GOOGLE_ROAD) { settings.updateMapLayer(MapLayer.GOOGLE_ROAD) }
                 Radio(R.string.layer_google_hybrid, settings.mapLayer == MapLayer.GOOGLE_HYBRID) { settings.updateMapLayer(MapLayer.GOOGLE_HYBRID) }

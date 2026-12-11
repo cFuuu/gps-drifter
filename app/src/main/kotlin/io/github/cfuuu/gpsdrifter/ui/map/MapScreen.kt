@@ -95,7 +95,7 @@ private enum class SaveTarget { PLACE, ROUTE }
 
 /** The map tab: full-screen map, search, layer and location buttons, and a collapsible control card. */
 @Composable
-fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore) {
+fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore, darkMap: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val status = MockLocationState.status
@@ -177,6 +177,7 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
     Box(modifier = Modifier.fillMaxSize()) {
         OsmMap(
             layer = settings.mapLayer,
+            dark = darkMap,
             center = if (vm.mode.isRoute) null else vm.center,
             radiusMeters = if (vm.mode == DriftMode.AROUND && vm.radiusMeters > 0) vm.radiusMeters else null,
             anchors = vm.anchors,
@@ -239,7 +240,7 @@ private fun TopBar(vm: DriftViewModel, settings: SettingsStore, modifier: Modifi
             Surface(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(28.dp),
-                tonalElevation = 6.dp,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shadowElevation = 4.dp,
             ) {
                 TextField(
@@ -261,7 +262,7 @@ private fun TopBar(vm: DriftViewModel, settings: SettingsStore, modifier: Modifi
             Box {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    tonalElevation = 6.dp,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     shadowElevation = 4.dp,
                     modifier = Modifier.clickable { layerMenu = true },
                 ) {
@@ -293,7 +294,7 @@ private fun TopBar(vm: DriftViewModel, settings: SettingsStore, modifier: Modifi
             }
         }
         vm.results?.let { found ->
-            Surface(shape = RoundedCornerShape(16.dp), tonalElevation = 6.dp, shadowElevation = 4.dp) {
+            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 4.dp) {
                 if (found.isEmpty()) {
                     Text(stringResource(R.string.map_no_results), modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
                 } else {
@@ -335,7 +336,7 @@ private fun ControlCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        tonalElevation = 3.dp,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         shadowElevation = 12.dp,
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

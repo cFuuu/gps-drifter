@@ -1,6 +1,8 @@
 package io.github.cfuuu.gpsdrifter.ui.map
 
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -25,12 +27,28 @@ import org.osmdroid.views.overlay.Polyline
 /** A request to move the camera; [version] makes repeated jumps to the same point still fire. */
 data class CameraJump(val target: GeoPoint, val version: Int)
 
+/**
+ * Dark road map: invert the lightness, then rotate hue by 180 degrees so greens and blues keep their
+ * colour family (a plain invert turns parks magenta). Same as CSS invert(1) hue-rotate(180deg).
+ */
+private val DARK_MAP_FILTER = ColorMatrixColorFilter(
+    ColorMatrix(
+        floatArrayOf(
+            0.574f, -1.430f, -0.144f, 0f, 255f,
+            -0.426f, -0.430f, -0.144f, 0f, 255f,
+            -0.426f, -1.430f, 0.856f, 0f, 255f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
+
 private fun GeoPoint.toOsm() = OsmPoint(latitude, longitude)
 
 /** osmdroid map with the app's overlays: center pin, radius circle, route, waypoint pins and live position. */
 @Composable
 fun OsmMap(
     layer: MapLayer,
+    dark: Boolean,
     center: GeoPoint?,
     radiusMeters: Double?,
     anchors: List<GeoPoint>,
@@ -97,6 +115,10 @@ fun OsmMap(
                 // Google tiles are already 512 px; OSM only has 256 px tiles, which need scaling to stay legible.
                 map.isTilesScaledToDpi = layer == MapLayer.OPEN_STREET_MAP
             }
+            // Dark theme: invert the road maps. Satellite imagery would look wrong inverted, so it stays as is.
+            map.overlayManager.tilesOverlay.setColorFilter(
+                if (dark && layer != MapLayer.GOOGLE_SATELLITE && layer != MapLayer.GOOGLE_HYBRID) DARK_MAP_FILTER else null,
+            )
             map.overlays.removeAll { it !is MapEventsOverlay }
 
             if (center != null && radiusMeters != null) {

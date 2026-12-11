@@ -31,6 +31,8 @@ import io.github.cfuuu.gpsdrifter.ui.library.FavoritesScreen
 import io.github.cfuuu.gpsdrifter.ui.map.MapScreen
 import io.github.cfuuu.gpsdrifter.ui.settings.SettingsScreen
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
+import io.github.cfuuu.gpsdrifter.ui.theme.GpsDrifterTheme
+import io.github.cfuuu.gpsdrifter.ui.theme.isAppDark
 
 private enum class Tab(val label: Int, val icon: ImageVector) {
     MAP(R.string.tab_map, Icons.Filled.Map),
@@ -51,6 +53,8 @@ fun AppRoot(vm: DriftViewModel) {
 
     BackHandler(enabled = tab != Tab.MAP) { tab = Tab.MAP }
 
+    val dark = isAppDark(settings.themeMode)
+    GpsDrifterTheme(dark = dark) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
@@ -67,7 +71,7 @@ fun AppRoot(vm: DriftViewModel) {
         },
     ) { inner ->
         Box(modifier = Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
-            MapScreen(vm = vm, settings = settings, library = library)
+            MapScreen(vm = vm, settings = settings, library = library, darkMap = dark)
             when (tab) {
                 Tab.MAP -> Unit
                 Tab.FAVORITES -> FavoritesScreen(
@@ -78,5 +82,6 @@ fun AppRoot(vm: DriftViewModel) {
                 Tab.SETTINGS -> SettingsScreen(settings = settings)
             }
         }
+    }
     }
 }

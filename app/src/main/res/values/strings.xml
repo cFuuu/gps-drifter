@@ -79,6 +79,10 @@
     <string name="cancel">Cancel</string>
 
     <!-- Settings -->
+    <string name="settings_theme">Appearance</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="settings_map_source">Map source</string>
     <string name="settings_route_planning">Multi-point route planning</string>
     <string name="route_foot">Walking paths (incl. trails)</string>
