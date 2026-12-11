@@ -1,4 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">定位漂移</string>
+    <string name="latitude">緯度</string>
+    <string name="longitude">經度</string>
+    <string name="start">開始</string>
+    <string name="stop">停止</string>
+    <string name="status_stopped">尚未啟動</string>
+    <string name="status_running">模擬定位中：%1$.5f, %2$.5f</string>
+    <string name="error_invalid_coordinates">請輸入介於 -90 到 90 的緯度，以及介於 -180 到 180 的經度。</string>
+    <string name="error_location_permission">需要定位權限才能執行模擬定位服務。</string>
+    <string name="error_need_mock_app">定位漂移尚未被選為模擬位置應用程式。請開啟「開發人員選項」，點選「選取模擬位置應用程式」，再選擇「定位漂移」。</string>
+    <string name="open_developer_options">開啟開發人員選項</string>
+    <string name="error_generic">無法啟動：%1$s</string>
+    <string name="notification_channel_name">模擬定位</string>
+    <string name="notification_title">定位漂移執行中</string>
+    <string name="notification_text">模擬定位中：%1$.5f, %2$.5f</string>
+    <string name="notification_stop">停止</string>
 </resources>
