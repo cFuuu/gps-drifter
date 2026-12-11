@@ -19,7 +19,9 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
       - name: Unit tests
-        run: ./gradlew :core:simulation:test
+        run: ./gradlew :core:simulation:test :app:testDebugUnitTest
+      - name: Lint
+        run: ./gradlew :app:lintDebug
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug
       - uses: actions/upload-artifact@v4
