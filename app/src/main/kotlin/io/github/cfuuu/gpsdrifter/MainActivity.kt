@@ -8,16 +8,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import io.github.cfuuu.gpsdrifter.ui.home.HomeScreen
+import androidx.lifecycle.ViewModelProvider
+import io.github.cfuuu.gpsdrifter.ui.AppRoot
+import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val viewModel = ViewModelProvider(this)[DriftViewModel::class.java]
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    HomeScreen()
+                    AppRoot(viewModel)
                 }
             }
         }

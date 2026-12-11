@@ -51,9 +51,21 @@ fun OsmMap(
             // Keep tiles in the app cache so no storage permission is needed.
             osmdroidBasePath = File(context.cacheDir, "osmdroid")
             osmdroidTileCache = File(context.cacheDir, "osmdroid/tiles")
+            // Load faster: more parallel downloads, a bigger disk cache, and keep tiles for a week because
+            // the tile servers send no useful cache headers.
+            tileDownloadThreads = 8
+            tileFileSystemThreads = 8
+            tileDownloadMaxQueueSize = 80
+            tileFileSystemMaxQueueSize = 80
+            tileFileSystemCacheMaxBytes = 600L * 1024 * 1024
+            tileFileSystemCacheTrimBytes = 450L * 1024 * 1024
+            expirationOverrideDuration = 7L * 24 * 60 * 60 * 1000
         }
         MapView(context).apply {
             setMultiTouchControls(true)
+            isHorizontalMapRepetitionEnabled = false
+            isVerticalMapRepetitionEnabled = false
+            zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
             minZoomLevel = 3.0
             maxZoomLevel = 20.0
             controller.setZoom(16.0)
@@ -82,6 +94,8 @@ fun OsmMap(
             if (map.tag != layer) {
                 map.setTileSource(layer.tileSource())
                 map.tag = layer
+                // Google tiles are already 512 px; OSM only has 256 px tiles, which need scaling to stay legible.
+                map.isTilesScaledToDpi = layer == MapLayer.OPEN_STREET_MAP
             }
             map.overlays.removeAll { it !is MapEventsOverlay }
 

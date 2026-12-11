@@ -16,15 +16,15 @@ enum class MapLayer(private val googleLayerCode: String?) {
     fun tileSource(): ITileSource = googleLayerCode?.let { googleTiles(name, it) } ?: TileSourceFactory.MAPNIK
 
     private companion object {
-        const val GOOGLE_TILE_HOST = "https://mt1.google.com/vt/"
+        val GOOGLE_TILE_HOSTS = Array(4) { "https://mt$it.google.com/vt/" }
 
         fun googleTiles(name: String, code: String): ITileSource =
-            object : OnlineTileSourceBase(name, 0, 20, 256, ".png", arrayOf(GOOGLE_TILE_HOST)) {
+            object : OnlineTileSourceBase(name, 0, 20, 512, ".png", GOOGLE_TILE_HOSTS) {
                 override fun getTileURLString(pMapTileIndex: Long): String =
-                    "${GOOGLE_TILE_HOST}lyrs=$code&hl=zh-TW" +
+                    "${baseUrl}lyrs=$code&hl=zh-TW" +
                         "&x=${MapTileIndex.getX(pMapTileIndex)}" +
                         "&y=${MapTileIndex.getY(pMapTileIndex)}" +
-                        "&z=${MapTileIndex.getZoom(pMapTileIndex)}"
+                        "&z=${MapTileIndex.getZoom(pMapTileIndex)}&scale=2" // 512 px tiles: sharp on high-density screens
             }
     }
 }

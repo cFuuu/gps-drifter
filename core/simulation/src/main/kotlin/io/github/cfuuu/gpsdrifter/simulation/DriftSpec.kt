@@ -26,8 +26,9 @@ sealed interface DriftSpec {
         val waypoints: List<GeoPoint>,
         val mode: PatrolMode = PatrolMode.LOOP,
         val speedMetersPerSecond: Double = 1.4,
+        val lateralSigmaMeters: Double = 1.5,
     ) : DriftSpec {
         override fun createEngine(random: Random): DriftEngine =
-            RoutePatrolDrift(waypoints, mode, speedMetersPerSecond, random = random)
+            RoutePatrolDrift(waypoints, mode, speedMetersPerSecond, lateralSigmaMeters, random)
     }
 }

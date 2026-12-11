@@ -4,10 +4,10 @@ import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import org.json.JSONException
 import org.json.JSONObject
 
-enum class RoutingProfile(val fossgisPath: String, val osrmProfile: String) {
-    FOOT("routed-foot/route/v1/foot", "foot"),
-    BIKE("routed-bike/route/v1/bike", "bike"),
-    CAR("routed-car/route/v1/driving", "driving"),
+enum class RoutingProfile(val fossgisPath: String, val osrmProfile: String, val defaultSpeedMetersPerSecond: Double) {
+    FOOT("routed-foot/route/v1/foot", "foot", 1.4),
+    BIKE("routed-bike/route/v1/bike", "bike", 4.5),
+    CAR("routed-car/route/v1/driving", "driving", 11.0),
 }
 
 /** Plans a route that follows roads by chaining OSRM requests between consecutive waypoints. */

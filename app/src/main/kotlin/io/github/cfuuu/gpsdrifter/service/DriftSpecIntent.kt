@@ -23,6 +23,7 @@ internal object DriftSpecIntent {
         is DriftSpec.Route -> intent.putExtra(MODE, "route")
             .putExtra(POINTS, flatten(spec.waypoints))
             .putExtra(PATROL, spec.mode.name).putExtra(SPEED, spec.speedMetersPerSecond)
+            .putExtra(SIGMA, spec.lateralSigmaMeters)
     }
 
     /** Returns null for missing or invalid extras. */
@@ -37,6 +38,7 @@ internal object DriftSpecIntent {
                 points,
                 PatrolMode.valueOf(intent.getStringExtra(PATROL) ?: PatrolMode.LOOP.name),
                 intent.getDoubleExtra(SPEED, 1.4),
+                intent.getDoubleExtra(SIGMA, 1.5),
             )
             else -> null
         }
