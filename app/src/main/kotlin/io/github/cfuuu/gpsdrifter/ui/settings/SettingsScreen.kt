@@ -7,13 +7,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -22,19 +30,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
+import io.github.cfuuu.gpsdrifter.data.settings.RoutePlanning
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
 
 @Composable
-fun SettingsScreen(settings: SettingsStore, onBack: () -> Unit) {
+fun SettingsScreen(settings: SettingsStore) {
     val context = LocalContext.current
     val healthAvailable = remember { StepSync.isAvailable(context) }
     var strideText by remember { mutableStateOf("%.2f".format(settings.strideMeters)) }
@@ -45,74 +57,91 @@ fun SettingsScreen(settings: SettingsStore, onBack: () -> Unit) {
 
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier.statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.map_back)) }
-                Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineSmall)
+            SettingsCard(Icons.Filled.Layers, R.string.settings_map_source) {
+                Radio(R.string.layer_google_road, settings.mapLayer == MapLayer.GOOGLE_ROAD) { settings.updateMapLayer(MapLayer.GOOGLE_ROAD) }
+                Radio(R.string.layer_google_hybrid, settings.mapLayer == MapLayer.GOOGLE_HYBRID) { settings.updateMapLayer(MapLayer.GOOGLE_HYBRID) }
+                Radio(R.string.layer_google_satellite, settings.mapLayer == MapLayer.GOOGLE_SATELLITE) { settings.updateMapLayer(MapLayer.GOOGLE_SATELLITE) }
+                Radio(R.string.layer_osm_full, settings.mapLayer == MapLayer.OPEN_STREET_MAP) { settings.updateMapLayer(MapLayer.OPEN_STREET_MAP) }
             }
 
-            Text(stringResource(R.string.settings_drift), style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((s, label) in listOf(
+            SettingsCard(Icons.AutoMirrored.Filled.DirectionsWalk, R.string.settings_route_planning) {
+                for ((value, label) in listOf(
+                    RoutePlanning.FOOT to R.string.route_foot,
+                    RoutePlanning.BIKE to R.string.route_bike,
+                    RoutePlanning.CAR to R.string.route_car,
+                    RoutePlanning.STRAIGHT to R.string.route_straight,
+                )) {
+                    Radio(label, settings.routePlanning == value) { settings.updateRoutePlanning(value) }
+                }
+            }
+
+            SettingsCard(Icons.Filled.Tune, R.string.settings_drift) {
+                for ((value, label) in listOf(
                     DriftStrength.OFF to R.string.drift_off,
                     DriftStrength.LOW to R.string.drift_low,
                     DriftStrength.NORMAL to R.string.drift_normal,
                     DriftStrength.HIGH to R.string.drift_high,
                 )) {
-                    FilterChip(
-                        selected = settings.driftStrength == s,
-                        onClick = { settings.updateDriftStrength(s) },
-                        label = { Text(stringResource(label)) },
-                    )
+                    Radio(label, settings.driftStrength == value) { settings.updateDriftStrength(value) }
                 }
             }
 
-            Text(stringResource(R.string.settings_layer), style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((l, label) in listOf(
-                    MapLayer.GOOGLE_ROAD to R.string.layer_google_road,
-                    MapLayer.GOOGLE_HYBRID to R.string.layer_google_hybrid,
-                    MapLayer.GOOGLE_SATELLITE to R.string.layer_google_satellite,
-                    MapLayer.OPEN_STREET_MAP to R.string.layer_osm,
-                )) {
-                    FilterChip(
-                        selected = settings.mapLayer == l,
-                        onClick = { settings.updateMapLayer(l) },
-                        label = { Text(stringResource(label)) },
-                    )
-                }
-            }
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.settings_steps), style = MaterialTheme.typography.titleMedium)
+            SettingsCard(Icons.Filled.MonitorHeart, R.string.settings_steps) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         stringResource(if (healthAvailable) R.string.settings_steps_desc else R.string.settings_hc_unavailable),
                         style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = settings.stepSyncEnabled,
+                        enabled = healthAvailable,
+                        onCheckedChange = { on ->
+                            if (on) healthPermission.launch(StepSync.PERMISSIONS) else settings.updateStepSync(false)
+                        },
                     )
                 }
-                Switch(
-                    checked = settings.stepSyncEnabled,
-                    enabled = healthAvailable,
-                    onCheckedChange = { on ->
-                        if (on) healthPermission.launch(StepSync.PERMISSIONS) else settings.updateStepSync(false)
+                OutlinedTextField(
+                    value = strideText,
+                    onValueChange = {
+                        strideText = it
+                        it.trim().toDoubleOrNull()?.let(settings::updateStride)
                     },
+                    label = { Text(stringResource(R.string.settings_stride)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-            OutlinedTextField(
-                value = strideText,
-                onValueChange = {
-                    strideText = it
-                    it.trim().toDoubleOrNull()?.let(settings::updateStride)
-                },
-                label = { Text(stringResource(R.string.settings_stride)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
 
             Text(stringResource(R.string.settings_note), style = MaterialTheme.typography.bodySmall)
         }
+    }
+}
+
+@Composable
+private fun SettingsCard(icon: ImageVector, title: Int, content: @Composable () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            }
+            Column(modifier = Modifier.selectableGroup()) { content() }
+        }
+    }
+}
+
+@Composable
+private fun Radio(label: Int, selected: Boolean, onSelect: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect, role = Role.RadioButton).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(stringResource(label))
     }
 }

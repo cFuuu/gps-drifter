@@ -117,8 +117,8 @@ fun OsmMap(
                 }
             }
             val pins = if (center != null) listOf(center) else anchors
-            pins.forEach { map.overlays += pin(map, it, null) }
-            livePoint?.let { map.overlays += pin(map, it, liveDot()) }
+            pins.forEach { map.overlays += pin(map, it, dot(Color.rgb(229, 57, 53))) }
+            livePoint?.let { map.overlays += pin(map, it, dot(Color.rgb(66, 133, 244))) }
 
             if (jump != null && jump.version != handledJump[0]) {
                 handledJump[0] = jump.version
@@ -129,21 +129,17 @@ fun OsmMap(
     )
 }
 
-private fun pin(map: MapView, point: GeoPoint, icon: GradientDrawable?) = Marker(map).apply {
+private fun pin(map: MapView, point: GeoPoint, icon: GradientDrawable) = Marker(map).apply {
     position = point.toOsm()
     setInfoWindow(null)
     setOnMarkerClickListener { _, _ -> false } // let taps fall through to the map
-    if (icon != null) {
-        setIcon(icon)
-        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-    } else {
-        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-    }
+    setIcon(icon)
+    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
 }
 
-private fun liveDot() = GradientDrawable().apply {
+private fun dot(fill: Int) = GradientDrawable().apply {
     shape = GradientDrawable.OVAL
-    setColor(Color.rgb(66, 133, 244))
+    setColor(fill)
     setStroke(4, Color.WHITE)
     setSize(36, 36)
 }

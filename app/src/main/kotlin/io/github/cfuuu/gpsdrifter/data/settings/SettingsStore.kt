@@ -18,6 +18,8 @@ class SettingsStore(context: Context) {
         private set
     var driftStrength by mutableStateOf(enumPref("drift_strength", DriftStrength.NORMAL))
         private set
+    var routePlanning by mutableStateOf(enumPref("route_planning", RoutePlanning.FOOT))
+        private set
     var stepSyncEnabled by mutableStateOf(prefs.getBoolean("step_sync", false))
         private set
     var strideMeters by mutableDoubleStateOf(prefs.getFloat("stride", StepCounter.DEFAULT_STRIDE_METERS.toFloat()).toDouble())
@@ -25,6 +27,7 @@ class SettingsStore(context: Context) {
 
     fun updateMapLayer(value: MapLayer) { mapLayer = value; prefs.edit { putString("map_layer", value.name) } }
     fun updateDriftStrength(value: DriftStrength) { driftStrength = value; prefs.edit { putString("drift_strength", value.name) } }
+    fun updateRoutePlanning(value: RoutePlanning) { routePlanning = value; prefs.edit { putString("route_planning", value.name) } }
     fun updateStepSync(value: Boolean) { stepSyncEnabled = value; prefs.edit { putBoolean("step_sync", value) } }
 
     /** Ignores values outside a believable stride (0.3 to 1.5 m). */

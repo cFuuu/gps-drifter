@@ -1,79 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">GPS Drifter</string>
-    <string name="start">Start</string>
-    <string name="stop">Stop</string>
-    <string name="status_running">Mocking location: %1$.5f, %2$.5f</string>
-    <string name="error_location_permission">Location permission is required to run the mock location service.</string>
-    <string name="error_need_mock_app">GPS Drifter is not the selected mock location app. Open Developer options, tap \"Select mock location app\" and choose GPS Drifter.</string>
-    <string name="open_developer_options">Open Developer options</string>
-    <string name="error_generic">Could not start: %1$s</string>
-    <string name="notification_channel_name">Mock location</string>
-    <string name="notification_title">GPS Drifter is running</string>
-    <string name="notification_stop">Stop</string>
-    <string name="mode_stationary">Stay put</string>
-    <string name="mode_wander">Wander</string>
-    <string name="mode_route">Route</string>
-    <string name="speed_mps">Speed (m/s)</string>
-    <string name="patrol_loop">Loop</string>
-    <string name="patrol_ping_pong">Back and forth</string>
+
+    <!-- Tabs -->
+    <string name="tab_map">Map</string>
+    <string name="tab_favorites">Favorites</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Map -->
     <string name="map_search_hint">Search a place</string>
-    <string name="map_search">Search</string>
     <string name="map_no_results">No results (check your connection)</string>
-    <string name="map_back">Back</string>
-    <string name="layer_google_road">Street</string>
-    <string name="layer_google_hybrid">Hybrid</string>
-    <string name="layer_google_satellite">Satellite</string>
+    <string name="my_location">My location</string>
+    <string name="location_unavailable">Could not get your location.</string>
+    <string name="layer_google">Google</string>
     <string name="layer_osm">OSM</string>
-    <string name="map_hint_center">Tap the map to set the center point.</string>
-    <string name="map_hint_route">Tap the map to add waypoints in order.</string>
-    <string name="map_undo">Undo</string>
-    <string name="map_clear">Clear</string>
-    <string name="map_plan_road">Follow roads</string>
-    <string name="map_planning">Planning…</string>
-    <string name="map_plan_failed">Could not plan a road route. Check your connection or move the points closer to roads.</string>
-    <string name="profile_foot">Walk</string>
-    <string name="profile_bike">Bike</string>
-    <string name="profile_car">Drive</string>
-    <string name="notification_running">Simulating location</string>
-    <string name="notification_paused">Paused</string>
+    <string name="layer_google_road">Google Street</string>
+    <string name="layer_google_hybrid">Google Hybrid</string>
+    <string name="layer_google_satellite">Google Satellite</string>
+    <string name="layer_osm_full">OpenStreetMap</string>
+
+    <!-- Control panel -->
+    <string name="panel_title">Simulation</string>
+    <string name="mode_around">Around a point</string>
+    <string name="mode_loop">Route loop</string>
+    <string name="mode_ping_pong">Route back and forth</string>
+    <string name="radius_label">Radius</string>
+    <string name="speed_label">Speed</string>
+    <string name="radius_value">%1$d m</string>
+    <string name="speed_value">%1$.1f km/h</string>
+    <string name="preset_stay">0 m</string>
+    <string name="preset_walk">Walk 5</string>
+    <string name="preset_jog">Jog 10</string>
+    <string name="preset_bike">Bike 18</string>
+    <string name="preset_drive">Drive 40</string>
+    <string name="start_simulation">Start</string>
+    <string name="stop_simulation">Stop</string>
     <string name="pause">Pause</string>
     <string name="resume">Resume</string>
-    <string name="health_rationale">GPS Drifter can write the steps and distance of a simulated walk to Health Connect. Every record is marked as a manual entry. You can turn this off in Settings at any time.</string>
-    <string name="my_location">My location</string>
-    <string name="layers">Layers</string>
-    <string name="favorites">Favorites</string>
-    <string name="settings">Settings</string>
     <string name="save_place">Save place</string>
     <string name="save_route">Save route</string>
-    <string name="name_prompt">Name</string>
-    <string name="ok">OK</string>
-    <string name="cancel">Cancel</string>
-    <string name="delete">Delete</string>
-    <string name="rename">Rename</string>
-    <string name="load">Load</string>
+    <string name="hint_around">Tap the map to set the center point.</string>
+    <string name="hint_route">Tap the map to add waypoints in order.</string>
+    <string name="center_label">Center: %1$.5f, %2$.5f</string>
+    <string name="points_count">Waypoints: %1$d</string>
+    <string name="route_undo">Undo</string>
+    <string name="route_clear">Clear</string>
+    <string name="route_plan_road">Follow roads</string>
+    <string name="route_planning">Planning…</string>
+    <string name="route_plan_failed">Could not plan a road route. Check your connection or move the points closer to roads.</string>
     <string name="needs_center">Tap the map to choose a center point first.</string>
     <string name="needs_two_points">Add at least 2 different waypoints.</string>
-    <string name="bad_speed">Speed and radius must be positive.</string>
-    <string name="center_label">Center: %115f, %215f</string>
-    <string name="points_count">%1 waypoints</string>
-    <string name="radius_value">Radius: %1 m</string>
-    <string name="status_paused">Paused at %115f, %215f</string>
-    <string name="steps_written">Steps written: %1</string>
-    <string name="location_unavailable">Could not get your location.</string>
-    <string name="empty_library">Nothing saved yet.</string>
-    <string name="places">Places</string>
-    <string name="routes">Routes</string>
-    <string name="route_points">%1 points</string>
+    <string name="bad_speed">Speed must be positive.</string>
+
+    <!-- Status -->
+    <string name="status_running">Simulating: %1$.5f, %2$.5f</string>
+    <string name="status_paused">Paused at %1$.5f, %2$.5f</string>
+    <string name="steps_written">Steps written: %1$d</string>
+    <string name="error_location_permission">Location permission is required to run the simulation.</string>
+    <string name="error_need_mock_app">GPS Drifter is not selected as the mock location app. Turn on Developer options, then choose it under \"Select mock location app\".</string>
+    <string name="open_developer_options">Open Developer options</string>
+    <string name="error_generic">Could not start: %1$s</string>
+
+    <!-- Favorites -->
+    <string name="favorite_places">Places (%1$d)</string>
+    <string name="saved_routes">Routes (%1$d)</string>
+    <string name="empty_places">No saved places yet\nTap \"Save place\" on the map or the + button to add one</string>
+    <string name="empty_routes">No saved routes yet\nAdd waypoints on the map, then tap \"Save route\"</string>
+    <string name="route_points">Points: %1$d</string>
+    <string name="add_place">Add place</string>
+    <string name="name_prompt">Name</string>
+    <string name="latitude">Latitude</string>
+    <string name="longitude">Longitude</string>
+    <string name="error_invalid_coordinates">Invalid latitude or longitude.</string>
+    <string name="load">Load</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Settings -->
+    <string name="settings_map_source">Map source</string>
+    <string name="settings_route_planning">Multi-point route planning</string>
+    <string name="route_foot">Walking paths (incl. trails)</string>
+    <string name="route_bike">Bike roads</string>
+    <string name="route_car">Car roads</string>
+    <string name="route_straight">Straight lines only</string>
     <string name="settings_drift">Drift strength</string>
     <string name="drift_off">Off (exact)</string>
     <string name="drift_low">Low</string>
     <string name="drift_normal">Normal</string>
     <string name="drift_high">High</string>
     <string name="settings_steps">Write steps to Health Connect</string>
-    <string name="settings_steps_desc">Only for Wander and Route. Records are marked as manual entries.</string>
+    <string name="settings_steps_desc">Only for Around (radius above 0) and Routes. Records are marked as manual entries.</string>
     <string name="settings_hc_unavailable">Health Connect is not available on this device.</string>
     <string name="settings_stride">Stride length (m)</string>
-    <string name="settings_layer">Default map</string>
     <string name="settings_note">Android always flags mock locations, so other apps can still detect them.</string>
+    <string name="health_rationale">GPS Drifter can write the steps and distance of a simulated walk to Health Connect. Every record is marked as a manual entry. You can turn this off in Settings at any time.</string>
+
+    <!-- Notification -->
+    <string name="notification_channel_name">Location simulation</string>
+    <string name="notification_title">GPS Drifter</string>
+    <string name="notification_running">Simulating location</string>
+    <string name="notification_paused">Paused</string>
+    <string name="notification_stop">Stop</string>
 </resources>

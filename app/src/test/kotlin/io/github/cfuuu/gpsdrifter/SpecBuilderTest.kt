@@ -20,37 +20,45 @@ class SpecBuilderTest {
         radius: Double = 30.0,
         anchors: List<GeoPoint> = emptyList(),
         road: List<GeoPoint>? = null,
-        speed: Double = 1.4,
+        speedKmh: Double = 5.0,
         strength: DriftStrength = DriftStrength.NORMAL,
-    ) = SpecBuilder.build(mode, center, radius, anchors, road, speed, PatrolMode.LOOP, strength)
+    ) = SpecBuilder.build(mode, center, radius, anchors, road, speedKmh, strength)
 
     @Test
-    fun stationaryUsesStrengthSigma() {
-        assertEquals(Result.Ok(DriftSpec.Stationary(a, 4.5)), build(DriftMode.STATIONARY, strength = DriftStrength.HIGH))
-        assertEquals(Result.Ok(DriftSpec.Stationary(a, 0.0)), build(DriftMode.STATIONARY, strength = DriftStrength.OFF))
+    fun zeroRadiusHoldsStillUsingStrengthSigma() {
+        assertEquals(Result.Ok(DriftSpec.Stationary(a, 4.5)), build(DriftMode.AROUND, radius = 0.0, strength = DriftStrength.HIGH))
+        assertEquals(Result.Ok(DriftSpec.Stationary(a, 0.0)), build(DriftMode.AROUND, radius = 0.0, strength = DriftStrength.OFF))
     }
 
     @Test
-    fun centerModesNeedACenter() {
-        assertEquals(Result.NeedsCenter, build(DriftMode.STATIONARY, center = null))
-        assertEquals(Result.NeedsCenter, build(DriftMode.WANDER, center = null))
+    fun zeroRadiusIgnoresSpeed() {
+        assertEquals(Result.Ok(DriftSpec.Stationary(a, 2.5)), build(DriftMode.AROUND, radius = 0.0, speedKmh = 0.0))
     }
 
     @Test
-    fun wanderValidatesRadiusAndSpeed() {
-        assertEquals(Result.BadSpeed, build(DriftMode.WANDER, radius = 0.0))
-        assertEquals(Result.BadSpeed, build(DriftMode.WANDER, speed = 0.0))
-        assertEquals(Result.Ok(DriftSpec.Wander(a, 30.0, 1.4)), build(DriftMode.WANDER))
+    fun aroundNeedsACenter() = assertEquals(Result.NeedsCenter, build(DriftMode.AROUND, center = null))
+
+    @Test
+    fun positiveRadiusWandersAndConvertsKmhToMetersPerSecond() {
+        val result = build(DriftMode.AROUND, speedKmh = 3.6) as Result.Ok
+        assertEquals(DriftSpec.Wander(a, 30.0, 1.0), result.spec)
+        assertEquals(Result.BadSpeed, build(DriftMode.AROUND, speedKmh = 0.0))
     }
 
     @Test
-    fun routePrefersRoadPathAndNeedsTwoDistinctPoints() {
-        assertEquals(Result.NeedsTwoPoints, build(DriftMode.ROUTE, anchors = listOf(a)))
-        assertEquals(Result.NeedsTwoPoints, build(DriftMode.ROUTE, anchors = listOf(a, a)))
+    fun routeNeedsTwoDistinctPointsAndPrefersRoadPath() {
+        assertEquals(Result.NeedsTwoPoints, build(DriftMode.ROUTE_LOOP, anchors = listOf(a)))
+        assertEquals(Result.NeedsTwoPoints, build(DriftMode.ROUTE_LOOP, anchors = listOf(a, a)))
         val road = listOf(a, GeoPoint(25.05, 121.55), b)
-        val result = build(DriftMode.ROUTE, anchors = listOf(a, b), road = road) as Result.Ok
-        val spec = result.spec as DriftSpec.Route
+        val spec = (build(DriftMode.ROUTE_LOOP, anchors = listOf(a, b), road = road) as Result.Ok).spec as DriftSpec.Route
         assertEquals(road, spec.waypoints)
         assertEquals(1.5, spec.lateralSigmaMeters, 0.0)
+    }
+
+    @Test
+    fun routeModeSelectsPatrolStyle() {
+        fun patrol(mode: DriftMode) = ((build(mode, anchors = listOf(a, b)) as Result.Ok).spec as DriftSpec.Route).mode
+        assertEquals(PatrolMode.LOOP, patrol(DriftMode.ROUTE_LOOP))
+        assertEquals(PatrolMode.PING_PONG, patrol(DriftMode.ROUTE_PING_PONG))
     }
 }

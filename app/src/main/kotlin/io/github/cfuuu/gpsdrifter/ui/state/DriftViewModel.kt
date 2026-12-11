@@ -12,19 +12,15 @@ import io.github.cfuuu.gpsdrifter.data.net.RoutePlanner
 import io.github.cfuuu.gpsdrifter.data.net.RoutingProfile
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
-import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
 import io.github.cfuuu.gpsdrifter.ui.map.CameraJump
 import kotlinx.coroutines.launch
 
 /** What the user is setting up on the map. Survives rotation; the running state lives in the service. */
 class DriftViewModel : ViewModel() {
-    var mode by mutableStateOf(DriftMode.STATIONARY)
-    var transport by mutableStateOf(RoutingProfile.FOOT)
-        private set
+    var mode by mutableStateOf(DriftMode.AROUND)
     var center by mutableStateOf<GeoPoint?>(null)
-    var radiusMeters by mutableDoubleStateOf(30.0)
-    var speed by mutableDoubleStateOf(RoutingProfile.FOOT.defaultSpeedMetersPerSecond)
-    var patrol by mutableStateOf(PatrolMode.LOOP)
+    var radiusMeters by mutableDoubleStateOf(50.0)
+    var speedKmh by mutableDoubleStateOf(5.0)
 
     var anchors by mutableStateOf<List<GeoPoint>>(emptyList())
         private set
@@ -42,21 +38,13 @@ class DriftViewModel : ViewModel() {
 
     private var jumpVersion = 0
 
-    /** Changing transport also resets the speed to that transport's usual pace and invalidates planned roads. */
-    fun selectTransport(value: RoutingProfile) {
-        transport = value
-        speed = value.defaultSpeedMetersPerSecond
-        roadPath = null
-    }
-
     fun onMapTap(point: GeoPoint) {
-        when (mode) {
-            DriftMode.ROUTE -> {
-                anchors = anchors + point
-                roadPath = null
-                planFailed = false
-            }
-            else -> center = point
+        if (mode.isRoute) {
+            anchors = anchors + point
+            roadPath = null
+            planFailed = false
+        } else {
+            center = point
         }
     }
 
@@ -71,16 +59,21 @@ class DriftViewModel : ViewModel() {
         planFailed = false
     }
 
-    fun loadRoute(points: List<GeoPoint>, patrolMode: PatrolMode) {
-        mode = DriftMode.ROUTE
+    /** Forget a planned road, e.g. because the planning style in Settings changed. */
+    fun discardRoad() {
+        roadPath = null
+        planFailed = false
+    }
+
+    fun loadRoute(points: List<GeoPoint>, pingPong: Boolean) {
+        mode = if (pingPong) DriftMode.ROUTE_PING_PONG else DriftMode.ROUTE_LOOP
         anchors = points
         roadPath = null
-        patrol = patrolMode
         jumpTo(points.first())
     }
 
     fun loadPlace(point: GeoPoint) {
-        if (mode == DriftMode.ROUTE) mode = DriftMode.STATIONARY
+        mode = DriftMode.AROUND
         center = point
         jumpTo(point)
     }
@@ -97,21 +90,18 @@ class DriftViewModel : ViewModel() {
 
     fun pickSearchResult(result: PlaceResult) {
         results = null
-        if (mode == DriftMode.ROUTE) {
-            onMapTap(result.point)
-        } else {
-            center = result.point
-        }
+        onMapTap(result.point)
         jumpTo(result.point)
     }
 
-    fun planRoad() {
+    /** Looks up a road route through the points. */
+    fun planRoad(profile: RoutingProfile) {
         val points = anchors
         if (points.size < 2 || planning) return
         planning = true
         planFailed = false
         viewModelScope.launch {
-            val planned = RoutePlanner.plan(points, transport)
+            val planned = RoutePlanner.plan(points, profile)
             // Ignore the answer if the user edited the points while it was loading.
             if (points == anchors) {
                 roadPath = planned
@@ -122,5 +112,5 @@ class DriftViewModel : ViewModel() {
     }
 
     fun buildSpec(strength: DriftStrength) =
-        SpecBuilder.build(mode, center, radiusMeters, anchors, roadPath, speed, patrol, strength)
+        SpecBuilder.build(mode, center, radiusMeters, anchors, roadPath, speedKmh, strength)
 }

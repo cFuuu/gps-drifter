@@ -1,79 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">定位漂移</string>
-    <string name="start">開始</string>
-    <string name="stop">停止</string>
-    <string name="status_running">模擬定位中：%1$.5f, %2$.5f</string>
-    <string name="error_location_permission">需要定位權限才能執行模擬定位服務。</string>
-    <string name="error_need_mock_app">定位漂移尚未被選為模擬位置應用程式。請開啟「開發人員選項」，點選「選取模擬位置應用程式」，再選擇「定位漂移」。</string>
-    <string name="open_developer_options">開啟開發人員選項</string>
-    <string name="error_generic">無法啟動：%1$s</string>
-    <string name="notification_channel_name">模擬定位</string>
-    <string name="notification_title">定位漂移執行中</string>
-    <string name="notification_stop">停止</string>
-    <string name="mode_stationary">定點</string>
-    <string name="mode_wander">範圍漫步</string>
-    <string name="mode_route">路線</string>
-    <string name="speed_mps">速度（公尺/秒）</string>
-    <string name="patrol_loop">循環</string>
-    <string name="patrol_ping_pong">來回</string>
-    <string name="map_search_hint">搜尋地點</string>
-    <string name="map_search">搜尋</string>
+
+    <!-- Tabs -->
+    <string name="tab_map">地圖</string>
+    <string name="tab_favorites">喜好點</string>
+    <string name="tab_settings">設定</string>
+
+    <!-- Map -->
+    <string name="map_search_hint">搜尋地點、地址</string>
     <string name="map_no_results">沒有結果（請檢查網路）</string>
-    <string name="map_back">返回</string>
-    <string name="layer_google_road">街道</string>
-    <string name="layer_google_hybrid">混合</string>
-    <string name="layer_google_satellite">衛星</string>
+    <string name="my_location">我的位置</string>
+    <string name="location_unavailable">無法取得目前位置。</string>
+    <string name="layer_google">Google</string>
     <string name="layer_osm">OSM</string>
-    <string name="map_hint_center">點選地圖以設定中心點。</string>
-    <string name="map_hint_route">依序點選地圖以新增路徑點。</string>
-    <string name="map_undo">復原</string>
-    <string name="map_clear">清除</string>
-    <string name="map_plan_road">沿道路規劃</string>
-    <string name="map_planning">規劃中…</string>
-    <string name="map_plan_failed">無法規劃道路路線，請檢查網路，或把路徑點移到靠近道路的位置。</string>
-    <string name="profile_foot">步行</string>
-    <string name="profile_bike">單車</string>
-    <string name="profile_car">開車</string>
-    <string name="notification_running">正在模擬定位</string>
-    <string name="notification_paused">已暫停</string>
+    <string name="layer_google_road">Google 街道</string>
+    <string name="layer_google_hybrid">Google 混合衛星</string>
+    <string name="layer_google_satellite">Google 衛星</string>
+    <string name="layer_osm_full">OpenStreetMap</string>
+
+    <!-- Control panel -->
+    <string name="panel_title">模擬控制</string>
+    <string name="mode_around">固定周邊</string>
+    <string name="mode_loop">多點循環</string>
+    <string name="mode_ping_pong">多點來回</string>
+    <string name="radius_label">活動半徑</string>
+    <string name="speed_label">移動速度</string>
+    <string name="radius_value">%1$d m</string>
+    <string name="speed_value">%1$.1f km/h</string>
+    <string name="preset_stay">0m</string>
+    <string name="preset_walk">步行 5</string>
+    <string name="preset_jog">慢跑 10</string>
+    <string name="preset_bike">單車 18</string>
+    <string name="preset_drive">開車 40</string>
+    <string name="start_simulation">開始模擬</string>
+    <string name="stop_simulation">停止模擬</string>
     <string name="pause">暫停</string>
     <string name="resume">繼續</string>
-    <string name="health_rationale">定位漂移可將模擬行走的步數與距離寫入 Health Connect，每一筆都會標記為「手動輸入」。你可以隨時在設定中關閉。</string>
-    <string name="my_location">我的位置</string>
-    <string name="layers">圖層</string>
-    <string name="favorites">收藏</string>
-    <string name="settings">設定</string>
-    <string name="save_place">收藏此地</string>
+    <string name="save_place">收藏此點</string>
     <string name="save_route">儲存路線</string>
-    <string name="name_prompt">名稱</string>
-    <string name="ok">確定</string>
-    <string name="cancel">取消</string>
-    <string name="delete">刪除</string>
-    <string name="rename">重新命名</string>
-    <string name="load">載入</string>
+    <string name="hint_around">點選地圖以設定中心點。</string>
+    <string name="hint_route">依序點選地圖以新增路徑點。</string>
+    <string name="center_label">中心點：%1$.5f, %2$.5f</string>
+    <string name="points_count">%1$d 個路徑點</string>
+    <string name="route_undo">復原</string>
+    <string name="route_clear">清除</string>
+    <string name="route_plan_road">沿道路規劃</string>
+    <string name="route_planning">規劃中…</string>
+    <string name="route_plan_failed">無法規劃道路路線，請檢查網路，或把路徑點移到靠近道路的位置。</string>
     <string name="needs_center">請先點選地圖設定中心點。</string>
     <string name="needs_two_points">請至少新增 2 個不同的路徑點。</string>
-    <string name="bad_speed">速度與半徑必須是正數。</string>
-    <string name="center_label">中心點：%115f, %215f</string>
-    <string name="points_count">%1 個路徑點</string>
-    <string name="radius_value">半徑：%1 公尺</string>
-    <string name="status_paused">已暫停：%115f, %215f</string>
-    <string name="steps_written">已寫入步數：%1</string>
-    <string name="location_unavailable">無法取得目前位置。</string>
-    <string name="empty_library">尚未收藏任何內容。</string>
-    <string name="places">地點</string>
-    <string name="routes">路線</string>
-    <string name="route_points">%1 個點</string>
+    <string name="bad_speed">速度必須是正數。</string>
+
+    <!-- Status -->
+    <string name="status_running">模擬定位中：%1$.5f, %2$.5f</string>
+    <string name="status_paused">已暫停：%1$.5f, %2$.5f</string>
+    <string name="steps_written">已寫入步數：%1$d</string>
+    <string name="error_location_permission">需要定位權限才能執行模擬。</string>
+    <string name="error_need_mock_app">尚未被選為模擬位置應用程式。請開啟「開發人員選項」，在「選取模擬位置應用程式」中選擇「定位漂移」。</string>
+    <string name="open_developer_options">開啟開發人員選項</string>
+    <string name="error_generic">無法啟動：%1$s</string>
+
+    <!-- Favorites -->
+    <string name="favorite_places">喜好地點 (%1$d)</string>
+    <string name="saved_routes">已存路線 (%1$d)</string>
+    <string name="empty_places">尚無喜好地點\n可在地圖點擊「收藏此點」或按右下角新增</string>
+    <string name="empty_routes">尚無已存路線\n在地圖新增路徑點後，點擊「儲存路線」</string>
+    <string name="route_points">%1$d 個點</string>
+    <string name="add_place">新增地點</string>
+    <string name="name_prompt">名稱</string>
+    <string name="latitude">緯度</string>
+    <string name="longitude">經度</string>
+    <string name="error_invalid_coordinates">緯度或經度無效。</string>
+    <string name="load">載入</string>
+    <string name="rename">重新命名</string>
+    <string name="delete">刪除</string>
+    <string name="ok">確定</string>
+    <string name="cancel">取消</string>
+
+    <!-- Settings -->
+    <string name="settings_map_source">地圖圖層來源</string>
+    <string name="settings_route_planning">多點路徑規劃模式</string>
+    <string name="route_foot">步行道路 (含登山步道)</string>
+    <string name="route_bike">單車道路</string>
+    <string name="route_car">汽車道路</string>
+    <string name="route_straight">僅直線穿越</string>
     <string name="settings_drift">漂移強度</string>
     <string name="drift_off">關閉（精確）</string>
     <string name="drift_low">低</string>
     <string name="drift_normal">中</string>
     <string name="drift_high">高</string>
     <string name="settings_steps">將步數寫入 Health Connect</string>
-    <string name="settings_steps_desc">僅限範圍漫步與路線，記錄會標記為手動輸入。</string>
+    <string name="settings_steps_desc">僅限固定周邊（半徑大於 0）與路線，記錄會標記為手動輸入。</string>
     <string name="settings_hc_unavailable">此裝置無法使用 Health Connect。</string>
     <string name="settings_stride">步幅（公尺）</string>
-    <string name="settings_layer">預設地圖</string>
     <string name="settings_note">Android 一律會標記模擬位置，其他 App 仍可偵測到。</string>
+    <string name="health_rationale">定位漂移可將模擬行走的步數與距離寫入 Health Connect，每一筆都會標記為「手動輸入」。你可以隨時在設定中關閉。</string>
+
+    <!-- Notification -->
+    <string name="notification_channel_name">定位模擬</string>
+    <string name="notification_title">定位漂移</string>
+    <string name="notification_running">正在模擬定位</string>
+    <string name="notification_paused">已暫停</string>
+    <string name="notification_stop">停止</string>
 </resources>

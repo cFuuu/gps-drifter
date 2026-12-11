@@ -10,6 +10,8 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,40 +20,54 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import com.google.android.gms.location.LocationServices
@@ -60,7 +76,6 @@ import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
 import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
-import io.github.cfuuu.gpsdrifter.data.net.RoutingProfile
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.service.MockLocationService
 import io.github.cfuuu.gpsdrifter.service.MockLocationState
@@ -78,15 +93,9 @@ private val TAIPEI = GeoPoint(25.0330, 121.5654)
 
 private enum class SaveTarget { PLACE, ROUTE }
 
-/** The main screen: a full-screen map with search, layer/location buttons and a control panel. */
+/** The map tab: full-screen map, search, layer and location buttons, and a collapsible control card. */
 @Composable
-fun MapScreen(
-    vm: DriftViewModel,
-    settings: SettingsStore,
-    library: LibraryStore,
-    onOpenFavorites: () -> Unit,
-    onOpenSettings: () -> Unit,
-) {
+fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val status = MockLocationState.status
@@ -94,9 +103,11 @@ fun MapScreen(
 
     var message by remember { mutableStateOf<Int?>(null) }
     var saving by remember { mutableStateOf<SaveTarget?>(null) }
-    var layerMenu by remember { mutableStateOf(false) }
     var pendingSpec by remember { mutableStateOf<DriftSpec?>(null) }
     var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    // A road planned in one style is not valid in another.
+    LaunchedEffect(settings.routePlanning) { vm.discardRoad() }
 
     fun startService(spec: DriftSpec, steps: Boolean) {
         MockLocationService.start(context, spec, stepSync = steps, strideMeters = settings.strideMeters)
@@ -157,7 +168,7 @@ fun MapScreen(
                 } else {
                     message = null
                     vm.jumpTo(point)
-                    vm.onMapTap(point)
+                    if (running == null) vm.onMapTap(point)
                 }
             }
         }
@@ -166,8 +177,8 @@ fun MapScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         OsmMap(
             layer = settings.mapLayer,
-            center = if (vm.mode == DriftMode.ROUTE) null else vm.center,
-            radiusMeters = if (vm.mode == DriftMode.WANDER) vm.radiusMeters else null,
+            center = if (vm.mode.isRoute) null else vm.center,
+            radiusMeters = if (vm.mode == DriftMode.AROUND && vm.radiusMeters > 0) vm.radiusMeters else null,
             anchors = vm.anchors,
             path = vm.roadPath,
             livePoint = running?.point,
@@ -177,115 +188,24 @@ fun MapScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Search and results
-        Column(
-            modifier = Modifier
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .padding(end = 88.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Surface(shape = RoundedCornerShape(28.dp), tonalElevation = 6.dp, shadowElevation = 4.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp)) {
-                    TextField(
-                        value = vm.query,
-                        onValueChange = { vm.query = it },
-                        placeholder = { Text(stringResource(R.string.map_search_hint)) },
-                        singleLine = true,
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                        ),
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = vm::search) { Text(stringResource(R.string.map_search)) }
-                }
-            }
-            vm.results?.let { found ->
-                Surface(shape = RoundedCornerShape(16.dp), tonalElevation = 6.dp, shadowElevation = 4.dp) {
-                    if (found.isEmpty()) {
-                        Text(stringResource(R.string.map_no_results), modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
-                    } else {
-                        Column(modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
-                            found.forEach { r ->
-                                TextButton(onClick = { vm.pickSearchResult(r) }, modifier = Modifier.fillMaxWidth()) {
-                                    Text(r.name, maxLines = 2, modifier = Modifier.fillMaxWidth())
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        TopBar(vm = vm, settings = settings, modifier = Modifier.align(Alignment.TopCenter))
 
-        // Side buttons
         Column(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(8.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.End,
         ) {
-            Box {
-                SideButton(stringResource(R.string.layers)) { layerMenu = true }
-                DropdownMenu(expanded = layerMenu, onDismissRequest = { layerMenu = false }) {
-                    for ((l, label) in listOf(
-                        MapLayer.GOOGLE_ROAD to R.string.layer_google_road,
-                        MapLayer.GOOGLE_HYBRID to R.string.layer_google_hybrid,
-                        MapLayer.GOOGLE_SATELLITE to R.string.layer_google_satellite,
-                        MapLayer.OPEN_STREET_MAP to R.string.layer_osm,
-                    )) {
-                        DropdownMenuItem(
-                            text = { Text((if (settings.mapLayer == l) "✓ " else "") + stringResource(label)) },
-                            onClick = { settings.updateMapLayer(l); layerMenu = false },
-                        )
-                    }
-                }
+            SmallFloatingActionButton(onClick = ::onMyLocationClicked) {
+                Icon(Icons.Filled.MyLocation, contentDescription = stringResource(R.string.my_location))
             }
-            SideButton(stringResource(R.string.my_location), onClick = ::onMyLocationClicked)
-            SideButton(stringResource(R.string.favorites), onClick = onOpenFavorites)
-            SideButton(stringResource(R.string.settings), onClick = onOpenSettings)
-        }
-
-        // Control panel
-        Surface(
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            tonalElevation = 8.dp,
-            shadowElevation = 12.dp,
-        ) {
-            Column(
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                ControlPanel(
-                    vm = vm,
-                    editable = running == null,
-                    onSave = { saving = it },
-                )
-
-                StatusArea(status = status, message = message)
-
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    if (running == null) {
-                        Button(onClick = ::onStartClicked, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.start)) }
-                    } else {
-                        OutlinedButton(onClick = { MockLocationService.togglePause(context) }, modifier = Modifier.weight(1f)) {
-                            Text(stringResource(if (running.paused) R.string.resume else R.string.pause))
-                        }
-                        Button(onClick = { MockLocationService.stop(context) }, modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.stop))
-                        }
-                    }
-                }
-            }
+            ControlCard(
+                vm = vm,
+                settings = settings,
+                status = status,
+                message = message,
+                onStart = ::onStartClicked,
+                onSave = { saving = it },
+            )
         }
     }
 
@@ -296,7 +216,10 @@ fun MapScreen(
             onConfirm = { name ->
                 when (target) {
                     SaveTarget.PLACE -> vm.center?.let { library.addPlace(name, it) }
-                    SaveTarget.ROUTE -> (vm.roadPath ?: vm.anchors).takeIf { it.size >= 2 }?.let { library.addRoute(name, it, vm.patrol) }
+                    SaveTarget.ROUTE -> (vm.roadPath ?: vm.anchors).takeIf { it.size >= 2 }?.let {
+                        val pattern = if (vm.mode == DriftMode.ROUTE_PING_PONG) PatrolMode.PING_PONG else PatrolMode.LOOP
+                        library.addRoute(name, it, pattern)
+                    }
                 }
                 saving = null
             },
@@ -306,97 +229,251 @@ fun MapScreen(
 }
 
 @Composable
-private fun SideButton(label: String, onClick: () -> Unit) {
-    FilledTonalButton(
-        onClick = onClick,
-        modifier = Modifier.width(80.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-    ) { Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
-}
-
-@Composable
-private fun ControlPanel(vm: DriftViewModel, editable: Boolean, onSave: (SaveTarget) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((m, label) in listOf(
-            DriftMode.STATIONARY to R.string.mode_stationary,
-            DriftMode.WANDER to R.string.mode_wander,
-            DriftMode.ROUTE to R.string.mode_route,
-        )) {
-            FilterChip(selected = vm.mode == m, enabled = editable, onClick = { vm.mode = m }, label = { Text(stringResource(label)) })
-        }
-    }
-
-    if (vm.mode != DriftMode.STATIONARY) {
+private fun TopBar(vm: DriftViewModel, settings: SettingsStore, modifier: Modifier = Modifier) {
+    var layerMenu by remember { mutableStateOf(false) }
+    Column(
+        modifier = modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            for ((p, label) in listOf(
-                RoutingProfile.FOOT to R.string.profile_foot,
-                RoutingProfile.BIKE to R.string.profile_bike,
-                RoutingProfile.CAR to R.string.profile_car,
-            )) {
-                FilterChip(selected = vm.transport == p, enabled = editable, onClick = { vm.selectTransport(p) }, label = { Text(stringResource(label)) })
-            }
-        }
-        SpeedField(vm = vm, enabled = editable)
-    }
-
-    if (vm.mode != DriftMode.ROUTE) {
-        val center = vm.center
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                if (center == null) stringResource(R.string.map_hint_center)
-                else stringResource(R.string.center_label, center.latitude, center.longitude),
+            Surface(
                 modifier = Modifier.weight(1f),
-            )
-            TextButton(enabled = center != null, onClick = { onSave(SaveTarget.PLACE) }) { Text(stringResource(R.string.save_place)) }
-        }
-    }
-    if (vm.mode == DriftMode.WANDER) {
-        Text(stringResource(R.string.radius_value, vm.radiusMeters.toInt()))
-        @Suppress("DEPRECATION") // the replacement overload needs SliderState plumbing that adds nothing here
-        Slider(
-            value = vm.radiusMeters.toFloat(),
-            onValueChange = { vm.radiusMeters = it.toDouble().coerceIn(10.0, 500.0) },
-            valueRange = 10f..500f,
-            enabled = editable,
-        )
-    }
-    if (vm.mode == DriftMode.ROUTE) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((p, label) in listOf(PatrolMode.LOOP to R.string.patrol_loop, PatrolMode.PING_PONG to R.string.patrol_ping_pong)) {
-                FilterChip(selected = vm.patrol == p, enabled = editable, onClick = { vm.patrol = p }, label = { Text(stringResource(label)) })
+                shape = RoundedCornerShape(28.dp),
+                tonalElevation = 6.dp,
+                shadowElevation = 4.dp,
+            ) {
+                TextField(
+                    value = vm.query,
+                    onValueChange = { vm.query = it },
+                    placeholder = { Text(stringResource(R.string.map_search_hint), maxLines = 1) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { vm.search() }),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                )
+            }
+            Box {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    tonalElevation = 6.dp,
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.clickable { layerMenu = true },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(Icons.Filled.Layers, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            stringResource(if (settings.mapLayer == MapLayer.OPEN_STREET_MAP) R.string.layer_osm else R.string.layer_google),
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+                DropdownMenu(expanded = layerMenu, onDismissRequest = { layerMenu = false }) {
+                    for ((l, label) in listOf(
+                        MapLayer.GOOGLE_ROAD to R.string.layer_google_road,
+                        MapLayer.GOOGLE_HYBRID to R.string.layer_google_hybrid,
+                        MapLayer.GOOGLE_SATELLITE to R.string.layer_google_satellite,
+                        MapLayer.OPEN_STREET_MAP to R.string.layer_osm_full,
+                    )) {
+                        DropdownMenuItem(
+                            text = { Text((if (settings.mapLayer == l) "✓ " else "") + stringResource(label)) },
+                            onClick = { settings.updateMapLayer(l); layerMenu = false },
+                        )
+                    }
+                }
             }
         }
-        Text(
-            if (vm.anchors.isEmpty()) stringResource(R.string.map_hint_route)
-            else stringResource(R.string.points_count, (vm.roadPath ?: vm.anchors).size),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(enabled = editable && vm.anchors.isNotEmpty(), onClick = vm::undoPoint) { Text(stringResource(R.string.map_undo)) }
-            OutlinedButton(enabled = editable && vm.anchors.isNotEmpty(), onClick = vm::clearPoints) { Text(stringResource(R.string.map_clear)) }
-            OutlinedButton(enabled = editable && vm.anchors.size >= 2 && !vm.planning, onClick = vm::planRoad) {
-                Text(stringResource(if (vm.planning) R.string.map_planning else R.string.map_plan_road))
+        vm.results?.let { found ->
+            Surface(shape = RoundedCornerShape(16.dp), tonalElevation = 6.dp, shadowElevation = 4.dp) {
+                if (found.isEmpty()) {
+                    Text(stringResource(R.string.map_no_results), modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
+                } else {
+                    Column(modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                        found.forEach { r ->
+                            TextButton(onClick = { vm.pickSearchResult(r) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(r.name, maxLines = 2, modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                }
             }
         }
-        if (vm.planFailed) Text(stringResource(R.string.map_plan_failed), color = MaterialTheme.colorScheme.error)
-        TextButton(enabled = vm.anchors.size >= 2, onClick = { onSave(SaveTarget.ROUTE) }) { Text(stringResource(R.string.save_route)) }
     }
 }
 
 @Composable
-private fun SpeedField(vm: DriftViewModel, enabled: Boolean) {
-    // Reset the text whenever the speed is changed elsewhere (e.g. by picking another transport).
-    var text by remember(vm.transport) { mutableStateOf("%.1f".format(java.util.Locale.US, vm.speed)) }
-    OutlinedTextField(
-        value = text,
-        onValueChange = {
-            text = it
-            it.trim().toDoubleOrNull()?.takeIf { v -> v > 0 && v.isFinite() }?.let { v -> vm.speed = v }
+private fun ControlCard(
+    vm: DriftViewModel,
+    settings: SettingsStore,
+    status: MockLocationStatus,
+    message: Int?,
+    onStart: () -> Unit,
+    onSave: (SaveTarget) -> Unit,
+) {
+    val context = LocalContext.current
+    val running = status as? MockLocationStatus.Running
+    var expanded by rememberSaveable { mutableStateOf(true) }
+    val editable = running == null
+    val modeLabel = stringResource(
+        when (vm.mode) {
+            DriftMode.AROUND -> R.string.mode_around
+            DriftMode.ROUTE_LOOP -> R.string.mode_loop
+            DriftMode.ROUTE_PING_PONG -> R.string.mode_ping_pong
         },
-        label = { Text(stringResource(R.string.speed_mps)) },
-        singleLine = true,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
     )
+    val showSpeed = vm.mode.isRoute || vm.radiusMeters > 0
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        tonalElevation = 3.dp,
+        shadowElevation = 12.dp,
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    buildString {
+                        append(stringResource(R.string.panel_title)).append(" · ").append(modeLabel)
+                        if (showSpeed) append(" · ").append(stringResource(R.string.speed_value, vm.speedKmh))
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(if (expanded) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp, contentDescription = null)
+            }
+
+            if (expanded) {
+                Column(
+                    modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                        for ((m, label) in listOf(
+                            DriftMode.AROUND to R.string.mode_around,
+                            DriftMode.ROUTE_LOOP to R.string.mode_loop,
+                            DriftMode.ROUTE_PING_PONG to R.string.mode_ping_pong,
+                        )) {
+                            FilterChip(selected = vm.mode == m, enabled = editable, onClick = { vm.mode = m }, label = { Text(stringResource(label)) })
+                        }
+                    }
+
+                    if (vm.mode == DriftMode.AROUND) {
+                        val center = vm.center
+                        Text(
+                            if (center == null) stringResource(R.string.hint_around)
+                            else stringResource(R.string.center_label, center.latitude, center.longitude),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        ValueRow(R.string.radius_label, stringResource(R.string.radius_value, vm.radiusMeters.toInt()))
+                        LabeledSlider(vm.radiusMeters, 0.0..1000.0, editable) { vm.radiusMeters = it }
+                        Presets(
+                            listOf(R.string.preset_stay to 0.0, null to 50.0, null to 200.0, null to 500.0),
+                            editable,
+                        ) { vm.radiusMeters = it }
+                    } else {
+                        Text(
+                            if (vm.anchors.isEmpty()) stringResource(R.string.hint_route)
+                            else stringResource(R.string.points_count, (vm.roadPath ?: vm.anchors).size),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                            OutlinedButton(enabled = editable && vm.anchors.isNotEmpty(), onClick = vm::undoPoint) { Text(stringResource(R.string.route_undo)) }
+                            OutlinedButton(enabled = editable && vm.anchors.isNotEmpty(), onClick = vm::clearPoints) { Text(stringResource(R.string.route_clear)) }
+                            settings.routePlanning.profile?.let { profile ->
+                                OutlinedButton(enabled = editable && vm.anchors.size >= 2 && !vm.planning, onClick = { vm.planRoad(profile) }) {
+                                    Text(stringResource(if (vm.planning) R.string.route_planning else R.string.route_plan_road))
+                                }
+                            }
+                        }
+                        if (vm.planFailed) Text(stringResource(R.string.route_plan_failed), color = MaterialTheme.colorScheme.error)
+                    }
+
+                    if (showSpeed) {
+                        ValueRow(R.string.speed_label, stringResource(R.string.speed_value, vm.speedKmh))
+                        LabeledSlider(vm.speedKmh, 1.0..80.0, editable) { vm.speedKmh = it }
+                        Presets(
+                            listOf(R.string.preset_walk to 5.0, R.string.preset_jog to 10.0, R.string.preset_bike to 18.0, R.string.preset_drive to 40.0),
+                            editable,
+                        ) { vm.speedKmh = it }
+                    }
+                }
+            }
+
+            StatusArea(status = status, message = message)
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                if (running == null) {
+                    Button(onClick = onStart, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                        Text(stringResource(R.string.start_simulation), maxLines = 1)
+                    }
+                    val isRoute = vm.mode.isRoute
+                    OutlinedButton(
+                        enabled = if (isRoute) vm.anchors.size >= 2 else vm.center != null,
+                        onClick = { onSave(if (isRoute) SaveTarget.ROUTE else SaveTarget.PLACE) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Filled.BookmarkAdd, contentDescription = null)
+                        Text(stringResource(if (isRoute) R.string.save_route else R.string.save_place), maxLines = 1)
+                    }
+                } else {
+                    OutlinedButton(onClick = { MockLocationService.togglePause(context) }, modifier = Modifier.weight(1f)) {
+                        Icon(if (running.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, contentDescription = null)
+                        Text(stringResource(if (running.paused) R.string.resume else R.string.pause), maxLines = 1)
+                    }
+                    Button(onClick = { MockLocationService.stop(context) }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Filled.Stop, contentDescription = null)
+                        Text(stringResource(R.string.stop_simulation), maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ValueRow(label: Int, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
+        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Suppress("DEPRECATION") // The replacement overload needs SliderState plumbing that adds nothing here.
+@Composable
+private fun LabeledSlider(value: Double, range: ClosedFloatingPointRange<Double>, enabled: Boolean, onChange: (Double) -> Unit) {
+    Slider(
+        value = value.toFloat().coerceIn(range.start.toFloat(), range.endInclusive.toFloat()),
+        onValueChange = { onChange(it.toDouble()) },
+        valueRange = range.start.toFloat()..range.endInclusive.toFloat(),
+        enabled = enabled,
+    )
+}
+
+/** Quick-pick chips. A null label means "show the number itself". */
+@Composable
+private fun Presets(options: List<Pair<Int?, Double>>, enabled: Boolean, onPick: (Double) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+        options.forEach { (label, value) ->
+            AssistChip(
+                enabled = enabled,
+                onClick = { onPick(value) },
+                label = { Text(if (label != null) stringResource(label) else "${value.toInt()}m") },
+            )
+        }
+    }
 }
 
 @Composable
@@ -404,15 +481,14 @@ private fun StatusArea(status: MockLocationStatus, message: Int?) {
     val context = LocalContext.current
     message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
     when (status) {
-        is MockLocationStatus.Running -> Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                val p = status.point
-                Text(
-                    if (status.paused) stringResource(R.string.status_paused, p.latitude, p.longitude)
-                    else stringResource(R.string.status_running, p.latitude, p.longitude),
-                )
-                if (status.stepsWritten > 0) Text(stringResource(R.string.steps_written, status.stepsWritten.toInt()))
-            }
+        is MockLocationStatus.Running -> {
+            val p = status.point
+            Text(
+                if (status.paused) stringResource(R.string.status_paused, p.latitude, p.longitude)
+                else stringResource(R.string.status_running, p.latitude, p.longitude),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (status.stepsWritten > 0) Text(stringResource(R.string.steps_written, status.stepsWritten.toInt()), style = MaterialTheme.typography.bodySmall)
         }
         MockLocationStatus.NeedsMockApp -> Column {
             Text(stringResource(R.string.error_need_mock_app), color = MaterialTheme.colorScheme.error)
