@@ -17,19 +17,28 @@ import android.util.Log
 import androidx.core.app.ServiceCompat
 import io.github.cfuuu.gpsdrifter.MainActivity
 import io.github.cfuuu.gpsdrifter.R
+import android.os.SystemClock
+import io.github.cfuuu.gpsdrifter.simulation.DriftEngine
+import io.github.cfuuu.gpsdrifter.simulation.DriftSpec
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 
-/** Foreground service that keeps pushing a mock location once per second until stopped. */
+/** Foreground service that keeps pushing a mock location each second from a drift engine until stopped. */
 class MockLocationService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var controller: MockLocationController? = null
-    private var target: GeoPoint? = null
+    private var engine: DriftEngine? = null
+    private var lastTickMs = 0L
 
     private val pushTick = object : Runnable {
         override fun run() {
-            val point = target ?: return
+            val current = engine ?: return
+            val now = SystemClock.elapsedRealtime()
+            val dt = ((now - lastTickMs) / 1000.0).coerceIn(0.05, 10.0)
+            lastTickMs = now
             try {
-                controller?.push(point)
+                val sample = current.next(dt)
+                controller?.push(sample)
+                MockLocationState.status = MockLocationStatus.Running(sample.point)
             } catch (e: SecurityException) {
                 fail(MockLocationStatus.NeedsMockApp, e)
                 return
@@ -51,7 +60,8 @@ class MockLocationService : Service() {
 
     @SuppressLint("InlinedApi") // Constant is inlined; ServiceCompat ignores the type below API 29.
     private fun handleStart(intent: Intent) {
-        val point = readPoint(intent)
+        val spec = DriftSpecIntent.read(intent)
+        val point = spec?.let { DriftSpecIntent.anchor(it) }
         // startForegroundService() obliges us to call startForeground() quickly, even when about to fail.
         try {
             ServiceCompat.startForeground(
@@ -65,8 +75,8 @@ class MockLocationService : Service() {
             fail(MockLocationStatus.Failed(e.message), e)
             return
         }
-        if (point == null) {
-            fail(MockLocationStatus.Failed("missing coordinates"), null)
+        if (spec == null || point == null) {
+            fail(MockLocationStatus.Failed("invalid drift settings"), null)
             return
         }
 
@@ -83,7 +93,13 @@ class MockLocationService : Service() {
             }
             controller = newController
         }
-        target = point
+        engine = try {
+            spec.createEngine()
+        } catch (e: IllegalArgumentException) {
+            fail(MockLocationStatus.Failed(e.message), e)
+            return
+        }
+        lastTickMs = SystemClock.elapsedRealtime()
         MockLocationState.status = MockLocationStatus.Running(point)
         handler.removeCallbacks(pushTick)
         handler.post(pushTick)
@@ -99,21 +115,12 @@ class MockLocationService : Service() {
         handler.removeCallbacks(pushTick)
         controller?.stop()
         controller = null
-        target = null
+        engine = null
         // Keep an error visible to the UI; only a clean run goes back to Stopped.
         if (MockLocationState.status is MockLocationStatus.Running) {
             MockLocationState.status = MockLocationStatus.Stopped
         }
         super.onDestroy()
-    }
-
-    private fun readPoint(intent: Intent): GeoPoint? {
-        if (!intent.hasExtra(EXTRA_LATITUDE) || !intent.hasExtra(EXTRA_LONGITUDE)) return null
-        return try {
-            GeoPoint(intent.getDoubleExtra(EXTRA_LATITUDE, 0.0), intent.getDoubleExtra(EXTRA_LONGITUDE, 0.0))
-        } catch (_: IllegalArgumentException) {
-            null
-        }
     }
 
     private fun buildNotification(point: GeoPoint?): Notification {
@@ -156,15 +163,13 @@ class MockLocationService : Service() {
 
         private const val ACTION_START = "io.github.cfuuu.gpsdrifter.action.START"
         private const val ACTION_STOP = "io.github.cfuuu.gpsdrifter.action.STOP"
-        private const val EXTRA_LATITUDE = "latitude"
-        private const val EXTRA_LONGITUDE = "longitude"
 
         /** Must be called while the app is visible (Android restricts starting foreground services from the background). */
-        fun start(context: Context, point: GeoPoint) {
-            val intent = Intent(context, MockLocationService::class.java)
-                .setAction(ACTION_START)
-                .putExtra(EXTRA_LATITUDE, point.latitude)
-                .putExtra(EXTRA_LONGITUDE, point.longitude)
+        fun start(context: Context, spec: DriftSpec) {
+            val intent = DriftSpecIntent.write(
+                Intent(context, MockLocationService::class.java).setAction(ACTION_START),
+                spec,
+            )
             context.startForegroundService(intent)
         }
 

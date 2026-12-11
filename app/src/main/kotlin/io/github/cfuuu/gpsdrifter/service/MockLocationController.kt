@@ -9,7 +9,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import com.google.android.gms.location.LocationServices
-import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.simulation.LocationSample
 
 /**
  * Registers mock ("test") location providers and pushes locations to them.
@@ -49,13 +49,13 @@ class MockLocationController(context: Context) {
 
     /** @throws SecurityException if the mock location app selection was revoked while running. */
     @SuppressLint("InlinedApi") // "fused" is a compile-time String constant, valid on every API level.
-    fun push(point: GeoPoint) {
+    fun push(sample: LocationSample) {
         check(started) { "push() before start()" }
         for (name in FRAMEWORK_PROVIDERS) {
-            locationManager.setTestProviderLocation(name, buildLocation(name, point))
+            locationManager.setTestProviderLocation(name, buildLocation(name, sample))
         }
         ignoringErrors {
-            fused.setMockLocation(buildLocation(LocationManager.FUSED_PROVIDER, point))
+            fused.setMockLocation(buildLocation(LocationManager.FUSED_PROVIDER, sample))
                 .addOnFailureListener { Log.w(TAG, "fused setMockLocation failed", it) }
         }
     }
@@ -93,11 +93,12 @@ class MockLocationController(context: Context) {
         }
     }
 
-    private fun buildLocation(provider: String, point: GeoPoint) = Location(provider).apply {
-        latitude = point.latitude
-        longitude = point.longitude
-        accuracy = ACCURACY_METERS
-        speed = 0f
+    private fun buildLocation(provider: String, sample: LocationSample) = Location(provider).apply {
+        latitude = sample.point.latitude
+        longitude = sample.point.longitude
+        accuracy = sample.accuracyMeters.toFloat()
+        bearing = sample.bearingDegrees.toFloat()
+        speed = sample.speedMetersPerSecond.toFloat()
         time = System.currentTimeMillis()
         elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
     }
@@ -113,7 +114,6 @@ class MockLocationController(context: Context) {
 
     private companion object {
         const val TAG = "MockLocationController"
-        const val ACCURACY_METERS = 5f
 
         val FRAMEWORK_PROVIDERS = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
     }

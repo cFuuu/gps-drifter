@@ -16,4 +16,14 @@
     <string name="notification_title">定位漂移執行中</string>
     <string name="notification_text">模擬定位中：%1$.5f, %2$.5f</string>
     <string name="notification_stop">停止</string>
+    <string name="mode_stationary">定點</string>
+    <string name="mode_wander">範圍漫步</string>
+    <string name="mode_route">路線</string>
+    <string name="radius_meters">半徑（公尺）</string>
+    <string name="speed_mps">速度（公尺/秒）</string>
+    <string name="waypoints">路徑點（每行一組「緯度,經度」）</string>
+    <string name="patrol_loop">循環</string>
+    <string name="patrol_ping_pong">來回</string>
+    <string name="error_invalid_waypoints">請輸入至少 2 個有效路徑點，每行一組「緯度,經度」。</string>
+    <string name="error_invalid_number">半徑與速度必須是正數。</string>
 </resources>

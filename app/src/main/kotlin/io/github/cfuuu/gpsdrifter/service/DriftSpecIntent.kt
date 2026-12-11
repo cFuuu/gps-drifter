@@ -1,0 +1,64 @@
+package io.github.cfuuu.gpsdrifter.service
+
+import android.content.Intent
+import io.github.cfuuu.gpsdrifter.simulation.DriftSpec
+import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
+
+/** Serialises a [DriftSpec] into Intent extras and back (specs are small and simple). */
+internal object DriftSpecIntent {
+    private const val MODE = "spec_mode"
+    private const val POINTS = "spec_points" // flat lat,lon,lat,lon...
+    private const val RADIUS = "spec_radius"
+    private const val SPEED = "spec_speed"
+    private const val SIGMA = "spec_sigma"
+    private const val PATROL = "spec_patrol"
+
+    fun write(intent: Intent, spec: DriftSpec): Intent = when (spec) {
+        is DriftSpec.Stationary -> intent.putExtra(MODE, "stationary")
+            .putExtra(POINTS, flatten(listOf(spec.center))).putExtra(SIGMA, spec.sigmaMeters)
+        is DriftSpec.Wander -> intent.putExtra(MODE, "wander")
+            .putExtra(POINTS, flatten(listOf(spec.center)))
+            .putExtra(RADIUS, spec.radiusMeters).putExtra(SPEED, spec.speedMetersPerSecond)
+        is DriftSpec.Route -> intent.putExtra(MODE, "route")
+            .putExtra(POINTS, flatten(spec.waypoints))
+            .putExtra(PATROL, spec.mode.name).putExtra(SPEED, spec.speedMetersPerSecond)
+    }
+
+    /** Returns null for missing or invalid extras. */
+    fun read(intent: Intent): DriftSpec? = try {
+        val points = unflatten(intent.getDoubleArrayExtra(POINTS) ?: return null)
+        when (intent.getStringExtra(MODE)) {
+            "stationary" -> DriftSpec.Stationary(points.single(), intent.getDoubleExtra(SIGMA, 2.5))
+            "wander" -> DriftSpec.Wander(
+                points.single(), intent.getDoubleExtra(RADIUS, 30.0), intent.getDoubleExtra(SPEED, 1.2),
+            )
+            "route" -> DriftSpec.Route(
+                points,
+                PatrolMode.valueOf(intent.getStringExtra(PATROL) ?: PatrolMode.LOOP.name),
+                intent.getDoubleExtra(SPEED, 1.4),
+            )
+            else -> null
+        }
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: NoSuchElementException) {
+        null
+    }
+
+    /** First coordinate of a spec, used for display. */
+    fun anchor(spec: DriftSpec): GeoPoint = when (spec) {
+        is DriftSpec.Stationary -> spec.center
+        is DriftSpec.Wander -> spec.center
+        is DriftSpec.Route -> spec.waypoints.first()
+    }
+
+    private fun flatten(points: List<GeoPoint>) = DoubleArray(points.size * 2) {
+        if (it % 2 == 0) points[it / 2].latitude else points[it / 2].longitude
+    }
+
+    private fun unflatten(flat: DoubleArray): List<GeoPoint> {
+        require(flat.size % 2 == 0) { "odd coordinate array" }
+        return List(flat.size / 2) { GeoPoint(flat[it * 2], flat[it * 2 + 1]) }
+    }
+}

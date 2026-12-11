@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -27,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,7 +39,7 @@ import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.service.MockLocationService
 import io.github.cfuuu.gpsdrifter.service.MockLocationState
 import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
-import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
 
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier) {
@@ -45,9 +47,16 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     val status = MockLocationState.status
     val running = status is MockLocationStatus.Running
 
-    var latitude by rememberSaveable { mutableStateOf("25.0330") }
-    var longitude by rememberSaveable { mutableStateOf("121.5654") }
-    var invalidInput by rememberSaveable { mutableStateOf(false) }
+    val defaults = remember { DriftForm() }
+    var mode by rememberSaveable { mutableStateOf(defaults.mode) }
+    var latitude by rememberSaveable { mutableStateOf(defaults.latitude) }
+    var longitude by rememberSaveable { mutableStateOf(defaults.longitude) }
+    var radius by rememberSaveable { mutableStateOf(defaults.radius) }
+    var speed by rememberSaveable { mutableStateOf(defaults.speed) }
+    var waypoints by rememberSaveable { mutableStateOf(defaults.waypoints) }
+    var patrol by rememberSaveable { mutableStateOf(defaults.patrol) }
+    var formError by rememberSaveable { mutableStateOf<Int?>(null) }
+    fun form() = DriftForm(mode, latitude, longitude, radius, speed, waypoints, patrol)
     var permissionDenied by rememberSaveable { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -57,7 +66,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         val granted = hasLocationPermission(context)
         permissionDenied = !granted
         if (granted) {
-            GeoPoint.parseOrNull(latitude, longitude)?.let { MockLocationService.start(context, it) }
+            (form().toSpec() as? DriftForm.Result.Ok)?.let { MockLocationService.start(context, it.spec) }
         }
     }
 
@@ -69,45 +78,102 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            for ((m, label) in listOf(
+                DriftMode.STATIONARY to R.string.mode_stationary,
+                DriftMode.WANDER to R.string.mode_wander,
+                DriftMode.ROUTE to R.string.mode_route,
+            )) {
+                FilterChip(
+                    selected = mode == m,
+                    enabled = !running,
+                    onClick = { mode = m; formError = null },
+                    label = { Text(stringResource(label)) },
+                )
+            }
+        }
 
-        OutlinedTextField(
-            value = latitude,
-            onValueChange = { latitude = it },
-            label = { Text(stringResource(R.string.latitude)) },
-            singleLine = true,
-            enabled = !running,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = longitude,
-            onValueChange = { longitude = it },
-            label = { Text(stringResource(R.string.longitude)) },
-            singleLine = true,
-            enabled = !running,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (invalidInput) {
-            Text(
-                stringResource(R.string.error_invalid_coordinates),
-                color = MaterialTheme.colorScheme.error,
+        if (mode != DriftMode.ROUTE) {
+            OutlinedTextField(
+                value = latitude,
+                onValueChange = { latitude = it },
+                label = { Text(stringResource(R.string.latitude)) },
+                singleLine = true,
+                enabled = !running,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = longitude,
+                onValueChange = { longitude = it },
+                label = { Text(stringResource(R.string.longitude)) },
+                singleLine = true,
+                enabled = !running,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
+        if (mode == DriftMode.WANDER) {
+            OutlinedTextField(
+                value = radius,
+                onValueChange = { radius = it },
+                label = { Text(stringResource(R.string.radius_meters)) },
+                singleLine = true,
+                enabled = !running,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (mode == DriftMode.ROUTE) {
+            OutlinedTextField(
+                value = waypoints,
+                onValueChange = { waypoints = it },
+                label = { Text(stringResource(R.string.waypoints)) },
+                minLines = 4,
+                enabled = !running,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                for ((p, label) in listOf(
+                    PatrolMode.LOOP to R.string.patrol_loop,
+                    PatrolMode.PING_PONG to R.string.patrol_ping_pong,
+                )) {
+                    FilterChip(
+                        selected = patrol == p,
+                        enabled = !running,
+                        onClick = { patrol = p },
+                        label = { Text(stringResource(label)) },
+                    )
+                }
+            }
+        }
+        if (mode != DriftMode.STATIONARY) {
+            OutlinedTextField(
+                value = speed,
+                onValueChange = { speed = it },
+                label = { Text(stringResource(R.string.speed_mps)) },
+                singleLine = true,
+                enabled = !running,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        formError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
             Button(
                 enabled = !running,
                 modifier = Modifier.weight(1f),
                 onClick = {
-                    val point = GeoPoint.parseOrNull(latitude, longitude)
-                    invalidInput = point == null
-                    if (point != null) {
-                        if (hasLocationPermission(context)) {
-                            permissionDenied = false
-                            MockLocationService.start(context, point)
-                        } else {
-                            permissionLauncher.launch(requiredPermissions())
+                    when (val result = form().toSpec()) {
+                        is DriftForm.Result.Ok -> {
+                            formError = null
+                            if (hasLocationPermission(context)) {
+                                permissionDenied = false
+                                MockLocationService.start(context, result.spec)
+                            } else {
+                                permissionLauncher.launch(requiredPermissions())
+                            }
                         }
+                        DriftForm.Result.BadCoordinates -> formError = R.string.error_invalid_coordinates
+                        DriftForm.Result.BadWaypoints -> formError = R.string.error_invalid_waypoints
+                        DriftForm.Result.BadNumber -> formError = R.string.error_invalid_number
                     }
                 },
             ) { Text(stringResource(R.string.start)) }

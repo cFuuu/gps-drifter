@@ -16,4 +16,14 @@
     <string name="notification_title">GPS Drifter is running</string>
     <string name="notification_text">Mocking location: %1$.5f, %2$.5f</string>
     <string name="notification_stop">Stop</string>
+    <string name="mode_stationary">Stay put</string>
+    <string name="mode_wander">Wander</string>
+    <string name="mode_route">Route</string>
+    <string name="radius_meters">Radius (m)</string>
+    <string name="speed_mps">Speed (m/s)</string>
+    <string name="waypoints">Waypoints (one "lat,lon" per line)</string>
+    <string name="patrol_loop">Loop</string>
+    <string name="patrol_ping_pong">Back and forth</string>
+    <string name="error_invalid_waypoints">Enter at least 2 valid waypoints, one "lat,lon" per line.</string>
+    <string name="error_invalid_number">Radius and speed must be positive numbers.</string>
 </resources>
