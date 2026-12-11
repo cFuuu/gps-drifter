@@ -26,4 +26,25 @@
     <string name="patrol_ping_pong">來回</string>
     <string name="error_invalid_waypoints">請輸入至少 2 個有效路徑點，每行一組「緯度,經度」。</string>
     <string name="error_invalid_number">半徑與速度必須是正數。</string>
+    <string name="pick_on_map">從地圖選取</string>
+    <string name="map_search_hint">搜尋地點</string>
+    <string name="map_search">搜尋</string>
+    <string name="map_no_results">沒有結果（請檢查網路）</string>
+    <string name="map_confirm">使用</string>
+    <string name="map_back">返回</string>
+    <string name="layer_google_road">街道</string>
+    <string name="layer_google_hybrid">混合</string>
+    <string name="layer_google_satellite">衛星</string>
+    <string name="layer_osm">OSM</string>
+    <string name="map_hint_center">點選地圖以設定中心點。</string>
+    <string name="map_hint_route">依序點選地圖以新增路徑點。</string>
+    <string name="map_undo">復原</string>
+    <string name="map_clear">清除</string>
+    <string name="map_plan_road">沿道路規劃</string>
+    <string name="map_planning">規劃中…</string>
+    <string name="map_plan_failed">無法規劃道路路線，請檢查網路，或把路徑點移到靠近道路的位置。</string>
+    <string name="map_plan_done">道路路線已完成（%1 個點）。</string>
+    <string name="profile_foot">步行</string>
+    <string name="profile_bike">單車</string>
+    <string name="profile_car">開車</string>
 </resources>

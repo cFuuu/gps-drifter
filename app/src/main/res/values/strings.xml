@@ -26,4 +26,25 @@
     <string name="patrol_ping_pong">Back and forth</string>
     <string name="error_invalid_waypoints">Enter at least 2 valid waypoints, one "lat,lon" per line.</string>
     <string name="error_invalid_number">Radius and speed must be positive numbers.</string>
+    <string name="pick_on_map">Pick on map</string>
+    <string name="map_search_hint">Search a place</string>
+    <string name="map_search">Search</string>
+    <string name="map_no_results">No results (check your connection)</string>
+    <string name="map_confirm">Use this</string>
+    <string name="map_back">Back</string>
+    <string name="layer_google_road">Street</string>
+    <string name="layer_google_hybrid">Hybrid</string>
+    <string name="layer_google_satellite">Satellite</string>
+    <string name="layer_osm">OSM</string>
+    <string name="map_hint_center">Tap the map to set the center point.</string>
+    <string name="map_hint_route">Tap the map to add waypoints in order.</string>
+    <string name="map_undo">Undo</string>
+    <string name="map_clear">Clear</string>
+    <string name="map_plan_road">Follow roads</string>
+    <string name="map_planning">Planning…</string>
+    <string name="map_plan_failed">Could not plan a road route. Check your connection or move the points closer to roads.</string>
+    <string name="map_plan_done">Road route ready (%1 points).</string>
+    <string name="profile_foot">Walk</string>
+    <string name="profile_bike">Bike</string>
+    <string name="profile_car">Drive</string>
 </resources>

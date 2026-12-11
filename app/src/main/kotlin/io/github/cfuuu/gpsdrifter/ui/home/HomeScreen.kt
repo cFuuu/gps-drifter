@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +40,11 @@ import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.service.MockLocationService
 import io.github.cfuuu.gpsdrifter.service.MockLocationState
 import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
+import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
+import io.github.cfuuu.gpsdrifter.simulation.parseWaypointsOrNull
+import io.github.cfuuu.gpsdrifter.ui.map.MapPickerScreen
+import java.util.Locale
 
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier) {
@@ -55,6 +60,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     var speed by rememberSaveable { mutableStateOf(defaults.speed) }
     var waypoints by rememberSaveable { mutableStateOf(defaults.waypoints) }
     var patrol by rememberSaveable { mutableStateOf(defaults.patrol) }
+    var showMap by rememberSaveable { mutableStateOf(false) }
     var formError by rememberSaveable { mutableStateOf<Int?>(null) }
     fun form() = DriftForm(mode, latitude, longitude, radius, speed, waypoints, patrol)
     var permissionDenied by rememberSaveable { mutableStateOf(false) }
@@ -68,6 +74,29 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         if (granted) {
             (form().toSpec() as? DriftForm.Result.Ok)?.let { MockLocationService.start(context, it.spec) }
         }
+    }
+
+    if (showMap) {
+        BackHandler { showMap = false }
+        MapPickerScreen(
+            mode = mode,
+            initialCenter = GeoPoint.parseOrNull(latitude, longitude),
+            initialWaypoints = parseWaypointsOrNull(waypoints).orEmpty(),
+            radiusMeters = radius.trim().toDoubleOrNull()?.takeIf { it > 0 },
+            readOnly = running,
+            onConfirm = { picked, points ->
+                if (mode == DriftMode.ROUTE) {
+                    waypoints = points.joinToString("\n") { String.format(Locale.US, "%.6f,%.6f", it.latitude, it.longitude) }
+                } else if (picked != null) {
+                    latitude = String.format(Locale.US, "%.6f", picked.latitude)
+                    longitude = String.format(Locale.US, "%.6f", picked.longitude)
+                }
+                formError = null
+                showMap = false
+            },
+            onBack = { showMap = false },
+        )
+        return
     }
 
     Column(
@@ -91,6 +120,10 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     label = { Text(stringResource(label)) },
                 )
             }
+        }
+
+        OutlinedButton(onClick = { showMap = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.pick_on_map))
         }
 
         if (mode != DriftMode.ROUTE) {
