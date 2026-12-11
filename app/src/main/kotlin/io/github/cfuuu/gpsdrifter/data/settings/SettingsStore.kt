@@ -22,6 +22,21 @@ class SettingsStore(context: Context) {
         private set
     var themeMode by mutableStateOf(enumPref("theme_mode", ThemeMode.SYSTEM))
         private set
+    /** Last map view, so the app reopens where the user left off (those tiles are already cached). */
+    fun savedCamera(): Pair<io.github.cfuuu.gpsdrifter.simulation.GeoPoint, Double>? {
+        if (!prefs.contains("cam_lat")) return null
+        return try {
+            io.github.cfuuu.gpsdrifter.simulation.GeoPoint(prefs.getFloat("cam_lat", 0f).toDouble(), prefs.getFloat("cam_lon", 0f).toDouble()) to
+                prefs.getFloat("cam_zoom", 16f).toDouble()
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    fun saveCamera(lat: Double, lon: Double, zoom: Double) {
+        prefs.edit { putFloat("cam_lat", lat.toFloat()); putFloat("cam_lon", lon.toFloat()); putFloat("cam_zoom", zoom.toFloat()) }
+    }
+
     var stepSyncEnabled by mutableStateOf(prefs.getBoolean("step_sync", false))
         private set
     var strideMeters by mutableDoubleStateOf(prefs.getFloat("stride", StepCounter.DEFAULT_STRIDE_METERS.toFloat()).toDouble())

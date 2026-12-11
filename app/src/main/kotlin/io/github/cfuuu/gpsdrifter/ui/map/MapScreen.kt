@@ -100,6 +100,7 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
     val scope = rememberCoroutineScope()
     val status = MockLocationState.status
     val running = status as? MockLocationStatus.Running
+    val savedCamera = remember { settings.savedCamera() }
 
     var message by remember { mutableStateOf<Int?>(null) }
     var saving by remember { mutableStateOf<SaveTarget?>(null) }
@@ -183,7 +184,9 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             anchors = vm.anchors,
             path = vm.roadPath,
             livePoint = running?.point,
-            initialCamera = running?.point ?: vm.center ?: vm.anchors.firstOrNull() ?: TAIPEI,
+            initialCamera = running?.point ?: vm.center ?: vm.anchors.firstOrNull() ?: savedCamera?.first ?: TAIPEI,
+            initialZoom = savedCamera?.second ?: 16.0,
+            onCameraChanged = { c, z -> settings.saveCamera(c.latitude, c.longitude, z) },
             jump = vm.jump,
             onTap = { if (running == null) vm.onMapTap(it) },
             modifier = Modifier.fillMaxSize(),

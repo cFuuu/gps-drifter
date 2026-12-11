@@ -16,7 +16,10 @@ import io.github.cfuuu.gpsdrifter.data.map.MapLayer
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import java.io.File
 import org.osmdroid.config.Configuration
+import org.osmdroid.events.MapListener
 import org.osmdroid.events.MapEventsReceiver
+import org.osmdroid.events.ScrollEvent
+import org.osmdroid.events.ZoomEvent
 import org.osmdroid.util.GeoPoint as OsmPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
@@ -55,29 +58,34 @@ fun OsmMap(
     path: List<GeoPoint>?,
     livePoint: GeoPoint?,
     initialCamera: GeoPoint,
+    initialZoom: Double,
+    onCameraChanged: (GeoPoint, Double) -> Unit,
     jump: CameraJump?,
     onTap: (GeoPoint) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnCamera by rememberUpdatedState(onCameraChanged)
     val handledJump = remember { intArrayOf(-1) }
 
     val mapView = remember {
         Configuration.getInstance().apply {
             userAgentValue = context.packageName
             // Keep tiles in the app cache so no storage permission is needed.
-            osmdroidBasePath = File(context.cacheDir, "osmdroid")
-            osmdroidTileCache = File(context.cacheDir, "osmdroid/tiles")
-            // Load faster: more parallel downloads, a bigger disk cache, and keep tiles for a week because
+            // filesDir, not cacheDir: the system may empty cacheDir, and re-downloading tiles is the slow part.
+            osmdroidBasePath = File(context.filesDir, "osmdroid")
+            osmdroidTileCache = File(context.filesDir, "osmdroid/tiles")
+            // Load faster: more parallel downloads, a bigger disk cache, and keep tiles for a month because
             // the tile servers send no useful cache headers.
             tileDownloadThreads = 8
             tileFileSystemThreads = 8
             tileDownloadMaxQueueSize = 80
+            cacheMapTileOvershoot = 2 // also load a ring of tiles around the screen, so panning shows map instead of blanks
             tileFileSystemMaxQueueSize = 80
-            tileFileSystemCacheMaxBytes = 600L * 1024 * 1024
-            tileFileSystemCacheTrimBytes = 450L * 1024 * 1024
-            expirationOverrideDuration = 7L * 24 * 60 * 60 * 1000
+            tileFileSystemCacheMaxBytes = 400L * 1024 * 1024
+            tileFileSystemCacheTrimBytes = 300L * 1024 * 1024
+            expirationOverrideDuration = 30L * 24 * 60 * 60 * 1000
         }
         MapView(context).apply {
             setMultiTouchControls(true)
@@ -86,8 +94,26 @@ fun OsmMap(
             zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
             minZoomLevel = 3.0
             maxZoomLevel = 20.0
-            controller.setZoom(16.0)
+            controller.setZoom(initialZoom)
             controller.setCenter(initialCamera.toOsm())
+            var lastSaved = 0L
+            addMapListener(
+                object : MapListener {
+                    private fun maybeSave(): Boolean {
+                        val now = System.nanoTime()
+                        if (now - lastSaved > 700_000_000L) {
+                            lastSaved = now
+                            val c = mapCenter
+                            currentOnCamera(GeoPoint(c.latitude.coerceIn(-90.0, 90.0), c.longitude.coerceIn(-180.0, 180.0)), zoomLevelDouble)
+                        }
+                        return false
+                    }
+
+                    override fun onScroll(event: ScrollEvent?) = maybeSave()
+
+                    override fun onZoom(event: ZoomEvent?) = maybeSave()
+                },
+            )
             overlays.add(
                 MapEventsOverlay(
                     object : MapEventsReceiver {
@@ -102,7 +128,13 @@ fun OsmMap(
             )
         }
     }
-    DisposableEffect(mapView) { onDispose { mapView.onDetach() } }
+    DisposableEffect(mapView) {
+        onDispose {
+            val c = mapView.mapCenter
+            currentOnCamera(GeoPoint(c.latitude.coerceIn(-90.0, 90.0), c.longitude.coerceIn(-180.0, 180.0)), mapView.zoomLevelDouble)
+            mapView.onDetach()
+        }
+    }
 
     AndroidView(
         modifier = modifier,
