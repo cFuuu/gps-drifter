@@ -39,14 +39,14 @@ object Palettes {
     )
 
     val DARK = Palette(
-        primary = 0x38BDF8, onPrimary = 0x00212F,
-        primaryContainer = 0x123A4F, onPrimaryContainer = 0xBFE8FA,
-        secondary = 0x8FB4CC, secondaryContainer = 0x1F3A4D, onSecondaryContainer = 0xD4E8F5,
-        background = 0x0E1217, surface = 0x151A21,
-        onSurface = 0xE6EDF3, onSurfaceVariant = 0xA9B6C3,
-        surfaceContainerLowest = 0x0B0F14, surfaceContainerLow = 0x12171D, surfaceContainer = 0x181E26,
-        surfaceContainerHigh = 0x1E252E, surfaceContainerHighest = 0x252D38,
-        outline = 0x6B7B8A, outlineVariant = 0x33404D,
+        primary = 0x4CC2FF, onPrimary = 0x00212F,
+        primaryContainer = 0x0F5C8A, onPrimaryContainer = 0xE1F3FF,
+        secondary = 0x7CC4F2, secondaryContainer = 0x1B4F73, onSecondaryContainer = 0xDDF1FF,
+        background = 0x0D131B, surface = 0x131A24,
+        onSurface = 0xE6EDF3, onSurfaceVariant = 0xB0BFCE,
+        surfaceContainerLowest = 0x0A1017, surfaceContainerLow = 0x111821, surfaceContainer = 0x17202B,
+        surfaceContainerHigh = 0x1D2937, surfaceContainerHighest = 0x263545,
+        outline = 0x7F95A8, outlineVariant = 0x3B4C5C,
         error = 0xF2B8B5, onError = 0x601410,
     )
 }
