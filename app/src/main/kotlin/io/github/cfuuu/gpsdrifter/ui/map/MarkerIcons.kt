@@ -19,8 +19,8 @@ private const val DOT_RING_DP = 12f
 private const val DOT_CORE_DP = 9f
 private const val DOT_SHADOW_DP = 2f
 private const val DOT_BLUE = 0xFF4285F4.toInt()
-private const val DOT_HALO = 0x404285F4
-private const val DOT_HALO_EDGE = 0x804285F4.toInt()
+private const val DOT_HALO = 0x1A4285F4
+private const val DOT_HALO_EDGE = 0x404285F4
 private const val HALO_EDGE_DP = 1f
 
 // 路徑點：紅色水滴大頭針，圓頭內寫編號，針尖對準位置。
