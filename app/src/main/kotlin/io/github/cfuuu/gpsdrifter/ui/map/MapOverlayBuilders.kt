@@ -1,8 +1,6 @@
 package io.github.cfuuu.gpsdrifter.ui.map
 
-import android.graphics.Color
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.ui.state.SegmentPicker
@@ -12,9 +10,6 @@ import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline
 
-private const val PIN_SIZE_PX = 36
-private const val PIN_STROKE_PX = 4
-
 // 顏色用 ARGB 十六進位常數：圓形範圍、路線（沿道路/直線）與標記。
 private const val CENTER_FILL = 0x322196F3
 private const val CENTER_STROKE = 0xC82196F3.toInt()
@@ -22,7 +17,6 @@ private const val CENTER_STROKE_WIDTH = 3f
 private const val ROUTE_ROAD = 0xE6388E3C.toInt()
 private const val ROUTE_STRAIGHT = 0xA0FF5722.toInt()
 private const val ROUTE_WIDTH = 8f
-private const val PIN_BLUE = 0xFF4285F4.toInt()
 
 internal fun applyStyle(map: MapView, style: MapStyle) {
     if (map.tag != style.layer) {
@@ -82,7 +76,7 @@ internal fun addPins(map: MapView, overlays: MapOverlays, editing: MapEditing) {
 }
 
 internal fun addLivePin(map: MapView, point: GeoPoint) {
-    map.overlays += pin(map, point, dot(PIN_BLUE))
+    map.overlays += pin(map, point, liveDotIcon(map.resources))
 }
 
 private fun Marker.onDragEnd(onMoved: (GeoPoint) -> Unit) {
@@ -108,13 +102,6 @@ private fun pin(map: MapView, point: GeoPoint, icon: Drawable, anchorV: Float = 
         setIcon(icon)
         setAnchor(Marker.ANCHOR_CENTER, anchorV)
     }
-
-private fun dot(fill: Int) = GradientDrawable().apply {
-    shape = GradientDrawable.OVAL
-    setColor(fill)
-    setStroke(PIN_STROKE_PX, Color.WHITE)
-    setSize(PIN_SIZE_PX, PIN_SIZE_PX)
-}
 
 /** 長按離路線多近（dp）才算「插在線上」。 */
 private const val INSERT_HIT_DP = 40f

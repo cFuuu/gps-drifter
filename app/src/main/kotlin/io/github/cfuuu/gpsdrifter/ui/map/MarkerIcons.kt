@@ -23,12 +23,16 @@ private const val DOT_HALO = 0x1A4285F4
 private const val DOT_HALO_EDGE = 0x404285F4
 private const val HALO_EDGE_DP = 1f
 
+// 模擬中的位置點：白框藍點，直徑約 20 dp。
+private const val LIVE_RING_DP = 10f
+private const val LIVE_CORE_DP = 7.5f
+
 // 路徑點：紅色水滴大頭針，圓頭內寫編號，針尖對準位置。
-private const val PIN_HEAD_DP = 17f
-private const val PIN_HEIGHT_DP = 50f
-private const val PIN_STROKE_DP = 2.5f
-private const val PIN_TEXT_SP = 16f
-private const val PIN_TEXT_SMALL_SP = 13f
+private const val PIN_HEAD_DP = 12f
+private const val PIN_HEIGHT_DP = 35f
+private const val PIN_STROKE_DP = 2f
+private const val PIN_TEXT_SP = 13f
+private const val PIN_TEXT_SMALL_SP = 10f
 private const val PIN_RED = 0xFFEA4335.toInt()
 private const val PIN_DARK_RED = 0xFFB31412.toInt()
 private const val SHADOW = 0x55000000
@@ -53,14 +57,29 @@ internal fun centerDotIcon(res: Resources): BitmapDrawable {
     paint.color = DOT_HALO_EDGE
     canvas.drawCircle(c, c, DOT_HALO_DP * d - HALO_EDGE_DP * d, paint)
 
-    paint.style = Paint.Style.FILL
-    paint.color = SHADOW
-    canvas.drawCircle(c, c + DOT_SHADOW_DP * d, DOT_RING_DP * d, paint)
-    paint.color = Color.WHITE
-    canvas.drawCircle(c, c, DOT_RING_DP * d, paint)
-    paint.color = DOT_BLUE
-    canvas.drawCircle(c, c, DOT_CORE_DP * d, paint)
+    canvas.drawDot(c, DOT_RING_DP * d, DOT_CORE_DP * d, DOT_SHADOW_DP * d)
     return bitmap.toDrawable(res)
+}
+
+/** 模擬中的目前位置：同樣是白框藍點，但不畫光暈，和中心點區分。錨點在正中央。 */
+internal fun liveDotIcon(res: Resources): BitmapDrawable {
+    val d = res.displayMetrics.density
+    val size = ((LIVE_RING_DP + DOT_SHADOW_DP) * 2 * d).toInt()
+    val c = size * HALF
+    val bitmap = createBitmap(size, size)
+    Canvas(bitmap).drawDot(c, LIVE_RING_DP * d, LIVE_CORE_DP * d, DOT_SHADOW_DP * d)
+    return bitmap.toDrawable(res)
+}
+
+/** 在 (c, c) 畫陰影、白框與藍色實心圓。 */
+private fun Canvas.drawDot(c: Float, ring: Float, core: Float, shadow: Float) {
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.color = SHADOW
+    drawCircle(c, c + shadow, ring, paint)
+    paint.color = Color.WHITE
+    drawCircle(c, c, ring, paint)
+    paint.color = DOT_BLUE
+    drawCircle(c, c, core, paint)
 }
 
 /** 第 [number] 個路徑點的大頭針圖示；錨點要設在底部中央（針尖）。 */
