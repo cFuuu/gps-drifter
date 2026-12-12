@@ -18,6 +18,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -74,17 +75,20 @@ internal fun ControlCard(
             }
         },
         body = {
-            Column(
-                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                when (vm.mode) {
-                    DriftMode.AROUND -> AroundSection(vm, editable)
-                    DriftMode.JOYSTICK -> JoystickSection(vm)
-                    else -> RouteSection(vm, settings, editable)
+            // 外層負責捲動；內層量出內容的實際高度，面板展開時就貼合內容、不留空白。
+            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Column(
+                    modifier = Modifier.onSizeChanged { actions.sheet.bodyContentPx = it.height.toFloat() },
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    when (vm.mode) {
+                        DriftMode.AROUND -> AroundSection(vm, editable)
+                        DriftMode.JOYSTICK -> JoystickSection(vm)
+                        else -> RouteSection(vm, settings, editable)
+                    }
+                    if (showsSpeed(vm)) SpeedSection(vm, editable, showPresets = !vm.mode.isRoute)
+                    if (check != null) CooldownInfo(check, vm.autoStartAfterCooldown) { vm.autoStartAfterCooldown = it }
                 }
-                if (showsSpeed(vm)) SpeedSection(vm, editable)
-                if (check != null) CooldownInfo(check, vm.autoStartAfterCooldown) { vm.autoStartAfterCooldown = it }
             }
         }
     )
@@ -125,19 +129,22 @@ private fun AroundSection(vm: DriftViewModel, editable: Boolean) {
 }
 
 @Composable
-private fun SpeedSection(vm: DriftViewModel, editable: Boolean) {
+private fun SpeedSection(vm: DriftViewModel, editable: Boolean, showPresets: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ValueRow(R.string.speed_label, stringResource(R.string.speed_value, vm.speedKmh))
         LabeledSlider(vm.speedKmh, 1.0..MAX_SPEED_KMH, editable) { vm.speedKmh = it }
-        Presets(
-            listOf(
-                R.string.preset_walk to SpeedPresets.WALK,
-                R.string.preset_jog to SpeedPresets.JOG,
-                R.string.preset_bike to SpeedPresets.BIKE,
-                R.string.preset_drive to SpeedPresets.DRIVE
-            ),
-            editable
-        ) { vm.speedKmh = it }
+        // 路線模式已經用上方的交通方式圖示帶入預設速度，不再重複放快速選項。
+        if (showPresets) {
+            Presets(
+                listOf(
+                    R.string.preset_walk to SpeedPresets.WALK,
+                    R.string.preset_jog to SpeedPresets.JOG,
+                    R.string.preset_bike to SpeedPresets.BIKE,
+                    R.string.preset_drive to SpeedPresets.DRIVE
+                ),
+                editable
+            ) { vm.speedKmh = it }
+        }
     }
 }
 

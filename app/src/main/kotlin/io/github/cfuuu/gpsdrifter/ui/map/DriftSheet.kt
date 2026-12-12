@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -53,12 +53,13 @@ internal val IDLE_PEEK_HEIGHT = 208.dp
 internal val RUNNING_PEEK_HEIGHT = 256.dp
 private val TOP_RESERVE = 80.dp
 private val FLOATING_GAP = 8.dp
+private val BODY_GAP = 8.dp
 private val HANDLE_WIDTH = 36.dp
 private val HANDLE_AREA = 24.dp
 private val HANDLE_THICKNESS = 4.dp
 private val SHEET_CORNER = 24.dp
 private val SHEET_ELEVATION = 12.dp
-private const val HALF_FRACTION = 0.5f
+private const val MAX_HALF_FRACTION = 0.62f
 private const val HANDLE_ALPHA = 0.4f
 private const val FLING_SECONDS = 0.15f
 
@@ -80,6 +81,9 @@ data class SheetHeights(val peek: Float, val half: Float, val full: Float) {
 class SheetState(initial: SheetLevel) {
     /** 收合層級的高度，依是否正在模擬由外部設定。 */
     var peekHeight by mutableStateOf(IDLE_PEEK_HEIGHT)
+
+    /** 面板內容（不含固定的標題與按鈕）的實際高度，用來讓展開高度貼合內容。 */
+    var bodyContentPx by mutableFloatStateOf(0f)
 
     var level by mutableStateOf(initial)
         private set
@@ -112,8 +116,13 @@ class SheetState(initial: SheetLevel) {
         settle(heights.nearest(heightPx - velocityY * FLING_SECONDS), scope)
     }
 
+    /** 點一下標題列：切到下一個高度不同的層級，內容放得下時會跳過重複的全開層級。 */
     fun cycle(scope: CoroutineScope) {
-        settle(if (level == SheetLevel.FULL) SheetLevel.PEEK else SheetLevel.entries[level.ordinal + 1], scope)
+        val current = heights.of(level)
+        val next = (1..SheetLevel.entries.size)
+            .map { SheetLevel.entries[(level.ordinal + it) % SheetLevel.entries.size] }
+            .firstOrNull { abs(heights.of(it) - current) > 1f }
+        settle(next ?: level, scope)
     }
 
     companion object {
@@ -147,8 +156,11 @@ fun DriftSheet(
         val containerPx = with(density) { maxHeight.toPx() }
         val peek = with(density) { state.peekHeight.toPx() }
         val full = (containerPx - statusTop - with(density) { TOP_RESERVE.toPx() }).coerceAtLeast(peek)
-        val half = (containerPx * HALF_FRACTION).coerceIn(peek, full)
-        state.updateHeights(SheetHeights(peek, half, full))
+        // 內容放得下就貼合內容的高度，放不下才用上限；內容放得下時沒有再多一個全開層級。
+        val fit = peek + state.bodyContentPx + with(density) { BODY_GAP.toPx() }
+        val half = fit.coerceAtMost(containerPx * MAX_HALF_FRACTION).coerceIn(peek, full)
+        val fullLevel = if (fit <= half) half else full
+        state.updateHeights(SheetHeights(peek, half, fullLevel))
         val sheetHeight: Dp = with(density) { state.heightPx.toDp() }
 
         Box(
@@ -172,7 +184,7 @@ private fun SheetSurface(
 ) {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    // 收合時只看得到圖示、摘要與按鈕，細項內容完全不畫，避免露出一半。
+    // 收合時只看得到圖示、摘要與按鈕。
     val showBody = state.heightPx > with(density) { state.peekHeight.toPx() } + 1f
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -193,7 +205,8 @@ private fun SheetSurface(
                 DragHandle()
                 header()
             }
-            if (showBody) body() else Spacer(Modifier.weight(1f))
+            // 收合時內容仍然排版（才量得到高度）但完全透明，不會露出一半。
+            Column(modifier = Modifier.weight(1f).alpha(if (showBody) 1f else 0f)) { body() }
             footer()
         }
     }

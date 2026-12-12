@@ -4,6 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -47,6 +48,7 @@ private fun RoutePlanning.defaultSpeedKmh(): Double? = when (this) {
 /** 路線模式的面板：路徑點、規劃方式、全長與一圈時間，以及進階選項。 */
 @Composable
 internal fun RouteSection(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
+    var optionsOpen by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (vm.anchors.isNotEmpty()) {
             Text(
@@ -58,12 +60,12 @@ internal fun RouteSection(vm: DriftViewModel, settings: SettingsStore, editable:
             Text(stringResource(R.string.hint_route_insert), style = MaterialTheme.typography.bodySmall)
         }
         PlanningChips(vm, settings, editable)
-        RouteButtons(vm, settings, editable)
+        RouteButtons(vm, settings, editable, optionsOpen) { optionsOpen = !optionsOpen }
         if (vm.planFailed) {
             Text(stringResource(R.string.route_plan_failed), color = MaterialTheme.colorScheme.error)
         }
         RouteSummary(vm)
-        RouteOptionsSection(vm, editable)
+        RouteOptionsSection(vm, editable, optionsOpen)
     }
 }
 
@@ -92,7 +94,13 @@ private fun PlanningChips(vm: DriftViewModel, settings: SettingsStore, editable:
 }
 
 @Composable
-private fun RouteButtons(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
+private fun RouteButtons(
+    vm: DriftViewModel,
+    settings: SettingsStore,
+    editable: Boolean,
+    optionsOpen: Boolean,
+    onToggleOptions: () -> Unit
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         val hasPoints = editable && vm.anchors.isNotEmpty()
         HintedIconButton(stringResource(R.string.route_undo), Icons.AutoMirrored.Filled.Undo, hasPoints, vm::undoPoint)
@@ -102,6 +110,14 @@ private fun RouteButtons(vm: DriftViewModel, settings: SettingsStore, editable: 
             OutlinedButton(enabled = editable && !vm.planning, onClick = { vm.planRoad(profile) }) {
                 Text(stringResource(if (vm.planning) R.string.route_planning else R.string.route_plan_retry))
             }
+        }
+        Spacer(Modifier.weight(1f))
+        TextButton(onClick = onToggleOptions) {
+            Text(stringResource(R.string.route_options))
+            Icon(
+                if (optionsOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = null
+            )
         }
     }
 }
@@ -130,12 +146,7 @@ private val DWELL_CHOICES = listOf(0, 5, 10, 30, 60)
 
 /** 進階選項：循環次數、速度浮動範圍、每個路徑點的停留時間。 */
 @Composable
-private fun RouteOptionsSection(vm: DriftViewModel, editable: Boolean) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = { open = !open }) {
-        Text(stringResource(R.string.route_options))
-        Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
-    }
+private fun RouteOptionsSection(vm: DriftViewModel, editable: Boolean, open: Boolean) {
     if (!open) return
     val unlimited = stringResource(R.string.option_unlimited)
     val fixed = stringResource(R.string.option_fixed)
