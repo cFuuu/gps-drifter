@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.Tasks
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
@@ -66,6 +67,7 @@ import io.github.cfuuu.gpsdrifter.ui.NameDialog
 import io.github.cfuuu.gpsdrifter.ui.state.DriftMode
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 import io.github.cfuuu.gpsdrifter.ui.state.SpecBuilder
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -198,7 +200,7 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         withLocationPermission {
             val last = lastRealLocation(context)
             last?.let(::showMyLocation)
-            fetchCurrentLocation(context) { point ->
+            fetchCurrentLocation(context, simulating = running != null) { point ->
                 when {
                     point != null -> showMyLocation(point)
                     last == null -> message = R.string.location_unavailable
@@ -385,12 +387,28 @@ private fun rememberRealLocation(store: CooldownStore, point: GeoPoint) {
     if (store.lastFix() == null) store.saveLastFix(point, System.currentTimeMillis())
 }
 
+/**
+ * 這個程序是否已清過前一個程序留下的 fused 模擬模式。
+ *
+ * 模擬中途程序被終止（重裝、當機、系統回收）時 stop() 不會執行，fused 會一直停在模擬模式，
+ * 只回傳舊的模擬位置，真實位置永遠取不到。Play services 只認開啟模擬模式的那個 client，
+ * 新 client 直接 setMockMode(false) 不會生效，必須先 setMockMode(true) 接手再關掉。
+ * 同一個程序內的模擬由 MockLocationController.stop() 正常收尾，所以每個程序只需清一次。
+ */
+private val staleMockCleared = AtomicBoolean(false)
+
 /** Reads the phone's current position once. Note: while a simulation runs this returns the simulated position. */
 @SuppressLint("MissingPermission") // Callers check hasLocationPermission() first.
-private fun fetchCurrentLocation(context: Context, onResult: (GeoPoint?) -> Unit) {
+private fun fetchCurrentLocation(context: Context, simulating: Boolean, onResult: (GeoPoint?) -> Unit) {
     try {
-        LocationServices.getFusedLocationProviderClient(context)
-            .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+        val fused = LocationServices.getFusedLocationProviderClient(context)
+        // 不是被選定的模擬位置 App 時 setMockMode 會失敗；continueWithTask 不論成敗都會接著定位。
+        val ready = if (simulating || staleMockCleared.getAndSet(true)) {
+            Tasks.forResult<Void>(null)
+        } else {
+            fused.setMockMode(true).continueWithTask { fused.setMockMode(false) }
+        }
+        ready.continueWithTask { fused.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null) }
             .addOnSuccessListener { location -> onResult(location?.let { GeoPoint(it.latitude, it.longitude) }) }
             .addOnFailureListener { onResult(null) }
     } catch (_: SecurityException) {
@@ -426,7 +444,7 @@ private fun fetchWithTimeout(context: Context, onResult: (GeoPoint?) -> Unit) {
         }
     }
     handler.postDelayed({ finish(null) }, REAL_LOCATION_TIMEOUT_MS)
-    fetchCurrentLocation(context, finish)
+    fetchCurrentLocation(context, simulating = false, finish)
 }
 
 @Composable
