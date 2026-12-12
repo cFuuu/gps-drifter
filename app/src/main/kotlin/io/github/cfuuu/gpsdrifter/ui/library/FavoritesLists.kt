@@ -54,7 +54,8 @@ internal fun PlacesList(
     store: LibraryStore,
     undo: UndoNotifier,
     onLoad: (FavoritePlace) -> Unit,
-    onRename: (FavoritePlace) -> Unit
+    onRename: (FavoritePlace) -> Unit,
+    onExport: (FavoritePlace) -> Unit
 ) {
     CardList(store.library.places, R.string.empty_places, { it.id }) { place ->
         EntryCard(
@@ -63,6 +64,7 @@ internal fun PlacesList(
             onClick = { onLoad(place) },
             actions = listOf(
                 MenuAction(R.string.rename) { onRename(place) },
+                MenuAction(R.string.gpx_export) { onExport(place) },
                 MenuAction(R.string.delete, danger = true) {
                     store.deletePlace(place.id)?.let { removed ->
                         undo.show(place.name) { store.restorePlace(removed) }
@@ -78,7 +80,8 @@ internal fun RoutesList(
     store: LibraryStore,
     undo: UndoNotifier,
     onLoad: (SavedRoute) -> Unit,
-    onRename: (SavedRoute) -> Unit
+    onRename: (SavedRoute) -> Unit,
+    onExport: (SavedRoute) -> Unit
 ) {
     CardList(store.library.routes, R.string.empty_routes, { it.id }) { route ->
         EntryCard(
@@ -87,6 +90,7 @@ internal fun RoutesList(
             onClick = { onLoad(route) },
             actions = listOf(
                 MenuAction(R.string.rename) { onRename(route) },
+                MenuAction(R.string.gpx_export) { onExport(route) },
                 MenuAction(R.string.delete, danger = true) {
                     store.deleteRoute(route.id)?.let { removed ->
                         undo.show(route.name) { store.restoreRoute(removed) }

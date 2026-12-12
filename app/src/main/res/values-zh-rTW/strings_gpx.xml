@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gpx_import">匯入 GPX</string>
+    <string name="gpx_export">匯出 GPX</string>
+    <string name="gpx_imported">已匯入 %1$d 條路線、%2$d 個地點</string>
+    <string name="gpx_import_empty">檔案中找不到有效的路線或地點</string>
+    <string name="gpx_exported">已儲存 GPX 檔案</string>
+    <string name="gpx_export_failed">無法儲存 GPX 檔案</string>
+    <string name="gpx_default_route_name">匯入的路線</string>
+    <string name="gpx_default_place_name">匯入的地點</string>
+</resources>

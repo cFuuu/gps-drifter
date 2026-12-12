@@ -67,14 +67,24 @@ fun FavoritesScreen(
     var adding by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val undo = rememberUndoNotifier(snackbar)
+    val gpx = rememberGpxTransfer(store, snackbar)
 
     Surface(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
                 FavoritesTabs(store, tab) { tab = it }
                 when (tab) {
-                    TAB_PLACES -> PlacesList(store, undo, onLoadPlace) { dialog = Dialog.RenamePlace(it) }
-                    TAB_ROUTES -> RoutesList(store, undo, onLoadRoute) { dialog = Dialog.RenameRoute(it) }
+                    TAB_PLACES -> PlacesList(
+                        store,
+                        undo,
+                        onLoadPlace,
+                        { dialog = Dialog.RenamePlace(it) },
+                        gpx.exportPlace
+                    )
+                    TAB_ROUTES -> {
+                        GpxImportBar(gpx.importGpx)
+                        RoutesList(store, undo, onLoadRoute, { dialog = Dialog.RenameRoute(it) }, gpx.exportRoute)
+                    }
                     else -> RecentsList(store, undo, onLoadRecent) { dialog = Dialog.Promote(it) }
                 }
             }
