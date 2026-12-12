@@ -189,20 +189,21 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         }
     }
 
-    fun showMyLocation(point: GeoPoint) {
+    /** 移到真實位置，沒在模擬時依模式設點；回傳是否放了路線起點（見 [DriftViewModel.placeMyLocation]）。 */
+    fun showMyLocation(point: GeoPoint, startPlaced: Boolean): Boolean {
         message = null
         vm.jumpTo(point)
-        if (running == null) vm.onMapTap(point)
+        return running == null && vm.placeMyLocation(point, startPlaced)
     }
 
     // 室內常常要等很久才定位得到（最長約 30 秒），先用系統記得的上一個真實位置立刻移過去，再用新定位修正。
     fun onMyLocationClicked() {
         withLocationPermission {
             val last = lastRealLocation(context)
-            last?.let(::showMyLocation)
+            val startPlaced = last?.let { showMyLocation(it, startPlaced = false) } ?: false
             fetchCurrentLocation(context, simulating = running != null) { point ->
                 when {
-                    point != null -> showMyLocation(point)
+                    point != null -> showMyLocation(point, startPlaced)
                     last == null -> message = R.string.location_unavailable
                 }
             }
