@@ -37,7 +37,8 @@ data class MapOverlays(
     val radiusMeters: Double?,
     val anchors: List<GeoPoint>,
     val path: List<GeoPoint>?,
-    val livePoint: GeoPoint?
+    val livePoint: GeoPoint?,
+    val closedRoute: Boolean
 )
 
 /** 鏡頭：起始位置、跳轉要求、是否跟著模擬位置，以及鏡頭改變時的通知。 */
@@ -53,6 +54,7 @@ class MapCamera(
 class MapEditing(
     val enabled: Boolean,
     val onLongPress: (GeoPoint) -> Unit,
+    val onInsert: (Int, GeoPoint) -> Unit,
     val onCenterMoved: (GeoPoint) -> Unit,
     val onAnchorMoved: (Int, GeoPoint) -> Unit,
     val onAnchorClick: (Int) -> Unit
@@ -108,9 +110,12 @@ fun OsmMap(
     val context = LocalContext.current
     val currentEditing by rememberUpdatedState(editing)
     val currentOnCamera by rememberUpdatedState(camera.onChanged)
+    val currentOverlays by rememberUpdatedState(overlays)
 
     val holder = remember {
-        MapHolder(createMapView(context, camera, { currentEditing }, { c, z -> currentOnCamera(c, z) }))
+        MapHolder(
+            createMapView(context, camera, { currentEditing }, { currentOverlays }) { c, z -> currentOnCamera(c, z) }
+        )
     }
     DisposableEffect(holder) {
         onDispose {
@@ -156,6 +161,7 @@ private fun createMapView(
     context: Context,
     camera: MapCamera,
     editing: () -> MapEditing,
+    overlays: () -> MapOverlays,
     onCamera: (GeoPoint, Double) -> Unit
 ): MapView {
     configureOsmdroid(context)
@@ -185,19 +191,22 @@ private fun createMapView(
                 override fun onZoom(event: ZoomEvent?) = maybeSave()
             }
         )
-        overlays.add(longPressOverlay(editing))
+        this.overlays.add(longPressOverlay(this, editing, overlays))
     }
 }
 
-/** 只處理長按：單擊不再設點，避免平移地圖時誤觸。 */
-private fun longPressOverlay(editing: () -> MapEditing) = MapEventsOverlay(
+/** 只處理長按：單擊不再設點。長按落在路線附近時插入兩點之間，否則加在尾端。 */
+private fun longPressOverlay(map: MapView, editing: () -> MapEditing, overlays: () -> MapOverlays) = MapEventsOverlay(
     object : MapEventsReceiver {
         override fun singleTapConfirmedHelper(p: OsmPoint): Boolean = false
 
         override fun longPressHelper(p: OsmPoint): Boolean {
             val current = editing()
-            if (current.enabled) current.onLongPress(p.toApp())
-            return current.enabled
+            if (!current.enabled) return false
+            val point = p.toApp()
+            val index = map.pickInsertIndex(point, overlays())
+            if (index == null) current.onLongPress(point) else current.onInsert(index, point)
+            return true
         }
     }
 )

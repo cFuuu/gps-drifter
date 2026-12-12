@@ -4,6 +4,8 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.ui.state.SegmentPicker
+import io.github.cfuuu.gpsdrifter.ui.state.Vec2
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
@@ -112,4 +114,32 @@ private fun dot(fill: Int) = GradientDrawable().apply {
     setColor(fill)
     setStroke(PIN_STROKE_PX, Color.WHITE)
     setSize(PIN_SIZE_PX, PIN_SIZE_PX)
+}
+
+/** 長按離路線多近（dp）才算「插在線上」。 */
+private const val INSERT_HIT_DP = 40f
+
+/**
+ * 長按落點若靠近路線（INSERT_HIT_DP 內，以目前投影的螢幕像素計算），回傳應插入 anchors 的索引；否則 null。
+ * 有道路路徑時，先找最近的路徑線段，再對回它所屬的航點間隔。
+ */
+internal fun MapView.pickInsertIndex(point: GeoPoint, overlays: MapOverlays): Int? {
+    val anchors = overlays.anchors
+    if (overlays.center != null || anchors.size < 2) return null
+    val proj = projection
+    fun toPixel(p: GeoPoint): Vec2 {
+        val px = proj.toPixels(p.toOsm(), null)
+        return Vec2(px.x.toDouble(), px.y.toDouble())
+    }
+    val maxDistance = (INSERT_HIT_DP * resources.displayMetrics.density).toDouble()
+    val tap = toPixel(point)
+    val path = overlays.path
+    return if (path != null) {
+        val pathPx = path.map(::toPixel)
+        SegmentPicker.nearestSegment(pathPx, false, tap, maxDistance)?.let {
+            SegmentPicker.anchorGapForPathSegment(pathPx, anchors.map(::toPixel), it) + 1
+        }
+    } else {
+        SegmentPicker.nearestSegment(anchors.map(::toPixel), overlays.closedRoute, tap, maxDistance)?.plus(1)
+    }
 }

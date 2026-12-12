@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -195,6 +194,8 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         }
     }
 
+    val sheet = rememberSheetState(if (running != null) SheetLevel.PEEK else SheetLevel.HALF)
+
     Box(modifier = Modifier.fillMaxSize()) {
         OsmMap(
             style = MapStyle(settings.mapLayer, darkMap),
@@ -203,7 +204,8 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                 radiusMeters = if (vm.mode == DriftMode.AROUND && vm.radiusMeters > 0) vm.radiusMeters else null,
                 anchors = vm.anchors,
                 path = vm.roadPath,
-                livePoint = running?.point
+                livePoint = running?.point,
+                closedRoute = vm.mode == DriftMode.ROUTE_LOOP
             ),
             camera = MapCamera(
                 initialCenter = running?.point ?: vm.center ?: vm.anchors.firstOrNull()
@@ -216,11 +218,32 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             editing = MapEditing(
                 enabled = running == null,
                 onLongPress = vm::onMapTap,
+                onInsert = vm::insertAnchor,
                 onCenterMoved = vm::moveCenter,
                 onAnchorMoved = vm::moveAnchor,
                 onAnchorClick = { anchorToRemove = it }
             ),
             modifier = Modifier.fillMaxSize()
+        )
+
+        ControlCard(
+            vm = vm,
+            settings = settings,
+            status = status,
+            message = message,
+            actions = ControlActions(
+                onStart = ::onStartClicked,
+                onSave = { saving = it },
+                sheet = sheet,
+                floating = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (running != null) FollowButton(vm)
+                        SmallFloatingActionButton(onClick = ::onMyLocationClicked) {
+                            Icon(Icons.Filled.MyLocation, contentDescription = stringResource(R.string.my_location))
+                        }
+                    }
+                }
+            )
         )
 
         TopBar(
@@ -229,33 +252,6 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             onRequestPermissions = { locationPermission.launch(requiredPermissions()) },
             modifier = Modifier.align(Alignment.TopCenter)
         )
-
-        Column(
-            modifier = Modifier.align(
-                Alignment.BottomCenter
-            ).fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.End
-        ) {
-            if (running != null) {
-                SmallFloatingActionButton(onClick = { vm.followLive = !vm.followLive }) {
-                    Icon(
-                        if (vm.followLive) Icons.Filled.GpsFixed else Icons.Filled.GpsNotFixed,
-                        contentDescription = stringResource(R.string.follow_location)
-                    )
-                }
-            }
-            SmallFloatingActionButton(onClick = ::onMyLocationClicked) {
-                Icon(Icons.Filled.MyLocation, contentDescription = stringResource(R.string.my_location))
-            }
-            ControlCard(
-                vm = vm,
-                settings = settings,
-                status = status,
-                message = message,
-                actions = ControlActions(onStart = ::onStartClicked, onSave = { saving = it })
-            )
-        }
     }
 
     anchorToRemove?.let { index ->
@@ -408,4 +404,14 @@ private fun fetchWithTimeout(context: Context, onResult: (GeoPoint?) -> Unit) {
     }
     handler.postDelayed({ finish(null) }, REAL_LOCATION_TIMEOUT_MS)
     fetchCurrentLocation(context, finish)
+}
+
+@Composable
+private fun FollowButton(vm: DriftViewModel) {
+    SmallFloatingActionButton(onClick = { vm.followLive = !vm.followLive }) {
+        Icon(
+            if (vm.followLive) Icons.Filled.GpsFixed else Icons.Filled.GpsNotFixed,
+            contentDescription = stringResource(R.string.follow_location)
+        )
+    }
 }

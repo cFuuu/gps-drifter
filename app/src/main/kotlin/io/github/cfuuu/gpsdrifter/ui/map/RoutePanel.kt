@@ -49,6 +49,9 @@ internal fun RouteSection(vm: DriftViewModel, settings: SettingsStore, editable:
             },
             style = MaterialTheme.typography.bodySmall
         )
+        if (vm.anchors.size >= 2) {
+            Text(stringResource(R.string.hint_route_insert), style = MaterialTheme.typography.bodySmall)
+        }
         PlanningChips(vm, settings, editable)
         RouteButtons(vm, settings, editable)
         if (vm.planFailed) {

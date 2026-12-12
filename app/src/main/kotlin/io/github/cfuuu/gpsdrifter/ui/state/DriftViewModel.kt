@@ -178,6 +178,12 @@ class DriftViewModel : ViewModel() {
         discardRoad()
     }
 
+    /** 把新航點插在 [index]（夾在前後兩個航點之間）；道路路徑作廢，會由自動規劃重算。 */
+    fun insertAnchor(index: Int, point: GeoPoint) {
+        anchors = anchors.toMutableList().also { it.add(index.coerceIn(0, anchors.size), point) }
+        discardRoad()
+    }
+
     fun removeAnchor(index: Int) {
         if (index !in anchors.indices) return
         anchors = anchors.filterIndexed { i, _ -> i != index }
