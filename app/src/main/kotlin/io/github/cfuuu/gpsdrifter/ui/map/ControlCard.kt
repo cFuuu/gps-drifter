@@ -6,21 +6,15 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Loop
-import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.TripOrigin
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -62,6 +56,7 @@ internal fun ControlCard(
     val running = status as? MockLocationStatus.Running
     val editable = running == null
     SheetAutoLevel(actions.sheet, running != null, message != null || status.isProblem())
+    SideEffect { actions.sheet.peekHeight = if (running != null) RUNNING_PEEK_HEIGHT else IDLE_PEEK_HEIGHT }
 
     val context = LocalContext.current
     val store = remember { CooldownStore(context) }
@@ -71,7 +66,7 @@ internal fun ControlCard(
     DriftSheet(
         state = actions.sheet,
         floating = actions.floating,
-        header = { CardHeader(vm) },
+        header = { CardHeader(vm, editable, actions.sheet) },
         footer = {
             Column(modifier = Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusArea(status = status, message = message)
@@ -83,7 +78,6 @@ internal fun ControlCard(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                ModeChips(vm, editable)
                 when (vm.mode) {
                     DriftMode.AROUND -> AroundSection(vm, editable)
                     DriftMode.JOYSTICK -> JoystickSection(vm)
@@ -99,11 +93,11 @@ internal fun ControlCard(
 private fun MockLocationStatus.isProblem() =
     this is MockLocationStatus.NeedsMockApp || this is MockLocationStatus.Failed
 
-/** 開始模擬時收合成 PEEK、停止時回到 HALF；PEEK 放不下錯誤訊息與引導按鈕，出現時自動升到 HALF。 */
+/** 開始模擬時收合成 PEEK，停止後維持使用者拉到的位置；PEEK 放不下錯誤訊息與引導按鈕，出現時自動升到 HALF。 */
 @Composable
 private fun SheetAutoLevel(sheet: SheetState, running: Boolean, needsAttention: Boolean) {
     val scope = rememberCoroutineScope()
-    LaunchedEffect(running) { sheet.settle(if (running) SheetLevel.PEEK else SheetLevel.HALF, scope) }
+    LaunchedEffect(running) { if (running) sheet.settle(SheetLevel.PEEK, scope) }
     LaunchedEffect(needsAttention) {
         if (needsAttention && sheet.level == SheetLevel.PEEK) sheet.settle(SheetLevel.HALF, scope)
     }
@@ -112,61 +106,15 @@ private fun SheetAutoLevel(sheet: SheetState, running: Boolean, needsAttention: 
 private fun showsSpeed(vm: DriftViewModel) = vm.mode.isRoute || vm.mode == DriftMode.JOYSTICK || vm.radiusMeters > 0
 
 @Composable
-private fun CardHeader(vm: DriftViewModel) {
-    val modeLabel = stringResource(
-        when (vm.mode) {
-            DriftMode.AROUND -> R.string.mode_around
-            DriftMode.ROUTE_LOOP -> R.string.mode_loop
-            DriftMode.ROUTE_PING_PONG -> R.string.mode_ping_pong
-            DriftMode.JOYSTICK -> R.string.mode_joystick
-        }
-    )
-    Text(
-        buildString {
-            append(stringResource(R.string.panel_title)).append(" · ").append(modeLabel)
-            if (showsSpeed(vm)) append(" · ").append(stringResource(R.string.speed_value, vm.speedKmh))
-        },
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.fillMaxWidth()
-    )
-}
-
-@Composable
-private fun ModeChips(vm: DriftViewModel, editable: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((mode, icon, label) in listOf(
-            Triple(DriftMode.AROUND, Icons.Filled.TripOrigin, R.string.mode_around),
-            Triple(DriftMode.ROUTE_LOOP, Icons.Filled.Loop, R.string.mode_loop),
-            Triple(DriftMode.ROUTE_PING_PONG, Icons.Filled.SwapHoriz, R.string.mode_ping_pong),
-            Triple(DriftMode.JOYSTICK, Icons.Filled.SportsEsports, R.string.mode_joystick)
-        )) {
-            IconChoiceChip(
-                selected = vm.mode == mode,
-                enabled = editable,
-                icon = icon,
-                label = stringResource(label),
-                onClick = {
-                    vm.mode = mode
-                    // 搖桿的最高速度以單車速度起跳，步行速度太慢。
-                    if (mode == DriftMode.JOYSTICK && vm.speedKmh < SpeedPresets.JOG) vm.speedKmh = SpeedPresets.BIKE
-                }
-            )
-        }
-    }
-}
-
-@Composable
 private fun AroundSection(vm: DriftViewModel, editable: Boolean) {
     val center = vm.center
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            if (center == null) {
-                stringResource(R.string.hint_around)
-            } else {
-                stringResource(R.string.center_label, center.latitude, center.longitude)
-            },
-            style = MaterialTheme.typography.bodySmall
-        )
+        if (center != null) {
+            Text(
+                stringResource(R.string.center_label, center.latitude, center.longitude),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
         ValueRow(R.string.radius_label, stringResource(R.string.radius_value, vm.radiusMeters.toInt()))
         LabeledSlider(vm.radiusMeters, 0.0..MAX_RADIUS_METERS, editable) { vm.radiusMeters = it }
         Presets(

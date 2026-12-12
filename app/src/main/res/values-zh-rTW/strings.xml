@@ -18,7 +18,6 @@
     <string name="layer_osm_full">OpenStreetMap</string>
 
     <!-- Control panel -->
-    <string name="panel_title">模擬控制</string>
     <string name="mode_around">固定周邊</string>
     <string name="mode_loop">多點循環</string>
     <string name="mode_ping_pong">多點來回</string>

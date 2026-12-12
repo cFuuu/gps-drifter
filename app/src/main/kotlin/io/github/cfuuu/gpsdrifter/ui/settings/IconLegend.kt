@@ -13,7 +13,7 @@ import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Loop
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Timeline
@@ -33,7 +33,7 @@ import io.github.cfuuu.gpsdrifter.R
 /** 地圖頁上圖示的意思。 */
 private val LEGEND: List<Pair<ImageVector, Int>> = listOf(
     Icons.Filled.TripOrigin to R.string.mode_around,
-    Icons.Filled.Loop to R.string.mode_loop,
+    Icons.Filled.Repeat to R.string.mode_loop,
     Icons.Filled.SwapHoriz to R.string.mode_ping_pong,
     Icons.Filled.SportsEsports to R.string.mode_joystick,
     Icons.AutoMirrored.Filled.DirectionsWalk to R.string.plan_foot,

@@ -47,14 +47,12 @@ private fun RoutePlanning.defaultSpeedKmh(): Double? = when (this) {
 @Composable
 internal fun RouteSection(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            if (vm.anchors.isEmpty()) {
-                stringResource(R.string.hint_route)
-            } else {
-                stringResource(R.string.points_count, (vm.roadPath ?: vm.anchors).size)
-            },
-            style = MaterialTheme.typography.bodySmall
-        )
+        if (vm.anchors.isNotEmpty()) {
+            Text(
+                stringResource(R.string.points_count, (vm.roadPath ?: vm.anchors).size),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
         if (vm.anchors.size >= 2) {
             Text(stringResource(R.string.hint_route_insert), style = MaterialTheme.typography.bodySmall)
         }

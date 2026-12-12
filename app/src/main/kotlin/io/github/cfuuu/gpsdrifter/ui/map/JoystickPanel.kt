@@ -31,14 +31,12 @@ internal fun JoystickSection(vm: DriftViewModel) {
     val canDraw = rememberCanDrawOverlays()
     val center = vm.center
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            if (center == null) {
-                stringResource(R.string.hint_around)
-            } else {
-                stringResource(R.string.center_label, center.latitude, center.longitude)
-            },
-            style = MaterialTheme.typography.bodySmall
-        )
+        if (center != null) {
+            Text(
+                stringResource(R.string.center_label, center.latitude, center.longitude),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
         Text(stringResource(R.string.joystick_hint), style = MaterialTheme.typography.bodySmall)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(

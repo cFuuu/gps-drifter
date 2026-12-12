@@ -198,7 +198,7 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         }
     }
 
-    val sheet = rememberSheetState(if (running != null) SheetLevel.PEEK else SheetLevel.HALF)
+    val sheet = rememberSheetState(SheetLevel.PEEK)
 
     Box(modifier = Modifier.fillMaxSize()) {
         OsmMap(
