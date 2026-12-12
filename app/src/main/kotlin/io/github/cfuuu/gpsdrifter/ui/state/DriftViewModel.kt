@@ -198,7 +198,7 @@ class DriftViewModel : ViewModel() {
         return when (mode) {
             DriftMode.ROUTE_LOOP -> oneWay + GeoMath.distanceMeters(points.last(), points.first())
             DriftMode.ROUTE_PING_PONG -> oneWay * 2
-            DriftMode.AROUND -> 0.0
+            DriftMode.AROUND, DriftMode.JOYSTICK -> 0.0
         }
     }
 

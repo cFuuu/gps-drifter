@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_joystick">Joystick</string>
+    <string name="joystick_hint">After you start, a floating joystick appears over other apps. Push it to move and let go to slow down and stop.</string>
+    <string name="joystick_overlay_ok">Allowed to display over other apps</string>
+    <string name="joystick_overlay_missing">Needs the "Display over other apps" permission to show the joystick</string>
+    <string name="joystick_need_overlay">Allow "Display over other apps" first to use the joystick.</string>
+</resources>

@@ -18,6 +18,7 @@ internal object DriftSpecIntent {
     private const val VARIATION = "spec_variation"
     private const val DWELL = "spec_dwell"
     private const val STOPS = "spec_stops"
+    private const val JOYSTICK_SPEED = DriftSpec.Joystick.DEFAULT_MAX_SPEED
 
     fun write(intent: Intent, spec: DriftSpec): Intent = when (spec) {
         is DriftSpec.Stationary -> intent.putExtra(MODE, "stationary")
@@ -31,6 +32,8 @@ internal object DriftSpecIntent {
             .putExtra(SIGMA, spec.lateralSigmaMeters)
             .putExtra(LAPS, spec.options.maxLaps).putExtra(VARIATION, spec.options.speedVariation)
             .putExtra(DWELL, spec.options.dwellSeconds).putExtra(STOPS, flatten(spec.options.stops))
+        is DriftSpec.Joystick -> intent.putExtra(MODE, "joystick")
+            .putExtra(POINTS, flatten(listOf(spec.start))).putExtra(SPEED, spec.maxSpeedMetersPerSecond)
     }
 
     /** Returns null for missing or invalid extras. */
@@ -55,6 +58,7 @@ internal object DriftSpecIntent {
                     stops = unflatten(intent.getDoubleArrayExtra(STOPS) ?: DoubleArray(0))
                 )
             )
+            "joystick" -> DriftSpec.Joystick(points.single(), intent.getDoubleExtra(SPEED, JOYSTICK_SPEED))
             else -> null
         }
     } catch (_: IllegalArgumentException) {
@@ -68,6 +72,7 @@ internal object DriftSpecIntent {
         is DriftSpec.Stationary -> spec.center
         is DriftSpec.Wander -> spec.center
         is DriftSpec.Route -> spec.waypoints.first()
+        is DriftSpec.Joystick -> spec.start
     }
 
     private fun flatten(points: List<GeoPoint>) = DoubleArray(points.size * 2) {

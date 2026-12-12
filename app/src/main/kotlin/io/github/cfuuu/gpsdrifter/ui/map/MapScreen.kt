@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -166,6 +167,10 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
     }
 
     fun onStartClicked() {
+        if (vm.mode == DriftMode.JOYSTICK && !Settings.canDrawOverlays(context)) {
+            message = R.string.joystick_need_overlay
+            return
+        }
         when (val result = vm.buildSpec(settings.driftStrength)) {
             is SpecBuilder.Result.Ok -> {
                 message = null
@@ -366,7 +371,7 @@ private fun LayerButton(settings: SettingsStore) {
 /** 開始模擬時把這次的地點或路線記到「最近使用」。 */
 private fun recordRecent(library: LibraryStore, vm: DriftViewModel) {
     when (vm.mode) {
-        DriftMode.AROUND -> vm.center?.let { library.addRecent(listOf(it), null) }
+        DriftMode.AROUND, DriftMode.JOYSTICK -> vm.center?.let { library.addRecent(listOf(it), null) }
         DriftMode.ROUTE_LOOP -> library.addRecent(vm.anchors, PatrolMode.LOOP)
         DriftMode.ROUTE_PING_PONG -> library.addRecent(vm.anchors, PatrolMode.PING_PONG)
     }

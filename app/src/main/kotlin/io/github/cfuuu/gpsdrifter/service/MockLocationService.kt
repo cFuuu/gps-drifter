@@ -22,6 +22,7 @@ import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
 import io.github.cfuuu.gpsdrifter.simulation.DriftSpec
 import io.github.cfuuu.gpsdrifter.simulation.GeoMath
+import io.github.cfuuu.gpsdrifter.simulation.JoystickDrift
 import io.github.cfuuu.gpsdrifter.simulation.PausableDrift
 import io.github.cfuuu.gpsdrifter.simulation.StepCounter
 import java.time.Instant
@@ -40,6 +41,7 @@ class MockLocationService : Service() {
 
     // 畫面進度與冷卻時間用的最後位置紀錄
     private val tracker by lazy { SessionTracker(CooldownStore(this)) }
+    private val joystick by lazy { JoystickOverlay(this) }
 
     // 通知上的「停止」：位置會跳回時先請使用者再按一次確認
     private val stopRequests by lazy {
@@ -66,6 +68,7 @@ class MockLocationService : Service() {
             lastTickMs = now
             val previous = (MockLocationState.status as? MockLocationStatus.Running)?.point
             try {
+                (current.moving as? JoystickDrift)?.setInput(JoystickState.east, JoystickState.north)
                 val sample = current.next(dt)
                 controller?.push(sample)
                 if (previous != null) countSteps(previous, sample.point, current.isPaused)
@@ -134,6 +137,10 @@ class MockLocationService : Service() {
             PausableDrift(spec.createEngine(), holdSigmaMeters = HOLD_SIGMA_METERS)
         } catch (e: IllegalArgumentException) {
             fail(MockLocationStatus.Failed(e.message), e)
+            return
+        }
+        if (spec is DriftSpec.Joystick && !joystick.show()) {
+            fail(MockLocationStatus.Failed("overlay permission"), null)
             return
         }
         setupSteps(intent, spec)
@@ -219,6 +226,7 @@ class MockLocationService : Service() {
         handler.removeCallbacks(pushTick)
         flushSteps()
         stopRequests.cancel()
+        joystick.hide()
         tracker.recordStop()
         controller?.stop()
         controller = null

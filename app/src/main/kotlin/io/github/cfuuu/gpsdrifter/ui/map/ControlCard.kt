@@ -81,7 +81,11 @@ internal fun ControlCard(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ModeChips(vm, editable)
-                if (vm.mode == DriftMode.AROUND) AroundSection(vm, editable) else RouteSection(vm, settings, editable)
+                when (vm.mode) {
+                    DriftMode.AROUND -> AroundSection(vm, editable)
+                    DriftMode.JOYSTICK -> JoystickSection(vm)
+                    else -> RouteSection(vm, settings, editable)
+                }
                 if (showsSpeed(vm)) SpeedSection(vm, editable)
                 if (check != null) CooldownInfo(check, vm.autoStartAfterCooldown) { vm.autoStartAfterCooldown = it }
             }
@@ -102,7 +106,7 @@ private fun SheetAutoLevel(sheet: SheetState, running: Boolean, needsAttention: 
     }
 }
 
-private fun showsSpeed(vm: DriftViewModel) = vm.mode.isRoute || vm.radiusMeters > 0
+private fun showsSpeed(vm: DriftViewModel) = vm.mode.isRoute || vm.mode == DriftMode.JOYSTICK || vm.radiusMeters > 0
 
 @Composable
 private fun CardHeader(vm: DriftViewModel) {
@@ -111,6 +115,7 @@ private fun CardHeader(vm: DriftViewModel) {
             DriftMode.AROUND -> R.string.mode_around
             DriftMode.ROUTE_LOOP -> R.string.mode_loop
             DriftMode.ROUTE_PING_PONG -> R.string.mode_ping_pong
+            DriftMode.JOYSTICK -> R.string.mode_joystick
         }
     )
     Text(
@@ -132,12 +137,17 @@ private fun ModeChips(vm: DriftViewModel, editable: Boolean) {
         for ((mode, label) in listOf(
             DriftMode.AROUND to R.string.mode_around,
             DriftMode.ROUTE_LOOP to R.string.mode_loop,
-            DriftMode.ROUTE_PING_PONG to R.string.mode_ping_pong
+            DriftMode.ROUTE_PING_PONG to R.string.mode_ping_pong,
+            DriftMode.JOYSTICK to R.string.mode_joystick
         )) {
             FilterChip(
                 selected = vm.mode == mode,
                 enabled = editable,
-                onClick = { vm.mode = mode },
+                onClick = {
+                    vm.mode = mode
+                    // 搖桿的最高速度以單車速度起跳，步行速度太慢。
+                    if (mode == DriftMode.JOYSTICK && vm.speedKmh < SpeedPresets.JOG) vm.speedKmh = SpeedPresets.BIKE
+                },
                 label = { Text(stringResource(label)) }
             )
         }

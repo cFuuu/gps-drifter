@@ -11,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -69,18 +70,35 @@ private fun Context.findLifecycleOwner(): LifecycleOwner? {
     return null
 }
 
-/** 設定狀態；每次回到前景（例如從系統設定回來）都會重新讀取。 */
+/** 每次回到前景（例如從系統設定回來）就執行 [onResume]。 */
 @Composable
-fun rememberSetupStatus(): SetupStatus {
+private fun OnResume(onResume: () -> Unit) {
     val context = LocalContext.current
-    var status by remember { mutableStateOf(readSetupStatus(context)) }
+    val latest by rememberUpdatedState(onResume)
     DisposableEffect(context) {
         val owner = context.findLifecycleOwner()
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) status = readSetupStatus(context)
+            if (event == Lifecycle.Event.ON_RESUME) latest()
         }
         owner?.lifecycle?.addObserver(observer)
         onDispose { owner?.lifecycle?.removeObserver(observer) }
     }
+}
+
+/** 設定狀態；每次回到前景都會重新讀取。 */
+@Composable
+fun rememberSetupStatus(): SetupStatus {
+    val context = LocalContext.current
+    var status by remember { mutableStateOf(readSetupStatus(context)) }
+    OnResume { status = readSetupStatus(context) }
     return status
+}
+
+/** 是否已允許「顯示在其他應用程式上層」（搖桿視窗需要）；每次回到前景都會重新讀取。 */
+@Composable
+fun rememberCanDrawOverlays(): Boolean {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    OnResume { allowed = Settings.canDrawOverlays(context) }
+    return allowed
 }
