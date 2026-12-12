@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<baseline version="1.0">
+    <file name="src/main/kotlin/io/github/cfuuu/gpsdrifter/simulation/DriftSpec.kt">
+        <error line="16" column="9" source="standard:class-signature" />
+        <error line="17" column="9" source="standard:class-signature" />
+        <error line="18" column="9" source="standard:class-signature" />
+        <error line="18" column="47" source="standard:trailing-comma-on-declaration-site" />
+        <error line="18" column="48" source="standard:class-signature" />
+        <error line="19" column="9" source="standard:class-signature" />
+        <error line="29" column="45" source="standard:trailing-comma-on-declaration-site" />
+    </file>
+    <file name="src/main/kotlin/io/github/cfuuu/gpsdrifter/simulation/DriftStrength.kt">
+        <error line="9" column="19" source="standard:trailing-comma-on-declaration-site" />
+    </file>
+    <file name="src/main/kotlin/io/github/cfuuu/gpsdrifter/simulation/GeoMath.kt">
+        <error line="42" column="49" source="standard:trailing-comma-on-call-site" />
+    </file>
+    <file name="src/main/kotlin/io/github/cfuuu/gpsdrifter/simulation/LocationSample.kt">
+        <error line="11" column="37" source="standard:trailing-comma-on-declaration-site" />
+    </file>
+    <file name="src/main/kotlin/io/github/cfuuu/gpsdrifter/simulation/Noise.kt">
+        <error line="26" column="35" source="standard:trailing-comma-on-declaration-site" />
+    </file>
+    <file name="src/main/kotlin/io/github/cfuuu/gpsdrifter/simulation/PausableDrift.kt">
+        <error line="12" column="48" source="standard:trailing-comma-on-declaration-site" />
+    </file>
+    <file name="src/main/kotlin/io/github/cfuuu/gpsdrifter/simulation/RandomWalkDrift.kt">
+        <error line="19" column="48" source="standard:trailing-comma-on-declaration-site" />
+        <error line="27" column="17" source="standard:argument-list-wrapping" />
+        <error line="27" column="46" source="standard:argument-list-wrapping" />
+        <error line="27" column="82" source="standard:argument-list-wrapping" />
+        <error line="27" column="86" source="standard:trailing-comma-on-call-site" />
+    </file>
+    <file name="src/main/kotlin/io/github/cfuuu/gpsdrifter/simulation/RoutePatrolDrift.kt">
+        <error line="11" column="14" source="standard:trailing-comma-on-declaration-site" />
+        <error line="23" column="36" source="standard:trailing-comma-on-declaration-site" />
+        <error line="78" column="34" source="standard:binary-expression-wrapping" />
+        <error line="78" column="53" source="standard:argument-list-wrapping" />
+        <error line="78" column="62" source="standard:argument-list-wrapping" />
+        <error line="78" column="70" source="standard:argument-list-wrapping" />
+        <error line="78" column="74" source="standard:argument-list-wrapping" />
+        <error line="78" column="96" source="standard:argument-list-wrapping" />
+        <error line="78" column="105" source="standard:argument-list-wrapping" />
+        <error line="78" column="114" source="standard:binary-expression-wrapping" />
+        <error line="78" column="114" source="standard:argument-list-wrapping" />
+        <error line="78" column="121" source="standard:binary-expression-wrapping" />
+        <error line="78" column="121" source="standard:max-line-length" />
+        <error line="78" column="130" source="standard:binary-expression-wrapping" />
+        <error line="78" column="136" source="standard:argument-list-wrapping" />
+    </file>
+    <file name="src/main/kotlin/io/github/cfuuu/gpsdrifter/simulation/StationaryDrift.kt">
+        <error line="15" column="36" source="standard:trailing-comma-on-declaration-site" />
+        <error line="46" column="41" source="standard:trailing-comma-on-call-site" />
+    </file>
+    <file name="src/test/kotlin/io/github/cfuuu/gpsdrifter/simulation/DriftEngineTest.kt">
+        <error line="62" column="43" source="standard:trailing-comma-on-call-site" />
+    </file>
+    <file name="src/test/kotlin/io/github/cfuuu/gpsdrifter/simulation/PausableAndStepsTest.kt">
+        <error line="15" column="21" source="standard:property-wrapping" />
+        <error line="15" column="36" source="standard:argument-list-wrapping" />
+        <error line="15" column="53" source="standard:argument-list-wrapping" />
+        <error line="15" column="60" source="standard:argument-list-wrapping" />
+        <error line="15" column="67" source="standard:argument-list-wrapping" />
+        <error line="15" column="70" source="standard:argument-list-wrapping" />
+        <error line="15" column="73" source="standard:argument-list-wrapping" />
+        <error line="15" column="95" source="standard:argument-list-wrapping" />
+        <error line="15" column="100" source="standard:argument-list-wrapping" />
+        <error line="15" column="105" source="standard:argument-list-wrapping" />
+        <error line="15" column="112" source="standard:argument-list-wrapping" />
+        <error line="15" column="113" source="standard:argument-list-wrapping" />
+        <error line="15" column="114" source="standard:argument-list-wrapping" />
+        <error line="15" column="117" source="standard:argument-list-wrapping" />
+        <error line="15" column="121" source="standard:max-line-length" />
+        <error line="15" column="122" source="standard:argument-list-wrapping" />
+        <error line="15" column="129" source="standard:argument-list-wrapping" />
+        <error line="15" column="130" source="standard:argument-list-wrapping" />
+        <error line="15" column="131" source="standard:argument-list-wrapping" />
+        <error line="46" column="15" source="standard:statement-wrapping" />
+        <error line="46" column="32" source="standard:statement-wrapping" />
+        <error line="46" column="66" source="standard:statement-wrapping" />
+        <error line="47" column="15" source="standard:statement-wrapping" />
+        <error line="47" column="39" source="standard:statement-wrapping" />
+        <error line="47" column="73" source="standard:statement-wrapping" />
+    </file>
+</baseline>
