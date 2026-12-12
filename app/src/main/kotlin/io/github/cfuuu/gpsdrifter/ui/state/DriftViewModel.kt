@@ -69,6 +69,28 @@ class DriftViewModel : ViewModel() {
         }
     }
 
+    /**
+     * 按「目前位置」得到真實位置後要不要設點。固定周邊／搖桿：設為中心點。
+     * 路線模式：還沒有路徑點才設為第 1 點，已有點就不動。
+     * [startPlaced] 表示同一次按下時已經用較舊的位置放了起點，這次用較新的定位修正它，不再多加一點。
+     * 回傳這次是否放了（或修正了）路線起點。
+     */
+    fun placeMyLocation(point: GeoPoint, startPlaced: Boolean): Boolean = when {
+        !mode.isRoute -> {
+            center = point
+            false
+        }
+        startPlaced && anchors.isNotEmpty() -> {
+            moveAnchor(0, point)
+            true
+        }
+        anchors.isEmpty() -> {
+            onMapTap(point)
+            true
+        }
+        else -> false
+    }
+
     fun undoPoint() {
         anchors = anchors.dropLast(1)
         roadPath = null
