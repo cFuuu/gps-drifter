@@ -50,15 +50,20 @@ class MapCamera(
     val onChanged: (GeoPoint, Double) -> Unit
 )
 
-/** 使用者在地圖上的編輯動作；[enabled] 為 false（例如模擬進行中）時一律忽略。 */
+/** 地圖上怎麼設點：不能編輯（例如模擬進行中）、只能長按，或單擊與長按都可以（路線模式）。 */
+enum class EditInput { NONE, LONG_PRESS, TAP }
+
+/** 使用者在地圖上的編輯動作；[input] 為 [EditInput.NONE] 時一律忽略。 */
 class MapEditing(
-    val enabled: Boolean,
+    val input: EditInput,
     val onLongPress: (GeoPoint) -> Unit,
     val onInsert: (Int, GeoPoint) -> Unit,
     val onCenterMoved: (GeoPoint) -> Unit,
     val onAnchorMoved: (Int, GeoPoint) -> Unit,
     val onAnchorClick: (Int) -> Unit
-)
+) {
+    val enabled get() = input != EditInput.NONE
+}
 
 /**
  * Dark road map: invert the lightness, then rotate hue by 180 degrees so greens and blues keep their
@@ -195,12 +200,17 @@ private fun createMapView(
     }
 }
 
-/** 只處理長按：單擊不再設點。長按落在路線附近時插入兩點之間，否則加在尾端。 */
+/**
+ * 長按一律可設點；[EditInput.TAP]（路線模式）時單擊也能加點。
+ * 落在路線附近時插入兩點之間，否則加在尾端。點在編號標記上的單擊由標記自己處理，不會進到這裡。
+ */
 private fun longPressOverlay(map: MapView, editing: () -> MapEditing, overlays: () -> MapOverlays) = MapEventsOverlay(
     object : MapEventsReceiver {
-        override fun singleTapConfirmedHelper(p: OsmPoint): Boolean = false
+        override fun singleTapConfirmedHelper(p: OsmPoint): Boolean = editing().input == EditInput.TAP && addPoint(p)
 
-        override fun longPressHelper(p: OsmPoint): Boolean {
+        override fun longPressHelper(p: OsmPoint): Boolean = addPoint(p)
+
+        private fun addPoint(p: OsmPoint): Boolean {
             val current = editing()
             if (!current.enabled) return false
             val point = p.toApp()

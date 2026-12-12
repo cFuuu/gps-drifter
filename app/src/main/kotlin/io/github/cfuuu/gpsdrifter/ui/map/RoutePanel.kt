@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Timeline
@@ -66,9 +64,6 @@ private fun RouteButtons(
     onToggleOptions: () -> Unit
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        val hasPoints = editable && vm.anchors.isNotEmpty()
-        HintedIconButton(stringResource(R.string.route_undo), Icons.AutoMirrored.Filled.Undo, hasPoints, vm::undoPoint)
-        HintedIconButton(stringResource(R.string.route_clear), Icons.Filled.DeleteSweep, hasPoints, vm::clearPoints)
         StraightToggle(vm, settings, editable)
         val profile = settings.routePlanning.profile
         if (profile != null && (vm.planFailed || vm.planning)) {
