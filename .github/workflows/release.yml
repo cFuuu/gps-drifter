@@ -1,0 +1,31 @@
+name: Release
+
+# 推送 v* tag 時建置未簽章 release APK 並建立 GitHub Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Unit tests
+        run: ./gradlew :core:simulation:test :app:testDebugUnitTest
+      - name: Assemble release APK (unsigned)
+        run: ./gradlew :app:assembleRelease
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="gps-drifter-${GITHUB_REF_NAME}-unsigned.apk"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$APK"
+          gh release create "$GITHUB_REF_NAME" "$APK" --title "$GITHUB_REF_NAME" --generate-notes
