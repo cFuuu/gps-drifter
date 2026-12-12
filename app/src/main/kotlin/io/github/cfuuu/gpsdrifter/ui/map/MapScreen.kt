@@ -2,6 +2,9 @@ package io.github.cfuuu.gpsdrifter.ui.map
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.location.Location
+import android.location.LocationManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -184,15 +187,21 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         }
     }
 
+    fun showMyLocation(point: GeoPoint) {
+        message = null
+        vm.jumpTo(point)
+        if (running == null) vm.onMapTap(point)
+    }
+
+    // 室內常常要等很久才定位得到（最長約 30 秒），先用系統記得的上一個真實位置立刻移過去，再用新定位修正。
     fun onMyLocationClicked() {
         withLocationPermission {
+            val last = lastRealLocation(context)
+            last?.let(::showMyLocation)
             fetchCurrentLocation(context) { point ->
-                if (point == null) {
-                    message = R.string.location_unavailable
-                } else {
-                    message = null
-                    vm.jumpTo(point)
-                    if (running == null) vm.onMapTap(point)
+                when {
+                    point != null -> showMyLocation(point)
+                    last == null -> message = R.string.location_unavailable
                 }
             }
         }
@@ -384,6 +393,22 @@ private fun fetchCurrentLocation(context: Context, onResult: (GeoPoint?) -> Unit
         onResult(null)
     }
 }
+
+/** 各定位來源記得的最新一筆真實位置；略過模擬位置（模擬中或剛停止時，最後一筆可能是假的）。 */
+private fun lastRealLocation(context: Context): GeoPoint? = try {
+    val manager = context.getSystemService(LocationManager::class.java)
+    manager.getProviders(true)
+        .mapNotNull { manager.getLastKnownLocation(it) }
+        .filterNot { it.isMockLocation() }
+        .maxByOrNull { it.elapsedRealtimeNanos }
+        ?.let { GeoPoint(it.latitude, it.longitude) }
+} catch (_: SecurityException) {
+    null
+}
+
+@Suppress("DEPRECATION") // isMock 要 API 31 才有，舊版本只能用 isFromMockProvider。
+private fun Location.isMockLocation() =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) isMock else isFromMockProvider
 
 /** 同 [fetchCurrentLocation]，但最多等 [REAL_LOCATION_TIMEOUT_MS]，逾時就當作取不到，避免卡住開始流程。 */
 private fun fetchWithTimeout(context: Context, onResult: (GeoPoint?) -> Unit) {
