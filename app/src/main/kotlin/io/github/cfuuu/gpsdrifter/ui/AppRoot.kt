@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
+import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
 import io.github.cfuuu.gpsdrifter.ui.library.FavoritesScreen
 import io.github.cfuuu.gpsdrifter.ui.map.MapScreen
 import io.github.cfuuu.gpsdrifter.ui.settings.SettingsScreen
@@ -78,6 +79,16 @@ fun AppRoot(vm: DriftViewModel) {
                     store = library,
                     onLoadPlace = { vm.loadPlace(it.point); tab = Tab.MAP },
                     onLoadRoute = { vm.loadRoute(it.waypoints, it.patrol == io.github.cfuuu.gpsdrifter.simulation.PatrolMode.PING_PONG); tab = Tab.MAP },
+                    onLoadRecent = { recent ->
+                        val patrol = recent.patrol
+                        if (patrol == null) {
+                            vm.loadPlace(recent.waypoints.first())
+                        } else {
+                            vm.loadRoute(recent.waypoints, patrol == PatrolMode.PING_PONG)
+                        }
+                        tab = Tab.MAP
+                    },
+                    defaultPoint = { settings.savedCamera()?.first }
                 )
                 Tab.SETTINGS -> SettingsScreen(settings = settings)
             }

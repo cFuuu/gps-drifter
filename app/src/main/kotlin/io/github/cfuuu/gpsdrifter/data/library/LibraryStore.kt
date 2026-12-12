@@ -23,6 +23,11 @@ class LibraryStore(context: Context) {
         it.copy(routes = it.routes + SavedRoute(it.nextId(), name.trim(), waypoints, patrol))
     }
 
+    /** 記錄一筆最近使用；[patrol] 為 null 代表單一地點。 */
+    fun addRecent(waypoints: List<GeoPoint>, patrol: PatrolMode?) = update {
+        it.withRecent(waypoints, patrol, System.currentTimeMillis())
+    }
+
     fun renamePlace(id: Long, name: String) = update { lib ->
         lib.copy(places = lib.places.map { if (it.id == id) it.copy(name = name.trim()) else it })
     }
@@ -31,11 +36,7 @@ class LibraryStore(context: Context) {
         lib.copy(routes = lib.routes.map { if (it.id == id) it.copy(name = name.trim()) else it })
     }
 
-    fun deletePlace(id: Long) = update { lib -> lib.copy(places = lib.places.filterNot { it.id == id }) }
-
-    fun deleteRoute(id: Long) = update { lib -> lib.copy(routes = lib.routes.filterNot { it.id == id }) }
-
-    private fun update(change: (Library) -> Library) {
+    internal fun update(change: (Library) -> Library) {
         library = change(library)
         try {
             file.writeText(LibraryCodec.encode(library))
