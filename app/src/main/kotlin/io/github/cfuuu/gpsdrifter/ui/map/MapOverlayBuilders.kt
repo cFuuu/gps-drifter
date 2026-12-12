@@ -1,6 +1,7 @@
 package io.github.cfuuu.gpsdrifter.ui.map
 
 import android.graphics.Color
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
@@ -21,7 +22,6 @@ private const val CENTER_STROKE_WIDTH = 3f
 private const val ROUTE_ROAD = 0xE6388E3C.toInt()
 private const val ROUTE_STRAIGHT = 0xA0FF5722.toInt()
 private const val ROUTE_WIDTH = 8f
-private const val PIN_RED = 0xFFE53935.toInt()
 private const val PIN_BLUE = 0xFF4285F4.toInt()
 
 internal fun applyStyle(map: MapView, style: MapStyle) {
@@ -61,16 +61,15 @@ internal fun addShapes(map: MapView, overlays: MapOverlays) {
 
 /** 中心點或路徑點：沒有模擬進行時可以長按拖曳，路徑點可以點一下刪除。 */
 internal fun addPins(map: MapView, overlays: MapOverlays, editing: MapEditing) {
-    val icon = dot(PIN_RED)
     val center = overlays.center
     if (center != null) {
-        map.overlays += pin(map, center, icon).apply {
+        map.overlays += pin(map, center, centerDotIcon(map.resources)).apply {
             if (editing.enabled) onDragEnd { editing.onCenterMoved(it) }
         }
         return
     }
     overlays.anchors.forEachIndexed { index, point ->
-        map.overlays += pin(map, point, icon).apply {
+        map.overlays += pin(map, point, numberedPinIcon(map.resources, index + 1), Marker.ANCHOR_BOTTOM).apply {
             if (editing.enabled) {
                 onDragEnd { editing.onAnchorMoved(index, it) }
                 setOnMarkerClickListener { _, _ ->
@@ -101,13 +100,14 @@ private fun Marker.onDragEnd(onMoved: (GeoPoint) -> Unit) {
     )
 }
 
-private fun pin(map: MapView, point: GeoPoint, icon: GradientDrawable) = Marker(map).apply {
-    position = point.toOsm()
-    setInfoWindow(null)
-    setOnMarkerClickListener { _, _ -> false } // let taps fall through to the map
-    setIcon(icon)
-    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-}
+private fun pin(map: MapView, point: GeoPoint, icon: Drawable, anchorV: Float = Marker.ANCHOR_CENTER) =
+    Marker(map).apply {
+        position = point.toOsm()
+        setInfoWindow(null)
+        setOnMarkerClickListener { _, _ -> false } // let taps fall through to the map
+        setIcon(icon)
+        setAnchor(Marker.ANCHOR_CENTER, anchorV)
+    }
 
 private fun dot(fill: Int) = GradientDrawable().apply {
     shape = GradientDrawable.OVAL
