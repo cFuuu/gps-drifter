@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Loop
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.TripOrigin
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -130,25 +133,23 @@ private fun CardHeader(vm: DriftViewModel) {
 
 @Composable
 private fun ModeChips(vm: DriftViewModel, editable: Boolean) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.horizontalScroll(rememberScrollState())
-    ) {
-        for ((mode, label) in listOf(
-            DriftMode.AROUND to R.string.mode_around,
-            DriftMode.ROUTE_LOOP to R.string.mode_loop,
-            DriftMode.ROUTE_PING_PONG to R.string.mode_ping_pong,
-            DriftMode.JOYSTICK to R.string.mode_joystick
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((mode, icon, label) in listOf(
+            Triple(DriftMode.AROUND, Icons.Filled.TripOrigin, R.string.mode_around),
+            Triple(DriftMode.ROUTE_LOOP, Icons.Filled.Loop, R.string.mode_loop),
+            Triple(DriftMode.ROUTE_PING_PONG, Icons.Filled.SwapHoriz, R.string.mode_ping_pong),
+            Triple(DriftMode.JOYSTICK, Icons.Filled.SportsEsports, R.string.mode_joystick)
         )) {
-            FilterChip(
+            IconChoiceChip(
                 selected = vm.mode == mode,
                 enabled = editable,
+                icon = icon,
+                label = stringResource(label),
                 onClick = {
                     vm.mode = mode
                     // 搖桿的最高速度以單車速度起跳，步行速度太慢。
                     if (mode == DriftMode.JOYSTICK && vm.speedKmh < SpeedPresets.JOG) vm.speedKmh = SpeedPresets.BIKE
-                },
-                label = { Text(stringResource(label)) }
+                }
             )
         }
     }

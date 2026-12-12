@@ -140,6 +140,7 @@ fun SettingsScreen(settings: SettingsStore) {
                 )
             }
 
+            IconLegendCard()
             Text(stringResource(R.string.settings_note), style = MaterialTheme.typography.bodySmall)
         }
     }

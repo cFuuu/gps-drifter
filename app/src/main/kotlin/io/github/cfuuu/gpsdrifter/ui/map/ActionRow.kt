@@ -72,7 +72,7 @@ private fun RowScope.IdleButtons(vm: DriftViewModel, check: CooldownCheck?, acti
             maxLines = 1
         )
     }
-    SaveButton(vm, actions, Modifier.weight(1f))
+    SaveButton(vm, actions)
     if (confirmEarly && check != null) {
         EarlyStartDialog(
             check = check,
@@ -117,14 +117,12 @@ private fun RowScope.RunningButtons(running: MockLocationStatus.Running, store: 
 }
 
 @Composable
-private fun SaveButton(vm: DriftViewModel, actions: ControlActions, modifier: Modifier) {
+private fun SaveButton(vm: DriftViewModel, actions: ControlActions) {
     val isRoute = vm.mode.isRoute
-    OutlinedButton(
+    HintedIconButton(
+        label = stringResource(if (isRoute) R.string.save_route else R.string.save_place),
+        icon = Icons.Filled.BookmarkAdd,
         enabled = if (isRoute) vm.anchors.size >= 2 else vm.center != null,
-        onClick = { actions.onSave(if (isRoute) SaveTarget.ROUTE else SaveTarget.PLACE) },
-        modifier = modifier
-    ) {
-        Icon(Icons.Filled.BookmarkAdd, contentDescription = null)
-        Text(stringResource(if (isRoute) R.string.save_route else R.string.save_place), maxLines = 1)
-    }
+        onClick = { actions.onSave(if (isRoute) SaveTarget.ROUTE else SaveTarget.PLACE) }
+    )
 }

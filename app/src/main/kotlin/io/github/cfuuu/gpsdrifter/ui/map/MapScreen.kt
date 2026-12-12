@@ -43,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import com.google.android.gms.location.LocationServices
@@ -324,28 +323,18 @@ private fun TopBar(
 private fun LayerButton(settings: SettingsStore) {
     var layerMenu by remember { mutableStateOf(false) }
     Box {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shadowElevation = 4.dp,
-            modifier = Modifier.clickable { layerMenu = true }
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Hint(stringResource(R.string.layer_switch)) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = 4.dp,
+                modifier = Modifier.clickable { layerMenu = true }
             ) {
-                Icon(Icons.Filled.Layers, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                val label = if (settings.mapLayer ==
-                    MapLayer.OPEN_STREET_MAP
-                ) {
-                    R.string.layer_osm
-                } else {
-                    R.string.layer_google
-                }
-                Text(
-                    stringResource(label),
-                    fontWeight = FontWeight.Medium
+                Icon(
+                    Icons.Filled.Layers,
+                    contentDescription = stringResource(R.string.layer_switch),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(14.dp)
                 )
             }
         }

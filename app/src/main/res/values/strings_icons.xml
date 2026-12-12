@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="layer_switch">Switch map layer</string>
+    <string name="icon_legend_title">Icon guide</string>
+    <string name="icon_legend_note">On the Map tab, long-press any icon to see its name.</string>
+</resources>

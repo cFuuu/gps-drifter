@@ -12,8 +12,6 @@
     <string name="map_no_results">No results (check your connection)</string>
     <string name="my_location">My location</string>
     <string name="location_unavailable">Could not get your location.</string>
-    <string name="layer_google">Google</string>
-    <string name="layer_osm">OSM</string>
     <string name="layer_google_road">Google Street</string>
     <string name="layer_google_hybrid">Google Hybrid</string>
     <string name="layer_google_satellite">Google Satellite</string>

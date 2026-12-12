@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="layer_switch">切換地圖圖層</string>
+    <string name="icon_legend_title">圖示說明</string>
+    <string name="icon_legend_note">在地圖頁長按任何圖示，就會顯示它的名稱。</string>
+</resources>

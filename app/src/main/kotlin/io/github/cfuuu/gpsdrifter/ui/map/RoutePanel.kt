@@ -6,8 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsBike
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,24 +71,22 @@ internal fun RouteSection(vm: DriftViewModel, settings: SettingsStore, editable:
 /** 交通方式：切換時一併帶入該方式的預設速度。 */
 @Composable
 private fun PlanningChips(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.horizontalScroll(rememberScrollState())
-    ) {
-        for ((value, label) in listOf(
-            RoutePlanning.FOOT to R.string.plan_foot,
-            RoutePlanning.BIKE to R.string.plan_bike,
-            RoutePlanning.CAR to R.string.plan_car,
-            RoutePlanning.STRAIGHT to R.string.plan_straight
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((value, icon, label) in listOf(
+            Triple(RoutePlanning.FOOT, Icons.AutoMirrored.Filled.DirectionsWalk, R.string.plan_foot),
+            Triple(RoutePlanning.BIKE, Icons.AutoMirrored.Filled.DirectionsBike, R.string.plan_bike),
+            Triple(RoutePlanning.CAR, Icons.Filled.DirectionsCar, R.string.plan_car),
+            Triple(RoutePlanning.STRAIGHT, Icons.Filled.Timeline, R.string.plan_straight)
         )) {
-            FilterChip(
+            IconChoiceChip(
                 selected = settings.routePlanning == value,
                 enabled = editable,
+                icon = icon,
+                label = stringResource(label),
                 onClick = {
                     settings.updateRoutePlanning(value)
                     value.defaultSpeedKmh()?.let { vm.speedKmh = it }
-                },
-                label = { Text(stringResource(label)) }
+                }
             )
         }
     }
@@ -90,16 +94,10 @@ private fun PlanningChips(vm: DriftViewModel, settings: SettingsStore, editable:
 
 @Composable
 private fun RouteButtons(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.horizontalScroll(rememberScrollState())
-    ) {
-        OutlinedButton(enabled = editable && vm.anchors.isNotEmpty(), onClick = vm::undoPoint) {
-            Text(stringResource(R.string.route_undo))
-        }
-        OutlinedButton(enabled = editable && vm.anchors.isNotEmpty(), onClick = vm::clearPoints) {
-            Text(stringResource(R.string.route_clear))
-        }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val hasPoints = editable && vm.anchors.isNotEmpty()
+        HintedIconButton(stringResource(R.string.route_undo), Icons.AutoMirrored.Filled.Undo, hasPoints, vm::undoPoint)
+        HintedIconButton(stringResource(R.string.route_clear), Icons.Filled.DeleteSweep, hasPoints, vm::clearPoints)
         val profile = settings.routePlanning.profile
         if (profile != null && (vm.planFailed || vm.planning)) {
             OutlinedButton(enabled = editable && !vm.planning, onClick = { vm.planRoad(profile) }) {

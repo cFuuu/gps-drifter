@@ -55,7 +55,7 @@ private val HANDLE_AREA = 24.dp
 private val HANDLE_THICKNESS = 4.dp
 private val SHEET_CORNER = 24.dp
 private val SHEET_ELEVATION = 12.dp
-private const val HALF_FRACTION = 0.45f
+private const val HALF_FRACTION = 0.58f
 private const val HANDLE_ALPHA = 0.4f
 private const val FLING_SECONDS = 0.15f
 
