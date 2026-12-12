@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 桌面小工具的透明跳板：不顯示任何畫面 -->
+    <style name="Theme.GpsDrifter.Trampoline" parent="android:Theme.Translucent.NoTitleBar" />
+</resources>

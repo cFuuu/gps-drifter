@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_history_remove">從紀錄中移除</string>
+    <string name="search_history_clear_all">清除全部</string>
+</resources>

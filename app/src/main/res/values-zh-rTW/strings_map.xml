@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Setup checklist -->
+    <string name="setup_missing">還有 %1$d 項設定未完成</string>
+    <string name="setup_developer">已開啟開發人員選項</string>
+    <string name="setup_open_about">關於手機</string>
+    <string name="setup_mock_app">已選取 GPS Drifter 為模擬位置應用程式</string>
+    <string name="setup_open_developer">前往</string>
+    <string name="setup_location">定位權限</string>
+    <string name="setup_notification">通知權限</string>
+    <string name="setup_grant">授權</string>
+
+    <!-- Cooldown -->
+    <string name="cooldown_waiting">距離上次位置 %1$s，需冷卻 %2$s，剩 %3$s</string>
+    <string name="cooldown_done">距離上次位置 %1$s，冷卻完成</string>
+    <string name="cooldown_auto_start">冷卻結束後自動開始</string>
+    <string name="cooldown_early_title">冷卻時間尚未結束</string>
+    <string name="cooldown_early_body">距離上次位置 %1$s，還需冷卻 %2$s。現在開始容易被判定為異常移動，仍要開始嗎？</string>
+    <string name="cooldown_early_confirm">仍要開始</string>
+    <string name="start_cooling">冷卻中 %1$s</string>
+    <string name="stop_warn_title">停止後位置會跳回</string>
+    <string name="stop_warn_body">停止後位置會回到真實位置，相距 %1$s。建議至少等 %2$s 再使用其他依賴定位的服務。</string>
+    <string name="stop_warn_confirm">仍要停止</string>
+    <string name="settings_cooldown">移動冷卻提醒</string>
+    <string name="settings_cooldown_desc">依移動距離顯示建議等待的時間，並在停止前提醒位置會跳回。只能讓移動看起來更自然，不保證不被偵測。</string>
+
+    <!-- Simulation progress -->
+    <string name="run_summary">%1$s · %2$s · %3$.1f km/h</string>
+    <string name="run_lap">第 %1$d 圈</string>
+    <string name="run_lap_of">第 %1$d / %2$d 圈</string>
+    <string name="run_finished">已跑完 %1$d 圈，停在終點</string>
+    <string name="copied">已複製座標</string>
+    <string name="follow_location">鏡頭跟隨</string>
+
+    <!-- Route panel -->
+    <string name="plan_foot">步行</string>
+    <string name="plan_bike">單車</string>
+    <string name="plan_car">汽車</string>
+    <string name="plan_straight">直線</string>
+    <string name="route_plan_retry">重新規劃</string>
+    <string name="route_summary">一圈 %1$s，約 %2$s</string>
+    <string name="route_options">進階選項</string>
+    <string name="option_laps">圈數（來回算一圈）</string>
+    <string name="option_variation">速度浮動</string>
+    <string name="option_dwell">每個路徑點停留（秒）</string>
+    <string name="option_unlimited">不限</string>
+    <string name="option_fixed">固定</string>
+    <string name="option_none">無</string>
+
+    <!-- Map -->
+    <string name="remove_point_title">刪除第 %1$d 個路徑點？</string>
+    <string name="clear">清除</string>
+
+    <!-- Quick Settings tile -->
+    <string name="tile_stop">停止模擬</string>
+    <string name="tile_open">點一下開啟</string>
+</resources>

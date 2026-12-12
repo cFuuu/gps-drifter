@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recent_items">Recent (%1$d)</string>
+    <string name="empty_recents">No recent items yet\nPlaces and routes you start will show up here</string>
+    <string name="recent_route_loop">Points: %1$d · Loop</string>
+    <string name="recent_route_ping_pong">Points: %1$d · Back and forth</string>
+    <string name="add_to_favorites">Add to favorites</string>
+    <string name="more_options">More options</string>
+    <string name="deleted_item">Deleted \"%1$s\"</string>
+    <string name="undo">Undo</string>
+</resources>

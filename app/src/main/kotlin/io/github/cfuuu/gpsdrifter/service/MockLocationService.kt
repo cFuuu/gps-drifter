@@ -18,9 +18,11 @@ import android.util.Log
 import androidx.core.app.ServiceCompat
 import io.github.cfuuu.gpsdrifter.MainActivity
 import io.github.cfuuu.gpsdrifter.R
+import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
 import io.github.cfuuu.gpsdrifter.simulation.DriftSpec
 import io.github.cfuuu.gpsdrifter.simulation.GeoMath
+import io.github.cfuuu.gpsdrifter.simulation.JoystickDrift
 import io.github.cfuuu.gpsdrifter.simulation.PausableDrift
 import io.github.cfuuu.gpsdrifter.simulation.StepCounter
 import java.time.Instant
@@ -36,6 +38,18 @@ class MockLocationService : Service() {
     private var controller: MockLocationController? = null
     private var engine: PausableDrift? = null
     private var lastTickMs = 0L
+
+    // 畫面進度與冷卻時間用的最後位置紀錄
+    private val tracker by lazy { SessionTracker(CooldownStore(this)) }
+    private val joystick by lazy { JoystickOverlay(this) }
+
+    // 通知上的「停止」：位置會跳回時先請使用者再按一次確認
+    private val stopRequests by lazy {
+        StopRequestHandler(this, handler) { text ->
+            val paused = engine?.isPaused == true
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(paused, text))
+        }
+    }
 
     private var stepSync: StepSync? = null
     private var stepCounter: StepCounter? = null
@@ -54,10 +68,14 @@ class MockLocationService : Service() {
             lastTickMs = now
             val previous = (MockLocationState.status as? MockLocationStatus.Running)?.point
             try {
+                (current.moving as? JoystickDrift)?.setInput(JoystickState.east, JoystickState.north)
                 val sample = current.next(dt)
                 controller?.push(sample)
                 if (previous != null) countSteps(previous, sample.point, current.isPaused)
-                MockLocationState.status = MockLocationStatus.Running(sample.point, current.isPaused, stepsWritten)
+                val progress = tracker.progress(previous, sample, current)
+                tracker.recordFix(sample.point, now)
+                MockLocationState.status =
+                    MockLocationStatus.Running(sample.point, current.isPaused, stepsWritten, progress)
             } catch (e: SecurityException) {
                 fail(MockLocationStatus.NeedsMockApp, e)
                 return
@@ -71,7 +89,7 @@ class MockLocationService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> stopSelf()
+            ACTION_STOP -> if (stopRequests.onStopRequested()) stopSelf()
             ACTION_START -> handleStart(intent)
             ACTION_TOGGLE_PAUSE -> togglePause()
             else -> stopSelf()
@@ -81,6 +99,7 @@ class MockLocationService : Service() {
 
     @SuppressLint("InlinedApi") // Constant is inlined; ServiceCompat ignores the type below API 29.
     private fun handleStart(intent: Intent) {
+        stopRequests.cancel()
         val spec = DriftSpecIntent.read(intent)
         val anchor = spec?.let { DriftSpecIntent.anchor(it) }
         // startForegroundService() obliges us to call startForeground() quickly, even when about to fail.
@@ -89,7 +108,7 @@ class MockLocationService : Service() {
                 this,
                 NOTIFICATION_ID,
                 buildNotification(paused = false),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
             )
         } catch (e: Exception) {
             // e.g. SecurityException when the location permission was not granted.
@@ -120,9 +139,17 @@ class MockLocationService : Service() {
             fail(MockLocationStatus.Failed(e.message), e)
             return
         }
+        if (spec is DriftSpec.Joystick && !joystick.show()) {
+            fail(MockLocationStatus.Failed("overlay permission"), null)
+            return
+        }
         setupSteps(intent, spec)
+        val initialProgress = tracker.start(spec)
         lastTickMs = SystemClock.elapsedRealtime()
-        MockLocationState.status = MockLocationStatus.Running(anchor)
+        MockLocationState.status = MockLocationStatus.Running(
+            anchor,
+            progress = initialProgress
+        )
         handler.removeCallbacks(pushTick)
         handler.post(pushTick)
     }
@@ -141,7 +168,14 @@ class MockLocationService : Service() {
         val enabled = intent.getBooleanExtra(EXTRA_STEP_SYNC, false)
         // A stationary spec only jitters in place, which must not be counted as walking.
         countsSteps = enabled && spec !is DriftSpec.Stationary
-        stepCounter = if (countsSteps) StepCounter(intent.getDoubleExtra(EXTRA_STRIDE, StepCounter.DEFAULT_STRIDE_METERS)) else null
+        stepCounter =
+            if (countsSteps) {
+                StepCounter(
+                    intent.getDoubleExtra(EXTRA_STRIDE, StepCounter.DEFAULT_STRIDE_METERS)
+                )
+            } else {
+                null
+            }
         stepSync = if (countsSteps) StepSync(this) else null
         pendingSteps = 0
         pendingMeters = 0.0
@@ -150,7 +184,11 @@ class MockLocationService : Service() {
         lastFlushMs = SystemClock.elapsedRealtime()
     }
 
-    private fun countSteps(from: io.github.cfuuu.gpsdrifter.simulation.GeoPoint, to: io.github.cfuuu.gpsdrifter.simulation.GeoPoint, paused: Boolean) {
+    private fun countSteps(
+        from: io.github.cfuuu.gpsdrifter.simulation.GeoPoint,
+        to: io.github.cfuuu.gpsdrifter.simulation.GeoPoint,
+        paused: Boolean
+    ) {
         val counter = stepCounter ?: return
         if (paused) return
         val meters = GeoMath.distanceMeters(from, to)
@@ -187,6 +225,9 @@ class MockLocationService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(pushTick)
         flushSteps()
+        stopRequests.cancel()
+        joystick.hide()
+        tracker.recordStop()
         controller?.stop()
         controller = null
         engine = null
@@ -197,29 +238,39 @@ class MockLocationService : Service() {
         super.onDestroy()
     }
 
-    private fun buildNotification(paused: Boolean): Notification {
+    private fun buildNotification(paused: Boolean, warning: String? = null): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(
+                CHANNEL_ID,
+                getString(R.string.notification_channel_name),
+                NotificationManager.IMPORTANCE_LOW
+            )
         )
         val openApp = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            this,
+            0,
+            Intent(this, MainActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            ),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         fun action(requestCode: Int, name: String, label: Int) = Notification.Action.Builder(
             Icon.createWithResource(this, R.drawable.ic_notification),
             getString(label),
             PendingIntent.getService(
-                this, requestCode,
+                this,
+                requestCode,
                 Intent(this, MockLocationService::class.java).setAction(name),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            ),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
         ).build()
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.notification_title))
-            .setContentText(getString(if (paused) R.string.notification_paused else R.string.notification_running))
+            .setContentText(
+                warning ?: getString(if (paused) R.string.notification_paused else R.string.notification_running)
+            )
             .setContentIntent(openApp)
             .setOngoing(true)
             .addAction(action(2, ACTION_TOGGLE_PAUSE, if (paused) R.string.resume else R.string.pause))
@@ -242,10 +293,15 @@ class MockLocationService : Service() {
         private const val EXTRA_STRIDE = "stride"
 
         /** Must be called while the app is visible (Android restricts starting foreground services from the background). */
-        fun start(context: Context, spec: DriftSpec, stepSync: Boolean = false, strideMeters: Double = StepCounter.DEFAULT_STRIDE_METERS) {
+        fun start(
+            context: Context,
+            spec: DriftSpec,
+            stepSync: Boolean = false,
+            strideMeters: Double = StepCounter.DEFAULT_STRIDE_METERS
+        ) {
             val intent = DriftSpecIntent.write(
                 Intent(context, MockLocationService::class.java).setAction(ACTION_START),
-                spec,
+                spec
             ).putExtra(EXTRA_STEP_SYNC, stepSync).putExtra(EXTRA_STRIDE, strideMeters)
             context.startForegroundService(intent)
         }

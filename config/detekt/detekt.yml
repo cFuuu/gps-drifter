@@ -1,0 +1,4 @@
+# 只覆寫預設值。Compose 的 @Composable 函式慣例用 PascalCase，不是命名錯誤。
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']

@@ -12,7 +12,22 @@ sealed interface MockLocationStatus {
         val paused: Boolean = false,
         /** Steps already written to Health Connect during this session. */
         val stepsWritten: Long = 0,
+        val progress: Progress = Progress()
     ) : MockLocationStatus
+
+    /** 這次模擬的進度，給畫面顯示用。 */
+    data class Progress(
+        /** 開始時間（epoch 毫秒）。 */
+        val startedAtMs: Long = 0,
+        val distanceMeters: Double = 0.0,
+        val speedMetersPerSecond: Double = 0.0,
+        /** 路線目前的圈數（從 1 起算）；不是路線時為 0。 */
+        val lap: Int = 0,
+        /** 設定的圈數；0 代表不限。 */
+        val maxLaps: Int = 0,
+        /** 設定的圈數已跑完，位置停在終點。 */
+        val finished: Boolean = false
+    )
 
     /** This app is not selected under Developer options > "Select mock location app". */
     data object NeedsMockApp : MockLocationStatus

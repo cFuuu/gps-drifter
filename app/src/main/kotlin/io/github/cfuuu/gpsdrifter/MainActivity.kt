@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.ViewModelProvider
 import io.github.cfuuu.gpsdrifter.ui.AppRoot
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
+import io.github.cfuuu.gpsdrifter.widget.FavoriteWidgetProvider
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -14,5 +15,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val viewModel = ViewModelProvider(this)[DriftViewModel::class.java]
         setContent { AppRoot(viewModel) }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // 離開 App 時更新桌面小工具，收藏改名或刪除才會立刻反映。
+        FavoriteWidgetProvider.refreshAll(this)
     }
 }

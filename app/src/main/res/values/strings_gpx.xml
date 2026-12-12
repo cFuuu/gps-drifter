@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gpx_import">Import GPX</string>
+    <string name="gpx_export">Export GPX</string>
+    <string name="gpx_imported">Import done. Routes: %1$d, places: %2$d</string>
+    <string name="gpx_import_empty">No valid routes or places found in the file</string>
+    <string name="gpx_exported">GPX file saved</string>
+    <string name="gpx_export_failed">Could not save the GPX file</string>
+    <string name="gpx_default_route_name">Imported route</string>
+    <string name="gpx_default_place_name">Imported place</string>
+</resources>

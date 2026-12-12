@@ -2,16 +2,22 @@ package io.github.cfuuu.gpsdrifter.ui.state
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.cfuuu.gpsdrifter.data.net.CoordinateParser
 import io.github.cfuuu.gpsdrifter.data.net.PlaceResult
 import io.github.cfuuu.gpsdrifter.data.net.PlaceSearch
 import io.github.cfuuu.gpsdrifter.data.net.RoutePlanner
 import io.github.cfuuu.gpsdrifter.data.net.RoutingProfile
+import io.github.cfuuu.gpsdrifter.data.net.ShortLinkResolver
+import io.github.cfuuu.gpsdrifter.data.search.SearchHistoryState
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
+import io.github.cfuuu.gpsdrifter.simulation.GeoMath
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.simulation.RouteOptions
 import io.github.cfuuu.gpsdrifter.ui.map.CameraJump
 import kotlinx.coroutines.launch
 
@@ -22,6 +28,17 @@ class DriftViewModel : ViewModel() {
     var radiusMeters by mutableDoubleStateOf(50.0)
     var speedKmh by mutableDoubleStateOf(5.0)
 
+    // 路線進階選項：圈數 0 代表不限、速度浮動與停留秒數 0 代表關閉。
+    var routeLaps by mutableIntStateOf(0)
+    var speedVariationPercent by mutableIntStateOf(0)
+    var dwellSeconds by mutableIntStateOf(0)
+
+    /** 冷卻結束後自動開始（App 需保持開啟）。 */
+    var autoStartAfterCooldown by mutableStateOf(false)
+
+    /** 地圖鏡頭跟著模擬位置移動。 */
+    var followLive by mutableStateOf(false)
+
     var anchors by mutableStateOf<List<GeoPoint>>(emptyList())
         private set
     var roadPath by mutableStateOf<List<GeoPoint>?>(null)
@@ -29,6 +46,10 @@ class DriftViewModel : ViewModel() {
 
     var query by mutableStateOf("")
     var results by mutableStateOf<List<PlaceResult>?>(null)
+
+    /** 搜尋紀錄與搜尋框的焦點狀態（有焦點、空白且沒結果時顯示紀錄）。 */
+    val history = SearchHistoryState()
+    var searchFocused by mutableStateOf(false)
     var planning by mutableStateOf(false)
         private set
     var planFailed by mutableStateOf(false)
@@ -84,8 +105,31 @@ class DriftViewModel : ViewModel() {
     }
 
     fun search() {
-        val text = query
-        viewModelScope.launch { results = PlaceSearch.search(text) }
+        val text = query.trim()
+        if (text.isEmpty()) return
+        history.record(text)
+        val point = CoordinateParser.parse(text)
+        when {
+            // 貼上座標或 Google 地圖長網址時直接跳過去，不用連網搜尋。
+            point != null -> pickSearchResult(PlaceResult("${point.latitude}, ${point.longitude}", point))
+            ShortLinkResolver.isShortLink(text) -> viewModelScope.launch { openShortLink(text) }
+            else -> viewModelScope.launch { results = PlaceSearch.search(text) }
+        }
+    }
+
+    /** 展開短網址後解析座標並跳過去；失敗時顯示「沒有結果」。 */
+    private suspend fun openShortLink(url: String) {
+        val point = ShortLinkResolver.resolve(url)?.let(CoordinateParser::parse)
+        if (point == null) {
+            results = emptyList()
+        } else {
+            pickSearchResult(PlaceResult("${point.latitude}, ${point.longitude}", point))
+        }
+    }
+
+    fun clearSearch() {
+        query = ""
+        results = null
     }
 
     fun pickSearchResult(result: PlaceResult) {
@@ -111,6 +155,54 @@ class DriftViewModel : ViewModel() {
         }
     }
 
-    fun buildSpec(strength: DriftStrength) =
-        SpecBuilder.build(mode, center, radiusMeters, anchors, roadPath, speedKmh, strength)
+    fun routeOptions() = RouteOptions(
+        maxLaps = routeLaps,
+        speedVariation = speedVariationPercent / PERCENT,
+        dwellSeconds = dwellSeconds.toDouble()
+    )
+
+    fun buildSpec(strength: DriftStrength) = SpecBuilder.withRouteOptions(
+        SpecBuilder.build(mode, center, radiusMeters, anchors, roadPath, speedKmh, strength),
+        routeOptions(),
+        anchors
+    )
+
+    /** 把地圖上的中心點拖到新位置。 */
+    fun moveCenter(point: GeoPoint) {
+        center = point
+    }
+
+    fun moveAnchor(index: Int, point: GeoPoint) {
+        if (index !in anchors.indices) return
+        anchors = anchors.toMutableList().also { it[index] = point }
+        discardRoad()
+    }
+
+    /** 把新航點插在 [index]（夾在前後兩個航點之間）；道路路徑作廢，會由自動規劃重算。 */
+    fun insertAnchor(index: Int, point: GeoPoint) {
+        anchors = anchors.toMutableList().also { it.add(index.coerceIn(0, anchors.size), point) }
+        discardRoad()
+    }
+
+    fun removeAnchor(index: Int) {
+        if (index !in anchors.indices) return
+        anchors = anchors.filterIndexed { i, _ -> i != index }
+        discardRoad()
+    }
+
+    /** 路線一圈的長度（公尺）：循環含回到起點的那一段，來回則是去程加回程。 */
+    fun lapLengthMeters(): Double {
+        val points = roadPath ?: anchors
+        if (points.size < 2) return 0.0
+        val oneWay = points.zipWithNext().sumOf { (a, b) -> GeoMath.distanceMeters(a, b) }
+        return when (mode) {
+            DriftMode.ROUTE_LOOP -> oneWay + GeoMath.distanceMeters(points.last(), points.first())
+            DriftMode.ROUTE_PING_PONG -> oneWay * 2
+            DriftMode.AROUND, DriftMode.JOYSTICK -> 0.0
+        }
+    }
+
+    private companion object {
+        const val PERCENT = 100.0
+    }
 }

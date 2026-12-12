@@ -7,7 +7,7 @@ import kotlin.random.Random
  * jitter) where it stopped, and the wrapped engine's own clock does not advance.
  */
 class PausableDrift(
-    private val moving: DriftEngine,
+    val moving: DriftEngine,
     private val holdSigmaMeters: Double,
     private val random: Random = Random.Default,
 ) : DriftEngine {

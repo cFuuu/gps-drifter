@@ -5,7 +5,7 @@ import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
 
-/** The three ways to simulate movement. */
+/** The ways to simulate movement. JOYSTICK means the user drives the position with a floating joystick. */
 enum class DriftMode {
     /** Stay around one point; radius 0 means "hold still" (tiny jitter only). */
     AROUND,
@@ -15,9 +15,9 @@ enum class DriftMode {
 
     /** Follow several points to the end, then back again. */
     ROUTE_PING_PONG,
-    ;
+    JOYSTICK;
 
-    val isRoute: Boolean get() = this != AROUND
+    val isRoute: Boolean get() = this == ROUTE_LOOP || this == ROUTE_PING_PONG
 }
 
 /** Turns what the user set on the map into a [DriftSpec], or says what is still missing. */
@@ -38,24 +38,43 @@ object SpecBuilder {
         speedKmh: Double,
         strength: DriftStrength,
     ): Result {
-        val speed = speedKmh / 3.6
-        val speedOk = speed > 0.0 && speed.isFinite()
+        val speed = (speedKmh / 3.6).takeIf { it > 0.0 && it.isFinite() }
         return when (mode) {
-            DriftMode.AROUND -> when {
-                center == null -> Result.NeedsCenter
-                radiusMeters <= 0.0 -> Result.Ok(DriftSpec.Stationary(center, strength.stationarySigmaMeters))
-                !speedOk -> Result.BadSpeed
-                else -> Result.Ok(DriftSpec.Wander(center, radiusMeters, speed))
-            }
-            DriftMode.ROUTE_LOOP, DriftMode.ROUTE_PING_PONG -> {
-                val points = roadPath ?: anchors
-                val patrol = if (mode == DriftMode.ROUTE_LOOP) PatrolMode.LOOP else PatrolMode.PING_PONG
-                when {
-                    points.size < 2 || points.distinct().size < 2 -> Result.NeedsTwoPoints
-                    !speedOk -> Result.BadSpeed
-                    else -> Result.Ok(DriftSpec.Route(points, patrol, speed, strength.lateralSigmaMeters))
-                }
-            }
+            DriftMode.AROUND -> around(center, radiusMeters, speed, strength)
+            DriftMode.JOYSTICK -> joystick(center, speed)
+            DriftMode.ROUTE_LOOP, DriftMode.ROUTE_PING_PONG -> route(mode, roadPath ?: anchors, speed, strength)
         }
+    }
+
+    private fun around(center: GeoPoint?, radius: Double, speed: Double?, strength: DriftStrength): Result = when {
+        center == null -> Result.NeedsCenter
+        radius <= 0.0 -> Result.Ok(DriftSpec.Stationary(center, strength.stationarySigmaMeters))
+        speed == null -> Result.BadSpeed
+        else -> Result.Ok(DriftSpec.Wander(center, radius, speed))
+    }
+
+    private fun joystick(center: GeoPoint?, speed: Double?): Result = when {
+        center == null -> Result.NeedsCenter
+        speed == null -> Result.BadSpeed
+        else -> Result.Ok(DriftSpec.Joystick(center, speed))
+    }
+
+    private fun route(mode: DriftMode, points: List<GeoPoint>, speed: Double?, strength: DriftStrength): Result {
+        val patrol = if (mode == DriftMode.ROUTE_LOOP) PatrolMode.LOOP else PatrolMode.PING_PONG
+        return when {
+            points.size < 2 || points.distinct().size < 2 -> Result.NeedsTwoPoints
+            speed == null -> Result.BadSpeed
+            else -> Result.Ok(DriftSpec.Route(points, patrol, speed, strength.lateralSigmaMeters))
+        }
+    }
+
+    /** 把路線選項套到建好的路線上。停留只發生在使用者點選的點，因為沿道路規劃後路徑點會很多。 */
+    fun withRouteOptions(
+        result: Result,
+        options: io.github.cfuuu.gpsdrifter.simulation.RouteOptions,
+        anchors: List<GeoPoint>
+    ): Result {
+        val spec = (result as? Result.Ok)?.spec as? DriftSpec.Route ?: return result
+        return Result.Ok(spec.copy(options = options.copy(stops = options.stops.ifEmpty { anchors })))
     }
 }

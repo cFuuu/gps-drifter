@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 兩段式停止（通知與快速設定磁貼） -->
+    <string name="stop_confirm_notification">停止後位置會跳回 %1$s。請在 %2$s 秒內再按一次「停止」確認。</string>
+    <string name="tile_stop_confirm">再點一次停止（將跳回 %1$s）</string>
+
+    <!-- 桌面小工具 -->
+    <string name="widget_description">一鍵傳送到收藏地點</string>
+    <string name="widget_config_title">選擇收藏地點</string>
+    <string name="widget_config_empty">還沒有收藏地點，請先在 App 裡新增收藏。</string>
+    <string name="widget_config_close">關閉</string>
+    <string name="widget_place_deleted">地點已刪除</string>
+    <string name="widget_cooldown">冷卻中，還需 %1$s</string>
+    <string name="widget_need_permission">請先在 App 內授予定位權限</string>
+</resources>

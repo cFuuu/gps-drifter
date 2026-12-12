@@ -12,15 +12,12 @@
     <string name="map_no_results">沒有結果（請檢查網路）</string>
     <string name="my_location">我的位置</string>
     <string name="location_unavailable">無法取得目前位置。</string>
-    <string name="layer_google">Google</string>
-    <string name="layer_osm">OSM</string>
     <string name="layer_google_road">Google 街道</string>
     <string name="layer_google_hybrid">Google 混合衛星</string>
     <string name="layer_google_satellite">Google 衛星</string>
     <string name="layer_osm_full">OpenStreetMap</string>
 
     <!-- Control panel -->
-    <string name="panel_title">模擬控制</string>
     <string name="mode_around">固定周邊</string>
     <string name="mode_loop">多點循環</string>
     <string name="mode_ping_pong">多點來回</string>
@@ -29,26 +26,19 @@
     <string name="radius_value">%1$d m</string>
     <string name="speed_value">%1$.1f km/h</string>
     <string name="preset_stay">0m</string>
-    <string name="preset_walk">步行 5</string>
-    <string name="preset_jog">慢跑 10</string>
-    <string name="preset_bike">單車 18</string>
-    <string name="preset_drive">開車 40</string>
     <string name="start_simulation">開始模擬</string>
     <string name="stop_simulation">停止模擬</string>
     <string name="pause">暫停</string>
     <string name="resume">繼續</string>
     <string name="save_place">收藏此點</string>
     <string name="save_route">儲存路線</string>
-    <string name="hint_around">點選地圖以設定中心點。</string>
-    <string name="hint_route">依序點選地圖以新增路徑點。</string>
     <string name="center_label">中心點：%1$.5f, %2$.5f</string>
     <string name="points_count">%1$d 個路徑點</string>
     <string name="route_undo">復原</string>
     <string name="route_clear">清除</string>
-    <string name="route_plan_road">沿道路規劃</string>
     <string name="route_planning">規劃中…</string>
     <string name="route_plan_failed">無法規劃道路路線，請檢查網路，或把路徑點移到靠近道路的位置。</string>
-    <string name="needs_center">請先點選地圖設定中心點。</string>
+    <string name="needs_center">請先長按地圖設定中心點。</string>
     <string name="needs_two_points">請至少新增 2 個不同的路徑點。</string>
     <string name="bad_speed">速度必須是正數。</string>
 
@@ -72,7 +62,6 @@
     <string name="latitude">緯度</string>
     <string name="longitude">經度</string>
     <string name="error_invalid_coordinates">緯度或經度無效。</string>
-    <string name="load">載入</string>
     <string name="rename">重新命名</string>
     <string name="delete">刪除</string>
     <string name="ok">確定</string>
@@ -84,11 +73,6 @@
     <string name="theme_light">淺色</string>
     <string name="theme_dark">深色</string>
     <string name="settings_map_source">地圖圖層來源</string>
-    <string name="settings_route_planning">多點路徑規劃模式</string>
-    <string name="route_foot">步行道路 (含登山步道)</string>
-    <string name="route_bike">單車道路</string>
-    <string name="route_car">汽車道路</string>
-    <string name="route_straight">僅直線穿越</string>
     <string name="settings_drift">漂移強度</string>
     <string name="drift_off">關閉（精確）</string>
     <string name="drift_low">低</string>

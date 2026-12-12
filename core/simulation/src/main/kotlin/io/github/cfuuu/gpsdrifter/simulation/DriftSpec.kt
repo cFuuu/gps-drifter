@@ -27,8 +27,19 @@ sealed interface DriftSpec {
         val mode: PatrolMode = PatrolMode.LOOP,
         val speedMetersPerSecond: Double = 1.4,
         val lateralSigmaMeters: Double = 1.5,
+        val options: RouteOptions = RouteOptions()
     ) : DriftSpec {
         override fun createEngine(random: Random): DriftEngine =
-            RoutePatrolDrift(waypoints, mode, speedMetersPerSecond, lateralSigmaMeters, random)
+            RoutePatrolDrift(waypoints, mode, speedMetersPerSecond, lateralSigmaMeters, random, options)
+    }
+
+    /** 由懸浮搖桿即時控制：從 [start] 出發，搖桿推到底時的速度是 [maxSpeedMetersPerSecond]。 */
+    data class Joystick(val start: GeoPoint, val maxSpeedMetersPerSecond: Double = DEFAULT_MAX_SPEED) : DriftSpec {
+        override fun createEngine(random: Random): DriftEngine = JoystickDrift(start, maxSpeedMetersPerSecond, random)
+
+        companion object {
+            /** 搖桿推到底時的預設速度（約 29 km/h）。 */
+            const val DEFAULT_MAX_SPEED = 8.0
+        }
     }
 }
