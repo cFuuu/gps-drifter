@@ -9,6 +9,7 @@ object Cooldown {
     const val FREE_METERS = 100.0
 
     /** 距離上限（公尺）對應的冷卻秒數，由小到大排列。 */
+    @Suppress("MagicNumber") // 查詢表本身就是一組常數
     val TABLE: List<Pair<Double, Long>> = listOf(
         1_000.0 to 30L,
         5_000.0 to 120L,
@@ -45,6 +46,8 @@ data class CooldownCheck(
 /** 從最後位置 [from]（在 [fromMillis] 時）移到 [to]，到 [nowMillis] 為止還要冷卻多久。 */
 fun Cooldown.check(from: GeoPoint, fromMillis: Long, to: GeoPoint, nowMillis: Long): CooldownCheck {
     val distance = GeoMath.distanceMeters(from, to)
-    val elapsed = (nowMillis - fromMillis) / 1000
+    val elapsed = (nowMillis - fromMillis) / MILLIS_PER_SECOND
     return CooldownCheck(distance, requiredSeconds(distance), remainingSeconds(distance, elapsed))
 }
+
+private const val MILLIS_PER_SECOND = 1000

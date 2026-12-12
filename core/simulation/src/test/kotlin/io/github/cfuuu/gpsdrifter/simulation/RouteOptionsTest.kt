@@ -60,8 +60,19 @@ class RouteOptionsTest {
 
     @Test
     fun invalidOptionsAreRejected() {
-        for (bad in listOf({ RouteOptions(maxLaps = -1) }, { RouteOptions(speedVariation = 1.0) }, { RouteOptions(dwellSeconds = -1.0) })) {
-            try { bad(); throw AssertionError("expected IllegalArgumentException") } catch (_: IllegalArgumentException) {}
+        val bad = listOf(
+            { RouteOptions(maxLaps = -1) },
+            { RouteOptions(speedVariation = 1.0) },
+            { RouteOptions(dwellSeconds = -1.0) },
+        )
+        for (build in bad) {
+            val rejected = try {
+                build()
+                false
+            } catch (_: IllegalArgumentException) {
+                true
+            }
+            assertTrue(rejected)
         }
     }
 }

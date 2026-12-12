@@ -26,7 +26,7 @@ data class RouteOptions(
 ) {
     init {
         require(maxLaps >= 0) { "maxLaps must be >= 0" }
-        require(speedVariation in 0.0..0.9) { "speedVariation must be in 0..0.9" }
+        require(speedVariation in 0.0..MAX_VARIATION) { "speedVariation must be in 0..$MAX_VARIATION" }
         require(dwellSeconds >= 0.0 && dwellSeconds.isFinite()) { "dwellSeconds must be >= 0" }
     }
 }
@@ -66,7 +66,7 @@ class RoutePatrolDrift(
     private val minSpeed = speedMetersPerSecond * (1 - options.speedVariation)
     private val maxSpeed = speedMetersPerSecond * (1 + options.speedVariation)
     private val speedNoise = if (options.speedVariation > 0.0) {
-        MeanRevertingNoise(random, speedMetersPerSecond, speedMetersPerSecond * options.speedVariation / 2, 40.0)
+        MeanRevertingNoise(random, speedMetersPerSecond, speedMetersPerSecond * options.speedVariation / 2, VARIED_TAU)
     } else {
         MeanRevertingNoise(random, speedMetersPerSecond, speedMetersPerSecond * 0.15, 15.0)
     }
@@ -91,13 +91,13 @@ class RoutePatrolDrift(
     /** 已完成的圈數。 */
     val lapsCompleted: Int
         get() {
-            val laps = (traveled / lapLengthMeters + 1e-9).toInt()
+            val laps = (traveled / lapLengthMeters + EPS).toInt()
             return if (options.maxLaps > 0) laps.coerceAtMost(options.maxLaps) else laps
         }
 
     /** 設定了圈數且已跑完。 */
     val isFinished: Boolean
-        get() = options.maxLaps > 0 && traveled >= options.maxLaps * lapLengthMeters - 1e-6
+        get() = options.maxLaps > 0 && traveled >= options.maxLaps * lapLengthMeters - EPS
 
     /** 目前是否停在停留點上。 */
     val isDwelling: Boolean get() = dwellLeft > 0.0
@@ -108,7 +108,8 @@ class RoutePatrolDrift(
         if (held != null && (dwellLeft > 0.0 || isFinished)) {
             dwellLeft = (dwellLeft - dtSeconds).coerceAtLeast(0.0)
             // 停留中：原地輕微晃動，速度為 0。
-            val jitter = GeoMath.offset(held, abs(random.nextGaussian()) * 0.5, random.nextDouble(0.0, 360.0))
+            val jitterMeters = abs(random.nextGaussian()) * DWELL_JITTER
+            val jitter = GeoMath.offset(held, jitterMeters, random.nextDouble(0.0, FULL_CIRCLE))
             return LocationSample(jitter, accuracy.next(dtSeconds), lastBearing, 0.0)
         }
 
@@ -159,7 +160,7 @@ class RoutePatrolDrift(
 
     /** [after] 之後（不含）遇到的第一個停留點的累計距離；沒有停留點時回傳 null。 */
     private fun nextStopAfter(after: Double): Double? = stopOffsets.minOfOrNull { offset ->
-        val k = floor((after - offset) / lapLengthMeters + 1e-9) + 1
+        val k = floor((after - offset) / lapLengthMeters + EPS) + 1
         offset + k * lapLengthMeters
     }
 
@@ -181,3 +182,9 @@ class RoutePatrolDrift(
         return best
     }
 }
+
+private const val MAX_VARIATION = 0.9
+private const val VARIED_TAU = 40.0
+private const val EPS = 1e-6
+private const val DWELL_JITTER = 0.5
+private const val FULL_CIRCLE = 360.0
