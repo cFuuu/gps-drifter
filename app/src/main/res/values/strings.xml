@@ -9,7 +9,7 @@
 
     <!-- Map -->
     <string name="map_search_hint">Search a place</string>
-    <string name="map_no_results">No results (check your connection; short map links are not supported)</string>
+    <string name="map_no_results">No results (check your connection)</string>
     <string name="my_location">My location</string>
     <string name="location_unavailable">Could not get your location.</string>
     <string name="layer_google">Google</string>

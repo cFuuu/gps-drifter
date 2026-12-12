@@ -9,7 +9,7 @@
 
     <!-- Map -->
     <string name="map_search_hint">搜尋地點、地址</string>
-    <string name="map_no_results">沒有結果（請檢查網路；不支援地圖短網址）</string>
+    <string name="map_no_results">沒有結果（請檢查網路）</string>
     <string name="my_location">我的位置</string>
     <string name="location_unavailable">無法取得目前位置。</string>
     <string name="layer_google">Google</string>
