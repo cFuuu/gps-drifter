@@ -41,6 +41,14 @@ class MockLocationService : Service() {
     // 畫面進度與冷卻時間用的最後位置紀錄
     private val tracker by lazy { SessionTracker(CooldownStore(this)) }
 
+    // 通知上的「停止」：位置會跳回時先請使用者再按一次確認
+    private val stopRequests by lazy {
+        StopRequestHandler(this, handler) { text ->
+            val paused = engine?.isPaused == true
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(paused, text))
+        }
+    }
+
     private var stepSync: StepSync? = null
     private var stepCounter: StepCounter? = null
     private var countsSteps = false
@@ -78,7 +86,7 @@ class MockLocationService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> stopSelf()
+            ACTION_STOP -> if (stopRequests.onStopRequested()) stopSelf()
             ACTION_START -> handleStart(intent)
             ACTION_TOGGLE_PAUSE -> togglePause()
             else -> stopSelf()
@@ -88,6 +96,7 @@ class MockLocationService : Service() {
 
     @SuppressLint("InlinedApi") // Constant is inlined; ServiceCompat ignores the type below API 29.
     private fun handleStart(intent: Intent) {
+        stopRequests.cancel()
         val spec = DriftSpecIntent.read(intent)
         val anchor = spec?.let { DriftSpecIntent.anchor(it) }
         // startForegroundService() obliges us to call startForeground() quickly, even when about to fail.
@@ -209,6 +218,7 @@ class MockLocationService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(pushTick)
         flushSteps()
+        stopRequests.cancel()
         tracker.recordStop()
         controller?.stop()
         controller = null
@@ -220,7 +230,7 @@ class MockLocationService : Service() {
         super.onDestroy()
     }
 
-    private fun buildNotification(paused: Boolean): Notification {
+    private fun buildNotification(paused: Boolean, warning: String? = null): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(
@@ -250,7 +260,9 @@ class MockLocationService : Service() {
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.notification_title))
-            .setContentText(getString(if (paused) R.string.notification_paused else R.string.notification_running))
+            .setContentText(
+                warning ?: getString(if (paused) R.string.notification_paused else R.string.notification_running)
+            )
             .setContentIntent(openApp)
             .setOngoing(true)
             .addAction(action(2, ACTION_TOGGLE_PAUSE, if (paused) R.string.resume else R.string.pause))

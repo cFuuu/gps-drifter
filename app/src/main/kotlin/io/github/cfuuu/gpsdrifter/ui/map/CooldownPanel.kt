@@ -20,7 +20,6 @@ import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
 import io.github.cfuuu.gpsdrifter.simulation.Cooldown
 import io.github.cfuuu.gpsdrifter.simulation.CooldownCheck
-import io.github.cfuuu.gpsdrifter.simulation.GeoMath
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.check
 import kotlinx.coroutines.delay
@@ -42,12 +41,7 @@ internal fun rememberCooldownCheck(store: CooldownStore, target: GeoPoint?): Coo
 }
 
 /** 停止模擬時位置會跳回真實位置：回傳該次移動的距離與建議冷卻秒數，不需要冷卻就回傳 null。 */
-internal fun stopJump(store: CooldownStore, current: GeoPoint): Pair<Double, Long>? {
-    val real = store.realOrigin() ?: return null
-    val distance = GeoMath.distanceMeters(current, real)
-    val seconds = Cooldown.requiredSeconds(distance)
-    return if (seconds > 0L) distance to seconds else null
-}
+internal fun stopJump(store: CooldownStore, current: GeoPoint): Pair<Double, Long>? = store.stopJump(current)
 
 /** 控制卡裡的冷卻資訊與「冷卻後自動開始」開關。 */
 @Composable

@@ -2,6 +2,8 @@ package io.github.cfuuu.gpsdrifter.data.cooldown
 
 import android.content.Context
 import androidx.core.content.edit
+import io.github.cfuuu.gpsdrifter.simulation.Cooldown
+import io.github.cfuuu.gpsdrifter.simulation.GeoMath
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 
 /**
@@ -32,6 +34,14 @@ class CooldownStore(context: Context) {
 
     fun saveRealOrigin(point: GeoPoint) {
         prefs.edit { write(REAL, point) }
+    }
+
+    /** 停止模擬時位置會跳回真實位置：回傳該次移動的距離與建議冷卻秒數，不需要冷卻就回傳 null。 */
+    fun stopJump(current: GeoPoint): Pair<Double, Long>? {
+        val real = realOrigin() ?: return null
+        val distance = GeoMath.distanceMeters(current, real)
+        val seconds = Cooldown.requiredSeconds(distance)
+        return if (seconds > 0L) distance to seconds else null
     }
 
     private fun read(key: String): GeoPoint? {

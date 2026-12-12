@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Two-step stop (notification and Quick Settings tile) -->
+    <string name="stop_confirm_notification">Your position will jump back %1$s. Tap Stop again within %2$s s to confirm.</string>
+    <string name="tile_stop_confirm">Tap again to stop (jumps back %1$s)</string>
+
+    <!-- Home-screen widget -->
+    <string name="widget_description">Teleport to a favourite place with one tap</string>
+    <string name="widget_config_title">Choose a favourite place</string>
+    <string name="widget_config_empty">You have no favourite places yet. Add some in the app first.</string>
+    <string name="widget_config_close">Close</string>
+    <string name="widget_place_deleted">Place deleted</string>
+    <string name="widget_cooldown">Cooling down, %1$s left</string>
+    <string name="widget_need_permission">Grant location permission in the app first</string>
+</resources>
