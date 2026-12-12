@@ -36,8 +36,6 @@
     <string name="resume">繼續</string>
     <string name="save_place">收藏此點</string>
     <string name="save_route">儲存路線</string>
-    <string name="hint_around">長按地圖以設定中心點。</string>
-    <string name="hint_route">依序長按地圖以新增路徑點。拖曳標記可移動，點一下標記可刪除。</string>
     <string name="center_label">中心點：%1$.5f, %2$.5f</string>
     <string name="points_count">%1$d 個路徑點</string>
     <string name="route_undo">復原</string>

@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
 enum class SheetLevel { PEEK, HALF, FULL }
 
 /** 收合時的高度：閒置只放圖示、摘要與按鈕；模擬中還要多放幾行狀態。 */
-internal val IDLE_PEEK_HEIGHT = 188.dp
+internal val IDLE_PEEK_HEIGHT = 208.dp
 internal val RUNNING_PEEK_HEIGHT = 256.dp
 private val TOP_RESERVE = 80.dp
 private val FLOATING_GAP = 8.dp

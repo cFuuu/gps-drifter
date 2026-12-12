@@ -36,8 +36,6 @@
     <string name="resume">Resume</string>
     <string name="save_place">Save place</string>
     <string name="save_route">Save route</string>
-    <string name="hint_around">Long-press the map to set the center point.</string>
-    <string name="hint_route">Long-press the map to add waypoints in order. Drag a pin to move it, tap it to remove.</string>
     <string name="center_label">Center: %1$.5f, %2$.5f</string>
     <string name="points_count">Waypoints: %1$d</string>
     <string name="route_undo">Undo</string>

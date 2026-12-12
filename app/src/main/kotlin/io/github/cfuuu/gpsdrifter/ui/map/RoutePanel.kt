@@ -4,6 +4,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsBike
@@ -69,7 +70,7 @@ internal fun RouteSection(vm: DriftViewModel, settings: SettingsStore, editable:
 /** 交通方式：切換時一併帶入該方式的預設速度。 */
 @Composable
 private fun PlanningChips(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         for ((value, icon, label) in listOf(
             Triple(RoutePlanning.FOOT, Icons.AutoMirrored.Filled.DirectionsWalk, R.string.plan_foot),
             Triple(RoutePlanning.BIKE, Icons.AutoMirrored.Filled.DirectionsBike, R.string.plan_bike),
@@ -77,10 +78,10 @@ private fun PlanningChips(vm: DriftViewModel, settings: SettingsStore, editable:
             Triple(RoutePlanning.STRAIGHT, Icons.Filled.Timeline, R.string.plan_straight)
         )) {
             IconChoiceChip(
+                choice = IconChoice(icon, stringResource(label)),
                 selected = settings.routePlanning == value,
                 enabled = editable,
-                icon = icon,
-                label = stringResource(label),
+                modifier = Modifier.weight(1f),
                 onClick = {
                     settings.updateRoutePlanning(value)
                     value.defaultSpeedKmh()?.let { vm.speedKmh = it }
