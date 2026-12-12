@@ -34,6 +34,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    lint {
+        baseline = file("lint-baseline.xml")
+        abortOnError = true
+    }
+
     buildFeatures {
         compose = true
     }
