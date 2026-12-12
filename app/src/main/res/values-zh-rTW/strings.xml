@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">定位漂移</string>
+    <string name="app_name">GPS Drifter</string>
 
     <!-- Tabs -->
     <string name="tab_map">地圖</string>
@@ -57,7 +57,7 @@
     <string name="status_paused">已暫停：%1$.5f, %2$.5f</string>
     <string name="steps_written">已寫入步數：%1$d</string>
     <string name="error_location_permission">需要定位權限才能執行模擬。</string>
-    <string name="error_need_mock_app">尚未被選為模擬位置應用程式。請開啟「開發人員選項」，在「選取模擬位置應用程式」中選擇「定位漂移」。</string>
+    <string name="error_need_mock_app">尚未被選為模擬位置應用程式。請開啟「開發人員選項」，在「選取模擬位置應用程式」中選擇「GPS Drifter」。</string>
     <string name="open_developer_options">開啟開發人員選項</string>
     <string name="error_generic">無法啟動：%1$s</string>
 
@@ -99,11 +99,11 @@
     <string name="settings_hc_unavailable">此裝置無法使用 Health Connect。</string>
     <string name="settings_stride">步幅（公尺）</string>
     <string name="settings_note">Android 一律會標記模擬位置，其他 App 仍可偵測到。</string>
-    <string name="health_rationale">定位漂移可將模擬行走的步數與距離寫入 Health Connect，每一筆都會標記為「手動輸入」。你可以隨時在設定中關閉。</string>
+    <string name="health_rationale">GPS Drifter 可將模擬行走的步數與距離寫入 Health Connect，每一筆都會標記為「手動輸入」。你可以隨時在設定中關閉。</string>
 
     <!-- Notification -->
     <string name="notification_channel_name">定位模擬</string>
-    <string name="notification_title">定位漂移</string>
+    <string name="notification_title">GPS Drifter</string>
     <string name="notification_running">正在模擬定位</string>
     <string name="notification_paused">已暫停</string>
     <string name="notification_stop">停止</string>

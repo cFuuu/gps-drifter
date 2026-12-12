@@ -1,4 +1,4 @@
-# GPS Drifter（定位漂移）
+# GPS Drifter
 
 Android 模擬定位 App：以自然的漂移與移動軌跡推送模擬位置，不需要 Root。
 
