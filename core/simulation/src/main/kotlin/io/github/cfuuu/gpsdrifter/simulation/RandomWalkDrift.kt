@@ -17,15 +17,24 @@ class RandomWalkDrift(
     averageSpeedMetersPerSecond: Double = 1.2,
     private val turnRateDegreesPerRootSecond: Double = 25.0,
     private val random: Random = Random.Default,
-) : DriftEngine {
+) : DriftEngine,
+    SpeedAdjustable {
     init {
         require(radiusMeters > 0.0 && radiusMeters.isFinite()) { "radiusMeters must be positive" }
         require(averageSpeedMetersPerSecond > 0.0) { "averageSpeedMetersPerSecond must be positive" }
     }
 
     private val speedNoise = MeanRevertingNoise(
-        random, averageSpeedMetersPerSecond, averageSpeedMetersPerSecond * 0.25, 20.0,
+        random,
+        averageSpeedMetersPerSecond,
+        averageSpeedMetersPerSecond * SPEED_SPREAD,
+        SPEED_TAU
     )
+
+    override fun setSpeed(metersPerSecond: Double) {
+        requireValidSpeed(metersPerSecond)
+        speedNoise.retarget(metersPerSecond, metersPerSecond * SPEED_SPREAD)
+    }
     private val accuracy = AccuracyModel(random)
     private var east = 0.0
     private var north = 0.0
@@ -57,6 +66,8 @@ class RandomWalkDrift(
     private companion object {
         const val EDGE_FRACTION = 0.8
         const val EDGE_STEERING = 0.3
+        const val SPEED_SPREAD = 0.25
+        const val SPEED_TAU = 20.0
 
         /** Maps an angle difference into (-180, 180]. */
         fun normalizeSigned(degrees: Double): Double {

@@ -92,6 +92,10 @@ class MockLocationService : Service() {
             ACTION_STOP -> if (stopRequests.onStopRequested()) stopSelf()
             ACTION_START -> handleStart(intent)
             ACTION_TOGGLE_PAUSE -> togglePause()
+            // 模擬中改速度；原地停留的引擎不會移動，PausableDrift 會直接忽略。
+            ACTION_SET_SPEED -> intent.getDoubleExtra(EXTRA_SPEED_MPS, 0.0)
+                .takeIf { it > 0.0 && it.isFinite() }
+                ?.let { engine?.setSpeed(it) }
             else -> stopSelf()
         }
         return START_NOT_STICKY
@@ -289,6 +293,8 @@ class MockLocationService : Service() {
         private const val ACTION_START = "io.github.cfuuu.gpsdrifter.action.START"
         private const val ACTION_STOP = "io.github.cfuuu.gpsdrifter.action.STOP"
         private const val ACTION_TOGGLE_PAUSE = "io.github.cfuuu.gpsdrifter.action.TOGGLE_PAUSE"
+        private const val ACTION_SET_SPEED = "io.github.cfuuu.gpsdrifter.action.SET_SPEED"
+        private const val EXTRA_SPEED_MPS = "speed_mps"
         private const val EXTRA_STEP_SYNC = "step_sync"
         private const val EXTRA_STRIDE = "stride"
 
@@ -308,6 +314,15 @@ class MockLocationService : Service() {
 
         fun togglePause(context: Context) {
             context.startService(Intent(context, MockLocationService::class.java).setAction(ACTION_TOGGLE_PAUSE))
+        }
+
+        /** 模擬進行中改速度（公尺／秒）；沒在模擬時服務不會被啟動。 */
+        fun setSpeed(context: Context, metersPerSecond: Double) {
+            if (MockLocationState.status !is MockLocationStatus.Running) return
+            context.startService(
+                Intent(context, MockLocationService::class.java).setAction(ACTION_SET_SPEED)
+                    .putExtra(EXTRA_SPEED_MPS, metersPerSecond)
+            )
         }
 
         fun stop(context: Context) {

@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -69,6 +70,8 @@ import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 import io.github.cfuuu.gpsdrifter.ui.state.SpecBuilder
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 private val TAIPEI = GeoPoint(25.0330, 121.5654)
@@ -76,6 +79,8 @@ private const val DEFAULT_ZOOM = 16.0
 
 /** 加點後等一下再規劃道路，連續加點時只會送出最後一次。 */
 private const val AUTO_PLAN_DELAY_MS = 800L
+private const val SPEED_SEND_DELAY_MS = 300L
+private const val KMH_PER_MPS = 3.6
 
 /** 模擬剛停止時系統可能還回報模擬位置，等一下再量真實位置。 */
 private const val REAL_LOCATION_DELAY_MS = 3_000L
@@ -106,6 +111,15 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         if (vm.mode.isRoute && profile != null && vm.anchors.size >= 2) {
             delay(AUTO_PLAN_DELAY_MS)
             vm.planRoad(profile)
+        }
+    }
+
+    // 模擬中調整速度：略過開始時的現值，使用者停手 [SPEED_SEND_DELAY_MS] 後才把新速度送給服務。
+    LaunchedEffect(running != null) {
+        if (running == null) return@LaunchedEffect
+        snapshotFlow { vm.speedKmh }.drop(1).collectLatest { kmh ->
+            delay(SPEED_SEND_DELAY_MS)
+            MockLocationService.setSpeed(context, kmh / KMH_PER_MPS)
         }
     }
 
