@@ -15,7 +15,10 @@ class RouteOptionsTest {
     fun finishesAfterConfiguredLapsAndHoldsAtTheEnd() {
         val engine = RoutePatrolDrift(listOf(a, b, c), PatrolMode.LOOP, 10.0, 0.0, Random(1), RouteOptions(maxLaps = 2))
         var steps = 0
-        while (!engine.isFinished && steps < 10_000) { engine.next(1.0); steps++ }
+        while (!engine.isFinished && steps < 10_000) {
+            engine.next(1.0)
+            steps++
+        }
         assertTrue(engine.isFinished)
         assertEquals(2, engine.lapsCompleted)
         // 一圈約 341 m、每秒 10 m，兩圈約 68 秒左右（速度有浮動，給寬鬆範圍）。
@@ -63,7 +66,7 @@ class RouteOptionsTest {
         val bad = listOf(
             { RouteOptions(maxLaps = -1) },
             { RouteOptions(speedVariation = 1.0) },
-            { RouteOptions(dwellSeconds = -1.0) },
+            { RouteOptions(dwellSeconds = -1.0) }
         )
         for (build in bad) {
             val rejected = try {

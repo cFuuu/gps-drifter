@@ -17,7 +17,7 @@ object Cooldown {
         25_000.0 to 660L,
         100_000.0 to 2_100L,
         500_000.0 to 3_900L,
-        1_000_000.0 to 5_400L,
+        1_000_000.0 to 5_400L
     )
 
     /** 超過表格最大距離時的冷卻秒數，也是任何冷卻的上限。 */
@@ -35,11 +35,7 @@ object Cooldown {
 }
 
 /** 一次冷卻檢查的結果。 */
-data class CooldownCheck(
-    val distanceMeters: Double,
-    val requiredSeconds: Long,
-    val remainingSeconds: Long,
-) {
+data class CooldownCheck(val distanceMeters: Double, val requiredSeconds: Long, val remainingSeconds: Long) {
     val isCoolingDown: Boolean get() = remainingSeconds > 0L
 }
 

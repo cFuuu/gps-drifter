@@ -10,7 +10,7 @@ enum class PatrolMode {
     LOOP,
 
     /** Walk to the end, then turn around and walk back, repeatedly. */
-    PING_PONG,
+    PING_PONG
 }
 
 /** 路線的額外選項。 */
@@ -22,7 +22,7 @@ data class RouteOptions(
     /** 每個停留點停留的秒數；0 代表不停留。 */
     val dwellSeconds: Double = 0.0,
     /** 停留點；空的就用路線本身的路徑點（沿道路規劃時應傳入使用者點選的點）。 */
-    val stops: List<GeoPoint> = emptyList(),
+    val stops: List<GeoPoint> = emptyList()
 ) {
     init {
         require(maxLaps >= 0) { "maxLaps must be >= 0" }
@@ -41,7 +41,7 @@ class RoutePatrolDrift(
     speedMetersPerSecond: Double = 1.4,
     lateralSigmaMeters: Double = 1.5,
     private val random: Random = Random.Default,
-    private val options: RouteOptions = RouteOptions(),
+    private val options: RouteOptions = RouteOptions()
 ) : DriftEngine {
     private val path: List<GeoPoint> = when (mode) {
         PatrolMode.LOOP -> waypoints + waypoints.first()
@@ -150,7 +150,13 @@ class RoutePatrolDrift(
 
         val wobble = lateral.step(dtSeconds)
         val side = (forwardBearing + 90.0) % 360.0
-        val point = if (wobble >= 0) GeoMath.offset(onRoute, wobble, side) else GeoMath.offset(onRoute, -wobble, (side + 180.0) % 360.0)
+        val point = if (wobble >=
+            0
+        ) {
+            GeoMath.offset(onRoute, wobble, side)
+        } else {
+            GeoMath.offset(onRoute, -wobble, (side + 180.0) % 360.0)
+        }
 
         val travelBearing = if (reversed) (forwardBearing + 180.0) % 360.0 else forwardBearing
         lastPoint = point
