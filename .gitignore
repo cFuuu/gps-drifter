@@ -38,3 +38,8 @@ secrets.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---- AI / 本地計畫 ----
+/.claude/plans/
+/.claude/settings.local.json
+/PLAN.md
