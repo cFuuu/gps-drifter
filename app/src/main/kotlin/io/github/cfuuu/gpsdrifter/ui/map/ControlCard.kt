@@ -78,7 +78,9 @@ internal fun ControlCard(
             // 外層負責捲動；內層量出內容的實際高度，面板展開時就貼合內容、不留空白。
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Column(
-                    modifier = Modifier.onSizeChanged { actions.sheet.bodyContentPx = it.height.toFloat() },
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .onSizeChanged { actions.sheet.bodyContentPx = it.height.toFloat() },
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     when (vm.mode) {

@@ -42,11 +42,10 @@
     <string name="route_options">More options</string>
     <string name="option_laps">Laps (back and forth counts as one)</string>
     <string name="option_variation">Speed variation</string>
-    <string name="option_dwell">Pause at each waypoint</string>
+    <string name="option_dwell">Pause at each waypoint (seconds)</string>
     <string name="option_unlimited">Unlimited</string>
     <string name="option_fixed">Fixed</string>
     <string name="option_none">None</string>
-    <string name="option_seconds">%1$d s</string>
 
     <!-- Map -->
     <string name="remove_point_title">Remove waypoint %1$d?</string>

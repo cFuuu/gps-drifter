@@ -1,12 +1,12 @@
 package io.github.cfuuu.gpsdrifter.ui.map
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsBike
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
@@ -166,7 +166,7 @@ private fun RouteOptionsSection(vm: DriftViewModel, editable: Boolean, open: Boo
         ) { vm.speedVariationPercent = it }
         ChoiceRow(
             R.string.option_dwell,
-            DWELL_CHOICES.map { (if (it == 0) none else stringResource(R.string.option_seconds, it)) to it },
+            DWELL_CHOICES.map { (if (it == 0) none else "$it") to it },
             vm.dwellSeconds,
             editable
         ) { vm.dwellSeconds = it }
@@ -174,6 +174,7 @@ private fun RouteOptionsSection(vm: DriftViewModel, editable: Boolean, open: Boo
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun ChoiceRow(
     title: Int,
     options: List<Pair<String, Int>>,
@@ -183,10 +184,9 @@ private fun ChoiceRow(
 ) {
     Column {
         Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
-        Row(
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.horizontalScroll(rememberScrollState())
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             options.forEach { (label, value) ->
                 FilterChip(

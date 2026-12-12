@@ -59,7 +59,7 @@ private val HANDLE_AREA = 24.dp
 private val HANDLE_THICKNESS = 4.dp
 private val SHEET_CORNER = 24.dp
 private val SHEET_ELEVATION = 12.dp
-private const val MAX_HALF_FRACTION = 0.62f
+private const val MAX_HALF_FRACTION = 0.8f
 private const val HANDLE_ALPHA = 0.4f
 private const val FLING_SECONDS = 0.15f
 
@@ -156,10 +156,10 @@ fun DriftSheet(
         val containerPx = with(density) { maxHeight.toPx() }
         val peek = with(density) { state.peekHeight.toPx() }
         val full = (containerPx - statusTop - with(density) { TOP_RESERVE.toPx() }).coerceAtLeast(peek)
-        // 內容放得下就貼合內容的高度，放不下才用上限；內容放得下時沒有再多一個全開層級。
+        // 展開高度貼合內容：半開最高 80%，全開最高到頂；內容放得下時兩者相同，不會多出空白。
         val fit = peek + state.bodyContentPx + with(density) { BODY_GAP.toPx() }
         val half = fit.coerceAtMost(containerPx * MAX_HALF_FRACTION).coerceIn(peek, full)
-        val fullLevel = if (fit <= half) half else full
+        val fullLevel = fit.coerceIn(half, full)
         state.updateHeights(SheetHeights(peek, half, fullLevel))
         val sheetHeight: Dp = with(density) { state.heightPx.toDp() }
 
