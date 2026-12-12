@@ -1,0 +1,207 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:MapScreen.kt$@Composable fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore, darkMap: Boolean)</ID>
+    <ID>CyclomaticComplexMethod:MapScreen.kt$@Composable private fun ControlCard( vm: DriftViewModel, settings: SettingsStore, status: MockLocationStatus, message: Int?, onStart: () -&gt; Unit, onSave: (SaveTarget) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:OsmMap.kt$@Composable fun OsmMap( layer: MapLayer, dark: Boolean, center: GeoPoint?, radiusMeters: Double?, anchors: List&lt;GeoPoint&gt;, path: List&lt;GeoPoint&gt;?, livePoint: GeoPoint?, initialCamera: GeoPoint, initialZoom: Double, onCameraChanged: (GeoPoint, Double) -&gt; Unit, jump: CameraJump?, onTap: (GeoPoint) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:AppRoot.kt$@Composable fun AppRoot(vm: DriftViewModel)</ID>
+    <ID>FunctionNaming:FavoritesScreen.kt$@Composable fun FavoritesScreen( store: LibraryStore, onLoadPlace: (FavoritePlace) -&gt; Unit, onLoadRoute: (SavedRoute) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:FavoritesScreen.kt$@Composable private fun AddPlaceDialog(onConfirm: (String, GeoPoint) -&gt; Unit, onDismiss: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:FavoritesScreen.kt$@Composable private fun Empty(message: Int)</ID>
+    <ID>FunctionNaming:FavoritesScreen.kt$@Composable private fun Entry(title: String, subtitle: String, onLoad: () -&gt; Unit, onRename: () -&gt; Unit, onDelete: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:MapScreen.kt$@Composable fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore, darkMap: Boolean)</ID>
+    <ID>FunctionNaming:MapScreen.kt$@Composable private fun ControlCard( vm: DriftViewModel, settings: SettingsStore, status: MockLocationStatus, message: Int?, onStart: () -&gt; Unit, onSave: (SaveTarget) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:MapScreen.kt$@Composable private fun Presets(options: List&lt;Pair&lt;Int?, Double&gt;&gt;, enabled: Boolean, onPick: (Double) -&gt; Unit)</ID>
+    <ID>FunctionNaming:MapScreen.kt$@Composable private fun StatusArea(status: MockLocationStatus, message: Int?)</ID>
+    <ID>FunctionNaming:MapScreen.kt$@Composable private fun TopBar(vm: DriftViewModel, settings: SettingsStore, modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:MapScreen.kt$@Composable private fun ValueRow(label: Int, value: String)</ID>
+    <ID>FunctionNaming:MapScreen.kt$@Suppress("DEPRECATION") // The replacement overload needs SliderState plumbing that adds nothing here. @Composable private fun LabeledSlider(value: Double, range: ClosedFloatingPointRange&lt;Double&gt;, enabled: Boolean, onChange: (Double) -&gt; Unit)</ID>
+    <ID>FunctionNaming:NameDialog.kt$@Composable fun NameDialog(title: String, initial: String, onConfirm: (String) -&gt; Unit, onDismiss: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:OsmMap.kt$@Composable fun OsmMap( layer: MapLayer, dark: Boolean, center: GeoPoint?, radiusMeters: Double?, anchors: List&lt;GeoPoint&gt;, path: List&lt;GeoPoint&gt;?, livePoint: GeoPoint?, initialCamera: GeoPoint, initialZoom: Double, onCameraChanged: (GeoPoint, Double) -&gt; Unit, jump: CameraJump?, onTap: (GeoPoint) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@Composable fun SettingsScreen(settings: SettingsStore)</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun Radio(label: Int, selected: Boolean, onSelect: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun SettingsCard(icon: ImageVector, title: Int, content: @Composable () -&gt; Unit)</ID>
+    <ID>FunctionNaming:Theme.kt$@Composable fun GpsDrifterTheme(dark: Boolean, content: @Composable () -&gt; Unit)</ID>
+    <ID>LongMethod:FavoritesScreen.kt$@Composable fun FavoritesScreen( store: LibraryStore, onLoadPlace: (FavoritePlace) -&gt; Unit, onLoadRoute: (SavedRoute) -&gt; Unit, )</ID>
+    <ID>LongMethod:MapScreen.kt$@Composable fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore, darkMap: Boolean)</ID>
+    <ID>LongMethod:MapScreen.kt$@Composable private fun ControlCard( vm: DriftViewModel, settings: SettingsStore, status: MockLocationStatus, message: Int?, onStart: () -&gt; Unit, onSave: (SaveTarget) -&gt; Unit, )</ID>
+    <ID>LongMethod:MapScreen.kt$@Composable private fun TopBar(vm: DriftViewModel, settings: SettingsStore, modifier: Modifier = Modifier)</ID>
+    <ID>LongMethod:OsmMap.kt$@Composable fun OsmMap( layer: MapLayer, dark: Boolean, center: GeoPoint?, radiusMeters: Double?, anchors: List&lt;GeoPoint&gt;, path: List&lt;GeoPoint&gt;?, livePoint: GeoPoint?, initialCamera: GeoPoint, initialZoom: Double, onCameraChanged: (GeoPoint, Double) -&gt; Unit, jump: CameraJump?, onTap: (GeoPoint) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@Composable fun SettingsScreen(settings: SettingsStore)</ID>
+    <ID>LongParameterList:MapScreen.kt$( vm: DriftViewModel, settings: SettingsStore, status: MockLocationStatus, message: Int?, onStart: () -&gt; Unit, onSave: (SaveTarget) -&gt; Unit, )</ID>
+    <ID>LongParameterList:OsmMap.kt$( layer: MapLayer, dark: Boolean, center: GeoPoint?, radiusMeters: Double?, anchors: List&lt;GeoPoint&gt;, path: List&lt;GeoPoint&gt;?, livePoint: GeoPoint?, initialCamera: GeoPoint, initialZoom: Double, onCameraChanged: (GeoPoint, Double) -&gt; Unit, jump: CameraJump?, onTap: (GeoPoint) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:SpecBuilder.kt$SpecBuilder$( mode: DriftMode, center: GeoPoint?, radiusMeters: Double, anchors: List&lt;GeoPoint&gt;, roadPath: List&lt;GeoPoint&gt;?, speedKmh: Double, strength: DriftStrength, )</ID>
+    <ID>LongParameterList:SpecBuilderTest.kt$SpecBuilderTest$( mode: DriftMode, center: GeoPoint? = a, radius: Double = 30.0, anchors: List&lt;GeoPoint&gt; = emptyList(), road: List&lt;GeoPoint&gt;? = null, speedKmh: Double = 5.0, strength: DriftStrength = DriftStrength.NORMAL, )</ID>
+    <ID>LoopWithTooManyJumpStatements:PlaceSearch.kt$PlaceSearch$for</ID>
+    <ID>MagicNumber:DriftSpecIntent.kt$DriftSpecIntent$1.2</ID>
+    <ID>MagicNumber:DriftSpecIntent.kt$DriftSpecIntent$1.4</ID>
+    <ID>MagicNumber:DriftSpecIntent.kt$DriftSpecIntent$1.5</ID>
+    <ID>MagicNumber:DriftSpecIntent.kt$DriftSpecIntent$2.5</ID>
+    <ID>MagicNumber:DriftSpecIntent.kt$DriftSpecIntent$30.0</ID>
+    <ID>MagicNumber:DriftViewModel.kt$DriftViewModel$5.0</ID>
+    <ID>MagicNumber:DriftViewModel.kt$DriftViewModel$50.0</ID>
+    <ID>MagicNumber:FavoritesScreen.kt$60</ID>
+    <ID>MagicNumber:Http.kt$12_000</ID>
+    <ID>MagicNumber:Http.kt$200</ID>
+    <ID>MagicNumber:Http.kt$299</ID>
+    <ID>MagicNumber:Http.kt$8_000</ID>
+    <ID>MagicNumber:MapLayer.kt$MapLayer.Companion.&lt;no name provided&gt;$20</ID>
+    <ID>MagicNumber:MapLayer.kt$MapLayer.Companion.&lt;no name provided&gt;$512</ID>
+    <ID>MagicNumber:MapScreen.kt$10.0</ID>
+    <ID>MagicNumber:MapScreen.kt$1000.0</ID>
+    <ID>MagicNumber:MapScreen.kt$121.5654</ID>
+    <ID>MagicNumber:MapScreen.kt$18.0</ID>
+    <ID>MagicNumber:MapScreen.kt$200.0</ID>
+    <ID>MagicNumber:MapScreen.kt$25.0330</ID>
+    <ID>MagicNumber:MapScreen.kt$40.0</ID>
+    <ID>MagicNumber:MapScreen.kt$5.0</ID>
+    <ID>MagicNumber:MapScreen.kt$50.0</ID>
+    <ID>MagicNumber:MapScreen.kt$500.0</ID>
+    <ID>MagicNumber:MapScreen.kt$80.0</ID>
+    <ID>MagicNumber:MockLocationService.kt$MockLocationService.&lt;no name provided&gt;$0.05</ID>
+    <ID>MagicNumber:MockLocationService.kt$MockLocationService.&lt;no name provided&gt;$10.0</ID>
+    <ID>MagicNumber:MockLocationService.kt$MockLocationService.&lt;no name provided&gt;$1000.0</ID>
+    <ID>MagicNumber:NameDialog.kt$60</ID>
+    <ID>MagicNumber:OsmMap.kt$0.144f</ID>
+    <ID>MagicNumber:OsmMap.kt$0.426f</ID>
+    <ID>MagicNumber:OsmMap.kt$0.430f</ID>
+    <ID>MagicNumber:OsmMap.kt$0.574f</ID>
+    <ID>MagicNumber:OsmMap.kt$0.856f</ID>
+    <ID>MagicNumber:OsmMap.kt$1.430f</ID>
+    <ID>MagicNumber:OsmMap.kt$1000</ID>
+    <ID>MagicNumber:OsmMap.kt$1024</ID>
+    <ID>MagicNumber:OsmMap.kt$133</ID>
+    <ID>MagicNumber:OsmMap.kt$142</ID>
+    <ID>MagicNumber:OsmMap.kt$150</ID>
+    <ID>MagicNumber:OsmMap.kt$160</ID>
+    <ID>MagicNumber:OsmMap.kt$17.0</ID>
+    <ID>MagicNumber:OsmMap.kt$180.0</ID>
+    <ID>MagicNumber:OsmMap.kt$20.0</ID>
+    <ID>MagicNumber:OsmMap.kt$200</ID>
+    <ID>MagicNumber:OsmMap.kt$229</ID>
+    <ID>MagicNumber:OsmMap.kt$230</ID>
+    <ID>MagicNumber:OsmMap.kt$24</ID>
+    <ID>MagicNumber:OsmMap.kt$243</ID>
+    <ID>MagicNumber:OsmMap.kt$244</ID>
+    <ID>MagicNumber:OsmMap.kt$255</ID>
+    <ID>MagicNumber:OsmMap.kt$255f</ID>
+    <ID>MagicNumber:OsmMap.kt$3.0</ID>
+    <ID>MagicNumber:OsmMap.kt$300L</ID>
+    <ID>MagicNumber:OsmMap.kt$30L</ID>
+    <ID>MagicNumber:OsmMap.kt$33</ID>
+    <ID>MagicNumber:OsmMap.kt$34</ID>
+    <ID>MagicNumber:OsmMap.kt$36</ID>
+    <ID>MagicNumber:OsmMap.kt$360.0</ID>
+    <ID>MagicNumber:OsmMap.kt$3f</ID>
+    <ID>MagicNumber:OsmMap.kt$4</ID>
+    <ID>MagicNumber:OsmMap.kt$400L</ID>
+    <ID>MagicNumber:OsmMap.kt$50</ID>
+    <ID>MagicNumber:OsmMap.kt$53</ID>
+    <ID>MagicNumber:OsmMap.kt$540.0</ID>
+    <ID>MagicNumber:OsmMap.kt$56</ID>
+    <ID>MagicNumber:OsmMap.kt$57</ID>
+    <ID>MagicNumber:OsmMap.kt$60</ID>
+    <ID>MagicNumber:OsmMap.kt$600L</ID>
+    <ID>MagicNumber:OsmMap.kt$66</ID>
+    <ID>MagicNumber:OsmMap.kt$8</ID>
+    <ID>MagicNumber:OsmMap.kt$80</ID>
+    <ID>MagicNumber:OsmMap.kt$87</ID>
+    <ID>MagicNumber:OsmMap.kt$8f</ID>
+    <ID>MagicNumber:OsmMap.kt$90.0</ID>
+    <ID>MagicNumber:OsmMap.kt$&lt;no name provided&gt;$180.0</ID>
+    <ID>MagicNumber:OsmMap.kt$&lt;no name provided&gt;$700_000_000L</ID>
+    <ID>MagicNumber:OsmMap.kt$&lt;no name provided&gt;$90.0</ID>
+    <ID>MagicNumber:RoutePlanner.kt$RoutingProfile.BIKE$4.5</ID>
+    <ID>MagicNumber:RoutePlanner.kt$RoutingProfile.CAR$11.0</ID>
+    <ID>MagicNumber:RoutePlanner.kt$RoutingProfile.FOOT$1.4</ID>
+    <ID>MagicNumber:SettingsStore.kt$SettingsStore$0.3</ID>
+    <ID>MagicNumber:SettingsStore.kt$SettingsStore$1.5</ID>
+    <ID>MagicNumber:SettingsStore.kt$SettingsStore$16f</ID>
+    <ID>MagicNumber:SpecBuilder.kt$SpecBuilder$3.6</ID>
+    <ID>MagicNumber:TileWarmup.kt$TileWarmup$8_000</ID>
+    <ID>MagicNumber:TileWarmup.kt$TileWarmup$8_192</ID>
+    <ID>MatchingDeclarationName:OsmMap.kt$CameraJump</ID>
+    <ID>MaxLineLength:AppRoot.kt$onLoadRoute = { vm.loadRoute(it.waypoints, it.patrol == io.github.cfuuu.gpsdrifter.simulation.PatrolMode.PING_PONG); tab = Tab.MAP }</ID>
+    <ID>MaxLineLength:FavoritesScreen.kt$OutlinedTextField(lat, { lat = it }, label = { Text(stringResource(R.string.latitude)) }, singleLine = true)</ID>
+    <ID>MaxLineLength:FavoritesScreen.kt$OutlinedTextField(lon, { lon = it }, label = { Text(stringResource(R.string.longitude)) }, singleLine = true)</ID>
+    <ID>MaxLineLength:FavoritesScreen.kt$OutlinedTextField(name, { name = it.take(60) }, label = { Text(stringResource(R.string.name_prompt)) }, singleLine = true)</ID>
+    <ID>MaxLineLength:FavoritesScreen.kt$Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.favorite_places, library.places.size)) })</ID>
+    <ID>MaxLineLength:FavoritesScreen.kt$Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.saved_routes, library.routes.size)) })</ID>
+    <ID>MaxLineLength:FavoritesScreen.kt$TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }</ID>
+    <ID>MaxLineLength:Http.kt$if (connection.responseCode in 200..299) connection.inputStream.bufferedReader().use { it.readText() } else null</ID>
+    <ID>MaxLineLength:Library.kt$LibraryCodec$JSONObject().put("id", it.id).put("name", it.name).put("lat", it.point.latitude).put("lon", it.point.longitude)</ID>
+    <ID>MaxLineLength:LibraryCodecTest.kt$LibraryCodecTest$routes</ID>
+    <ID>MaxLineLength:LibraryCodecTest.kt$LibraryCodecTest$routes = listOf(SavedRoute(2, "河濱", listOf(GeoPoint(25.0, 121.5), GeoPoint(25.1, 121.6)), PatrolMode.PING_PONG))</ID>
+    <ID>MaxLineLength:MapLayer.kt$MapLayer$get() = if (googleLayerCode != null) "${GOOGLE_TILE_HOSTS[0]}lyrs=$googleLayerCode&amp;x=0&amp;y=0&amp;z=0" else "https://tile.openstreetmap.org/0/0/0.png"</ID>
+    <ID>MaxLineLength:MapLayer.kt$MapLayer.Companion.&lt;no name provided&gt;$"&amp;z=${MapTileIndex.getZoom(pMapTileIndex)}&amp;scale=2"</ID>
+    <ID>MaxLineLength:MapScreen.kt$FilterChip(selected = vm.mode == m, enabled = editable, onClick = { vm.mode = m }, label = { Text(stringResource(label)) })</ID>
+    <ID>MaxLineLength:MapScreen.kt$Icon(if (expanded) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp, contentDescription = null)</ID>
+    <ID>MaxLineLength:MapScreen.kt$Icon(if (running.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, contentDescription = null)</ID>
+    <ID>MaxLineLength:MapScreen.kt$OutlinedButton</ID>
+    <ID>MaxLineLength:MapScreen.kt$OutlinedButton(enabled = editable &amp;&amp; vm.anchors.isNotEmpty(), onClick = vm::clearPoints) { Text(stringResource(R.string.route_clear)) }</ID>
+    <ID>MaxLineLength:MapScreen.kt$OutlinedButton(enabled = editable &amp;&amp; vm.anchors.isNotEmpty(), onClick = vm::undoPoint) { Text(stringResource(R.string.route_undo)) }</ID>
+    <ID>MaxLineLength:MapScreen.kt$OutlinedButton(onClick = { openDeveloperOptions(context) }) { Text(stringResource(R.string.open_developer_options)) }</ID>
+    <ID>MaxLineLength:MapScreen.kt$Row</ID>
+    <ID>MaxLineLength:MapScreen.kt$Surface</ID>
+    <ID>MaxLineLength:MapScreen.kt$Text(stringResource(R.string.map_no_results), modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)</ID>
+    <ID>MaxLineLength:MapScreen.kt$Text(stringResource(if (vm.planning) R.string.route_planning else R.string.route_plan_road))</ID>
+    <ID>MaxLineLength:MapScreen.kt$if (status.stepsWritten &gt; 0) Text(stringResource(R.string.steps_written, status.stepsWritten.toInt()), style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:MapScreen.kt$if (vm.planFailed) Text(stringResource(R.string.route_plan_failed), color = MaterialTheme.colorScheme.error)</ID>
+    <ID>MaxLineLength:MapScreen.kt$is MockLocationStatus.Failed -&gt; Text(stringResource(R.string.error_generic, status.message ?: "-"), color = MaterialTheme.colorScheme.error)</ID>
+    <ID>MaxLineLength:MapScreen.kt$listOf(R.string.preset_walk to 5.0, R.string.preset_jog to 10.0, R.string.preset_bike to 18.0, R.string.preset_drive to 40.0)</ID>
+    <ID>MaxLineLength:MapScreen.kt$modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)</ID>
+    <ID>MaxLineLength:MapScreen.kt$private</ID>
+    <ID>MaxLineLength:MapScreen.kt$stringResource(if (settings.mapLayer == MapLayer.OPEN_STREET_MAP) R.string.layer_osm else R.string.layer_google)</ID>
+    <ID>MaxLineLength:MapScreen.kt$val</ID>
+    <ID>MaxLineLength:MapScreen.kt$val pattern = if (vm.mode == DriftMode.ROUTE_PING_PONG) PatrolMode.PING_PONG else PatrolMode.LOOP</ID>
+    <ID>MaxLineLength:MockLocationService.kt$MockLocationService$Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)</ID>
+    <ID>MaxLineLength:MockLocationService.kt$MockLocationService$NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_LOW)</ID>
+    <ID>MaxLineLength:MockLocationService.kt$MockLocationService$private</ID>
+    <ID>MaxLineLength:MockLocationService.kt$MockLocationService$stepCounter = if (countsSteps) StepCounter(intent.getDoubleExtra(EXTRA_STRIDE, StepCounter.DEFAULT_STRIDE_METERS)) else null</ID>
+    <ID>MaxLineLength:MockLocationService.kt$MockLocationService.Companion$/** Must be called while the app is visible (Android restricts starting foreground services from the background). */</ID>
+    <ID>MaxLineLength:MockLocationService.kt$MockLocationService.Companion$fun</ID>
+    <ID>MaxLineLength:NameDialog.kt$TextButton(enabled = text.isNotBlank(), onClick = { onConfirm(text.trim()) }) { Text(stringResource(R.string.ok)) }</ID>
+    <ID>MaxLineLength:NetParsingTest.kt$NetParsingTest$assertNull(RoutePlanner.parseOsrmRoute("""{"code":"Ok","routes":[{"geometry":{"coordinates":[[121.5,25.0]]}}]}"""))</ID>
+    <ID>MaxLineLength:NetParsingTest.kt$NetParsingTest$assertNull(RoutePlanner.parseOsrmRoute("""{"code":"Ok","routes":[{"geometry":{"coordinates":[[121.5,95.0],[121.6,25.0]]}}]}"""))</ID>
+    <ID>MaxLineLength:NetParsingTest.kt$NetParsingTest$assertTrue(urls[0].startsWith("https://routing.openstreetmap.de/routed-foot/route/v1/foot/121.5,25.0;121.6,25.1"))</ID>
+    <ID>MaxLineLength:NetParsingTest.kt$NetParsingTest$val json = """[{"lat":"25.0330","lon":"121.5654","display_name":"Taipei 101"},{"lat":"x","lon":"1"},{"lat":"99","lon":"1"}]"""</ID>
+    <ID>MaxLineLength:NetParsingTest.kt$NetParsingTest$val json = """{"code":"Ok","routes":[{"geometry":{"type":"LineString","coordinates":[[121.5,25.0],[121.6,25.1]]}}]}"""</ID>
+    <ID>MaxLineLength:OsmMap.kt$&lt;no name provided&gt;$currentOnCamera(GeoPoint(c.latitude.coerceIn(-90.0, 90.0), c.longitude.coerceIn(-180.0, 180.0)), zoomLevelDouble)</ID>
+    <ID>MaxLineLength:OsmMap.kt$cacheMapTileOvershoot = 2</ID>
+    <ID>MaxLineLength:OsmMap.kt$currentOnCamera(GeoPoint(c.latitude.coerceIn(-90.0, 90.0), c.longitude.coerceIn(-180.0, 180.0)), mapView.zoomLevelDouble)</ID>
+    <ID>MaxLineLength:OsmMap.kt$if (dark &amp;&amp; layer != MapLayer.GOOGLE_SATELLITE &amp;&amp; layer != MapLayer.GOOGLE_HYBRID) DARK_MAP_FILTER else null</ID>
+    <ID>MaxLineLength:OsmMap.kt$outlinePaint.color = if (path != null) Color.argb(230, 56, 142, 60) else Color.argb(160, 255, 87, 34)</ID>
+    <ID>MaxLineLength:PaletteContrastTest.kt$PaletteContrastTest$fun text(label: String, fg: Int, bg: Int)</ID>
+    <ID>MaxLineLength:PaletteContrastTest.kt$PaletteContrastTest$fun ui(label: String, fg: Int, bg: Int)</ID>
+    <ID>MaxLineLength:RoutePlanner.kt$RoutePlanner$val coordinates = root.getJSONArray("routes").getJSONObject(0).getJSONObject("geometry").getJSONArray("coordinates")</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.layer_google_hybrid, settings.mapLayer == MapLayer.GOOGLE_HYBRID) { settings.updateMapLayer(MapLayer.GOOGLE_HYBRID) }</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.layer_google_road, settings.mapLayer == MapLayer.GOOGLE_ROAD) { settings.updateMapLayer(MapLayer.GOOGLE_ROAD) }</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.layer_google_satellite, settings.mapLayer == MapLayer.GOOGLE_SATELLITE) { settings.updateMapLayer(MapLayer.GOOGLE_SATELLITE) }</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.layer_osm_full, settings.mapLayer == MapLayer.OPEN_STREET_MAP) { settings.updateMapLayer(MapLayer.OPEN_STREET_MAP) }</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.theme_dark, settings.themeMode == ThemeMode.DARK) { settings.updateThemeMode(ThemeMode.DARK) }</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.theme_light, settings.themeMode == ThemeMode.LIGHT) { settings.updateThemeMode(ThemeMode.LIGHT) }</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.theme_system, settings.themeMode == ThemeMode.SYSTEM) { settings.updateThemeMode(ThemeMode.SYSTEM) }</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect, role = Role.RadioButton).padding(vertical = 4.dp)</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$stringResource(if (healthAvailable) R.string.settings_steps_desc else R.string.settings_hc_unavailable)</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$val</ID>
+    <ID>MaxLineLength:SettingsStore.kt$SettingsStore$fun updateDriftStrength(value: DriftStrength)</ID>
+    <ID>MaxLineLength:SettingsStore.kt$SettingsStore$fun updateRoutePlanning(value: RoutePlanning)</ID>
+    <ID>MaxLineLength:SettingsStore.kt$SettingsStore$io.github.cfuuu.gpsdrifter.simulation.GeoPoint(prefs.getFloat("cam_lat", 0f).toDouble(), prefs.getFloat("cam_lon", 0f).toDouble())</ID>
+    <ID>MaxLineLength:SettingsStore.kt$SettingsStore$prefs.edit { putFloat("cam_lat", lat.toFloat()); putFloat("cam_lon", lon.toFloat()); putFloat("cam_zoom", zoom.toFloat()) }</ID>
+    <ID>MaxLineLength:SettingsStore.kt$SettingsStore$var</ID>
+    <ID>MaxLineLength:SpecBuilderTest.kt$SpecBuilderTest$assertEquals(Result.Ok(DriftSpec.Stationary(a, 0.0)), build(DriftMode.AROUND, radius = 0.0, strength = DriftStrength.OFF))</ID>
+    <ID>MaxLineLength:SpecBuilderTest.kt$SpecBuilderTest$assertEquals(Result.Ok(DriftSpec.Stationary(a, 4.5)), build(DriftMode.AROUND, radius = 0.0, strength = DriftStrength.HIGH))</ID>
+    <ID>MaxLineLength:SpecBuilderTest.kt$SpecBuilderTest$val spec = (build(DriftMode.ROUTE_LOOP, anchors = listOf(a, b), road = road) as Result.Ok).spec as DriftSpec.Route</ID>
+    <ID>MaxLineLength:Theme.kt$secondary = c(secondary)</ID>
+    <ID>MaxLineLength:Theme.kt$surface = c(surface)</ID>
+    <ID>ReturnCount:MockLocationService.kt$MockLocationService$@SuppressLint("InlinedApi") // Constant is inlined; ServiceCompat ignores the type below API 29. private fun handleStart(intent: Intent)</ID>
+    <ID>ReturnCount:RoutePlanner.kt$RoutePlanner$suspend fun plan(waypoints: List&lt;GeoPoint&gt;, profile: RoutingProfile): List&lt;GeoPoint&gt;?</ID>
+    <ID>ReturnCount:StepSync.kt$StepSync$suspend fun write(start: Instant, end: Instant, steps: Long, meters: Double): Boolean</ID>
+    <ID>TooGenericExceptionCaught:MockLocationController.kt$MockLocationController$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MockLocationService.kt$MockLocationService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:StepSync.kt$StepSync$e: Exception</ID>
+    <ID>TooManyFunctions:DriftViewModel.kt$DriftViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:MapScreen.kt$io.github.cfuuu.gpsdrifter.ui.map.MapScreen.kt</ID>
+  </CurrentIssues>
+</SmellBaseline>
