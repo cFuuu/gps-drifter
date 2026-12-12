@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsBike
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.BookmarkAdd
@@ -38,6 +39,7 @@ private val LEGEND: List<LegendItem> = listOf(
     LegendItem(ModeIcons.PingPong, R.string.mode_ping_pong, R.string.mode_ping_pong_desc),
     LegendItem(Icons.Filled.SportsEsports, R.string.mode_joystick, R.string.mode_joystick_desc),
     LegendItem(Icons.AutoMirrored.Filled.DirectionsWalk, R.string.plan_foot),
+    LegendItem(Icons.AutoMirrored.Filled.DirectionsRun, R.string.speed_jog_name),
     LegendItem(Icons.AutoMirrored.Filled.DirectionsBike, R.string.plan_bike),
     LegendItem(Icons.Filled.DirectionsCar, R.string.plan_car),
     LegendItem(Icons.Filled.Timeline, R.string.plan_straight),

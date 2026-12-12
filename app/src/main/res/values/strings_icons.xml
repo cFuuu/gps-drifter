@@ -8,4 +8,6 @@
     <string name="mode_loop_desc">Route loop: walks through every point, then returns to the first and keeps circling. Long-press the map to add points.</string>
     <string name="mode_ping_pong_desc">Route back and forth: walks to the last point, turns around and walks back, again and again. Long-press the map to add points.</string>
     <string name="mode_joystick_desc">Joystick: steer direction and speed yourself with a floating joystick. Long-press the map to set the start.</string>
+
+    <string name="speed_jog_name">Jog</string>
 </resources>

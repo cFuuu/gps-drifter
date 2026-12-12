@@ -8,4 +8,6 @@
     <string name="mode_loop_desc">多點循環：依序走過每個點，走完回到起點再繼續繞圈。長按地圖加入路徑點。</string>
     <string name="mode_ping_pong_desc">多點來回：走到最後一點就原路折返，來回不停。長按地圖加入路徑點。</string>
     <string name="mode_joystick_desc">搖桿：用懸浮搖桿自己控制方向與速度。長按地圖設定起點。</string>
+
+    <string name="speed_jog_name">慢跑</string>
 </resources>

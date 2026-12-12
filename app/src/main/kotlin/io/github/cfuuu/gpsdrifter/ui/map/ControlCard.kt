@@ -136,17 +136,7 @@ private fun SpeedSection(vm: DriftViewModel, editable: Boolean, showPresets: Boo
         ValueRow(R.string.speed_label, stringResource(R.string.speed_value, vm.speedKmh))
         LabeledSlider(vm.speedKmh, 1.0..MAX_SPEED_KMH, editable) { vm.speedKmh = it }
         // 路線模式已經用上方的交通方式圖示帶入預設速度，不再重複放快速選項。
-        if (showPresets) {
-            Presets(
-                listOf(
-                    R.string.preset_walk to SpeedPresets.WALK,
-                    R.string.preset_jog to SpeedPresets.JOG,
-                    R.string.preset_bike to SpeedPresets.BIKE,
-                    R.string.preset_drive to SpeedPresets.DRIVE
-                ),
-                editable
-            ) { vm.speedKmh = it }
-        }
+        if (showPresets) SpeedPresetRow(editable) { vm.speedKmh = it }
     }
 }
 
