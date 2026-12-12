@@ -84,7 +84,8 @@ internal fun ControlCard(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // 四個模式共用同一個上半部（交通方式、速度），切換模式時只有下方的專屬內容改變。
-                    SpeedSection(vm, settings, editable && usesSpeed(vm))
+                    // 模擬中也能調速度（MapScreen 會把新速度送給服務），但不切換路線規劃方式。
+                    SpeedSection(vm, settings, usesSpeed(vm), changesPlanning = editable)
                     when (vm.mode) {
                         DriftMode.AROUND -> AroundSection(vm, editable)
                         DriftMode.JOYSTICK -> JoystickSection(vm)
@@ -133,9 +134,9 @@ private fun AroundSection(vm: DriftViewModel, editable: Boolean) {
 }
 
 @Composable
-private fun SpeedSection(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
+private fun SpeedSection(vm: DriftViewModel, settings: SettingsStore, editable: Boolean, changesPlanning: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TransportRow(vm, settings, editable)
+        TransportRow(vm, settings, editable, changesPlanning)
         ValueRow(R.string.speed_label, stringResource(R.string.speed_value, vm.speedKmh))
         LabeledSlider(vm.speedKmh, 1.0..MAX_SPEED_KMH, editable) { vm.speedKmh = it }
     }

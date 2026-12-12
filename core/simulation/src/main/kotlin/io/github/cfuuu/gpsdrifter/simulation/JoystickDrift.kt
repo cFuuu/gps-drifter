@@ -8,11 +8,20 @@ import kotlin.random.Random
  * 由搖桿即時控制的移動：[setInput] 給方向與力道，速度會平順地加速或減速，
  * 放開搖桿就逐漸停下並原地微晃，位置不會瞬間跳動。
  */
-class JoystickDrift(start: GeoPoint, private val maxSpeed: Double, random: Random = Random.Default) : DriftEngine {
+class JoystickDrift(start: GeoPoint, private var maxSpeed: Double, random: Random = Random.Default) :
+    DriftEngine,
+    SpeedAdjustable {
     init {
         require(maxSpeed > 0.0 && maxSpeed.isFinite()) {
             "maxSpeed must be positive"
         }
+    }
+
+    /** 改的是推到底時的最高速度；目前速度會以固定加速度靠過去。 */
+    @Synchronized
+    override fun setSpeed(metersPerSecond: Double) {
+        requireValidSpeed(metersPerSecond)
+        maxSpeed = metersPerSecond
     }
 
     private val wobbleEast = MeanRevertingNoise(random, 0.0, WOBBLE_SIGMA_METERS, WOBBLE_TAU_SECONDS)

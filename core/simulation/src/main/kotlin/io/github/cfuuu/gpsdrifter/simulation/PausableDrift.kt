@@ -25,6 +25,13 @@ class PausableDrift(
         hold = null
     }
 
+    /** 內層引擎能改速度就改（暫停中也會記住，繼續時生效）；回傳是否支援。 */
+    fun setSpeed(metersPerSecond: Double): Boolean {
+        val adjustable = moving as? SpeedAdjustable ?: return false
+        adjustable.setSpeed(metersPerSecond)
+        return true
+    }
+
     override fun next(dtSeconds: Double): LocationSample {
         val sample = (hold ?: moving).next(dtSeconds)
         if (hold == null) last = sample

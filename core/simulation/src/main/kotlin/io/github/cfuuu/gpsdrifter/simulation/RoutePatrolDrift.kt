@@ -42,7 +42,8 @@ class RoutePatrolDrift(
     lateralSigmaMeters: Double = 1.5,
     private val random: Random = Random.Default,
     private val options: RouteOptions = RouteOptions()
-) : DriftEngine {
+) : DriftEngine,
+    SpeedAdjustable {
     private val path: List<GeoPoint> = when (mode) {
         PatrolMode.LOOP -> waypoints + waypoints.first()
         PatrolMode.PING_PONG -> waypoints.toList()
@@ -63,12 +64,22 @@ class RoutePatrolDrift(
     val lapLengthMeters: Double = if (mode == PatrolMode.LOOP) routeLength else 2 * routeLength
 
     // 速度浮動：有設定範圍時，用較慢、較大的變化，並限制在範圍內。
-    private val minSpeed = speedMetersPerSecond * (1 - options.speedVariation)
-    private val maxSpeed = speedMetersPerSecond * (1 + options.speedVariation)
+    private var minSpeed = speedMetersPerSecond * (1 - options.speedVariation)
+    private var maxSpeed = speedMetersPerSecond * (1 + options.speedVariation)
     private val speedNoise = if (options.speedVariation > 0.0) {
-        MeanRevertingNoise(random, speedMetersPerSecond, speedMetersPerSecond * options.speedVariation / 2, VARIED_TAU)
+        MeanRevertingNoise(random, speedMetersPerSecond, speedSigma(speedMetersPerSecond), VARIED_TAU)
     } else {
-        MeanRevertingNoise(random, speedMetersPerSecond, speedMetersPerSecond * 0.15, 15.0)
+        MeanRevertingNoise(random, speedMetersPerSecond, speedSigma(speedMetersPerSecond), 15.0)
+    }
+
+    private fun speedSigma(speed: Double) =
+        if (options.speedVariation > 0.0) speed * options.speedVariation / 2 else speed * DEFAULT_SPREAD
+
+    override fun setSpeed(metersPerSecond: Double) {
+        requireValidSpeed(metersPerSecond)
+        minSpeed = metersPerSecond * (1 - options.speedVariation)
+        maxSpeed = metersPerSecond * (1 + options.speedVariation)
+        speedNoise.retarget(metersPerSecond, speedSigma(metersPerSecond))
     }
     private val lateral = MeanRevertingNoise(random, 0.0, lateralSigmaMeters, 10.0)
     private val accuracy = AccuracyModel(random)
@@ -191,6 +202,7 @@ class RoutePatrolDrift(
 
 private const val MAX_VARIATION = 0.9
 private const val VARIED_TAU = 40.0
+private const val DEFAULT_SPREAD = 0.15
 private const val EPS = 1e-6
 private const val DWELL_JITTER = 0.5
 private const val FULL_CIRCLE = 360.0

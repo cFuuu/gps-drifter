@@ -93,9 +93,10 @@ internal fun planningForSpeed(kmh: Double): RoutePlanning = when {
 /**
  * 四個模式共用的交通方式列：走路、跑步、單車、開車，只顯示圖示。
  * 點選時帶入預設速度；沿道路規劃時一併切換規劃方式（直線連接則維持直線）。
+ * [changesPlanning] 為 false（模擬中）時只改速度，避免正在走的路線在畫面上被丟棄重算。
  */
 @Composable
-internal fun TransportRow(vm: DriftViewModel, settings: SettingsStore, enabled: Boolean) {
+internal fun TransportRow(vm: DriftViewModel, settings: SettingsStore, enabled: Boolean, changesPlanning: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         TRANSPORTS.forEach { transport ->
             IconChoiceChip(
@@ -105,7 +106,7 @@ internal fun TransportRow(vm: DriftViewModel, settings: SettingsStore, enabled: 
                 modifier = Modifier.weight(1f),
                 onClick = {
                     vm.speedKmh = transport.kmh
-                    if (settings.routePlanning != RoutePlanning.STRAIGHT) {
+                    if (changesPlanning && settings.routePlanning != RoutePlanning.STRAIGHT) {
                         settings.updateRoutePlanning(transport.planning)
                     }
                 }
