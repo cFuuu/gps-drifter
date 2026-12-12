@@ -1,19 +1,15 @@
 package io.github.cfuuu.gpsdrifter.ui.map
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsBike
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -25,6 +21,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.cfuuu.gpsdrifter.R
+import io.github.cfuuu.gpsdrifter.data.settings.RoutePlanning
+import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
+import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
+import kotlin.math.abs
 
 private val PRESET_CORNER = 8.dp
 
@@ -71,38 +71,45 @@ internal fun Presets(options: List<Pair<Int?, Double>>, enabled: Boolean, onPick
     }
 }
 
-/** 速度快速選項：圖示、名稱（長按提示）與速度。 */
-private class SpeedPreset(val icon: ImageVector, val name: Int, val kmh: Double)
+/** 交通方式：圖示、名稱（長按提示）、預設速度，以及路線模式沿道路規劃時用的方式。 */
+private class Transport(val icon: ImageVector, val name: Int, val kmh: Double, val planning: RoutePlanning)
 
-private val SPEED_PRESETS = listOf(
-    SpeedPreset(Icons.AutoMirrored.Filled.DirectionsWalk, R.string.preset_walk, SpeedPresets.WALK),
-    SpeedPreset(Icons.AutoMirrored.Filled.DirectionsRun, R.string.preset_jog, SpeedPresets.JOG),
-    SpeedPreset(Icons.AutoMirrored.Filled.DirectionsBike, R.string.preset_bike, SpeedPresets.BIKE),
-    SpeedPreset(Icons.Filled.DirectionsCar, R.string.preset_drive, SpeedPresets.DRIVE)
+private val TRANSPORTS = listOf(
+    Transport(Icons.AutoMirrored.Filled.DirectionsWalk, R.string.plan_foot, SpeedPresets.WALK, RoutePlanning.FOOT),
+    Transport(Icons.AutoMirrored.Filled.DirectionsRun, R.string.speed_jog_name, SpeedPresets.JOG, RoutePlanning.FOOT),
+    Transport(Icons.AutoMirrored.Filled.DirectionsBike, R.string.plan_bike, SpeedPresets.BIKE, RoutePlanning.BIKE),
+    Transport(Icons.Filled.DirectionsCar, R.string.plan_car, SpeedPresets.DRIVE, RoutePlanning.CAR)
 )
 
-/** 走路、跑步、單車、汽車四個速度快速選項：只顯示圖示與數字，名稱放在長按提示。 */
+private const val SPEED_MATCH_TOLERANCE = 0.05
+
+/** 依速度推回沿道路規劃的方式：跑步以下走人行、單車速度以下騎單車，再快就開車。 */
+internal fun planningForSpeed(kmh: Double): RoutePlanning = when {
+    kmh <= SpeedPresets.JOG -> RoutePlanning.FOOT
+    kmh <= SpeedPresets.BIKE -> RoutePlanning.BIKE
+    else -> RoutePlanning.CAR
+}
+
+/**
+ * 四個模式共用的交通方式列：走路、跑步、單車、開車，只顯示圖示。
+ * 點選時帶入預設速度；沿道路規劃時一併切換規劃方式（直線連接則維持直線）。
+ */
 @Composable
-internal fun SpeedPresetRow(enabled: Boolean, onPick: (Double) -> Unit) {
+internal fun TransportRow(vm: DriftViewModel, settings: SettingsStore, enabled: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        SPEED_PRESETS.forEach { preset ->
-            val name = stringResource(preset.name)
-            // 權重要加在最外層的容器上，Row 才讀得到。
-            Box(modifier = Modifier.weight(1f)) {
-                Hint(name) {
-                    OutlinedButton(
-                        onClick = { onPick(preset.kmh) },
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(PRESET_CORNER),
-                        contentPadding = PaddingValues(horizontal = 4.dp)
-                    ) {
-                        Icon(preset.icon, contentDescription = name)
-                        Spacer(Modifier.width(4.dp))
-                        Text(preset.kmh.toInt().toString(), maxLines = 1)
+        TRANSPORTS.forEach { transport ->
+            IconChoiceChip(
+                choice = IconChoice(transport.icon, stringResource(transport.name)),
+                selected = abs(vm.speedKmh - transport.kmh) < SPEED_MATCH_TOLERANCE,
+                enabled = enabled,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    vm.speedKmh = transport.kmh
+                    if (settings.routePlanning != RoutePlanning.STRAIGHT) {
+                        settings.updateRoutePlanning(transport.planning)
                     }
                 }
-            }
+            )
         }
     }
 }

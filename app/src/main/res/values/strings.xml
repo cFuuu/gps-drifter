@@ -26,10 +26,6 @@
     <string name="radius_value">%1$d m</string>
     <string name="speed_value">%1$.1f km/h</string>
     <string name="preset_stay">0 m</string>
-    <string name="preset_walk">Walk 5</string>
-    <string name="preset_jog">Jog 10</string>
-    <string name="preset_bike">Bike 18</string>
-    <string name="preset_drive">Drive 40</string>
     <string name="start_simulation">Start</string>
     <string name="stop_simulation">Stop</string>
     <string name="pause">Pause</string>

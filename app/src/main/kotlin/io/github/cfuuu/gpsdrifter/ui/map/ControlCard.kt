@@ -83,12 +83,13 @@ internal fun ControlCard(
                         .onSizeChanged { actions.sheet.bodyContentPx = it.height.toFloat() },
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    // 四個模式共用同一個上半部（交通方式、速度），切換模式時只有下方的專屬內容改變。
+                    SpeedSection(vm, settings, editable && usesSpeed(vm))
                     when (vm.mode) {
                         DriftMode.AROUND -> AroundSection(vm, editable)
                         DriftMode.JOYSTICK -> JoystickSection(vm)
                         else -> RouteSection(vm, settings, editable)
                     }
-                    if (showsSpeed(vm)) SpeedSection(vm, editable, showPresets = !vm.mode.isRoute)
                     if (check != null) CooldownInfo(check, vm.autoStartAfterCooldown) { vm.autoStartAfterCooldown = it }
                 }
             }
@@ -109,7 +110,8 @@ private fun SheetAutoLevel(sheet: SheetState, running: Boolean, needsAttention: 
     }
 }
 
-private fun showsSpeed(vm: DriftViewModel) = vm.mode.isRoute || vm.mode == DriftMode.JOYSTICK || vm.radiusMeters > 0
+/** 原地停留（半徑 0）用不到速度，速度區塊仍然保留位置、只是停用，避免版面跳動。 */
+private fun usesSpeed(vm: DriftViewModel) = vm.mode.isRoute || vm.mode == DriftMode.JOYSTICK || vm.radiusMeters > 0
 
 @Composable
 private fun AroundSection(vm: DriftViewModel, editable: Boolean) {
@@ -131,12 +133,11 @@ private fun AroundSection(vm: DriftViewModel, editable: Boolean) {
 }
 
 @Composable
-private fun SpeedSection(vm: DriftViewModel, editable: Boolean, showPresets: Boolean) {
+private fun SpeedSection(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TransportRow(vm, settings, editable)
         ValueRow(R.string.speed_label, stringResource(R.string.speed_value, vm.speedKmh))
         LabeledSlider(vm.speedKmh, 1.0..MAX_SPEED_KMH, editable) { vm.speedKmh = it }
-        // 路線模式已經用上方的交通方式圖示帶入預設速度，不再重複放快速選項。
-        if (showPresets) SpeedPresetRow(editable) { vm.speedKmh = it }
     }
 }
 

@@ -6,13 +6,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Timeline
@@ -38,14 +34,7 @@ import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 
 private const val KMH_TO_MPS = 3.6
 
-private fun RoutePlanning.defaultSpeedKmh(): Double? = when (this) {
-    RoutePlanning.FOOT -> SpeedPresets.WALK
-    RoutePlanning.BIKE -> SpeedPresets.BIKE
-    RoutePlanning.CAR -> SpeedPresets.DRIVE
-    RoutePlanning.STRAIGHT -> null
-}
-
-/** 路線模式的面板：路徑點、規劃方式、全長與一圈時間，以及進階選項。 */
+/** 路線模式的面板：路徑點、直線或沿道路、全長與一圈時間，以及進階選項。 */
 @Composable
 internal fun RouteSection(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
     var optionsOpen by rememberSaveable { mutableStateOf(false) }
@@ -59,37 +48,12 @@ internal fun RouteSection(vm: DriftViewModel, settings: SettingsStore, editable:
         if (vm.anchors.size >= 2) {
             Text(stringResource(R.string.hint_route_insert), style = MaterialTheme.typography.bodySmall)
         }
-        PlanningChips(vm, settings, editable)
         RouteButtons(vm, settings, editable, optionsOpen) { optionsOpen = !optionsOpen }
         if (vm.planFailed) {
             Text(stringResource(R.string.route_plan_failed), color = MaterialTheme.colorScheme.error)
         }
         RouteSummary(vm)
         RouteOptionsSection(vm, editable, optionsOpen)
-    }
-}
-
-/** 交通方式：切換時一併帶入該方式的預設速度。 */
-@Composable
-private fun PlanningChips(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        for ((value, icon, label) in listOf(
-            Triple(RoutePlanning.FOOT, Icons.AutoMirrored.Filled.DirectionsWalk, R.string.plan_foot),
-            Triple(RoutePlanning.BIKE, Icons.AutoMirrored.Filled.DirectionsBike, R.string.plan_bike),
-            Triple(RoutePlanning.CAR, Icons.Filled.DirectionsCar, R.string.plan_car),
-            Triple(RoutePlanning.STRAIGHT, Icons.Filled.Timeline, R.string.plan_straight)
-        )) {
-            IconChoiceChip(
-                choice = IconChoice(icon, stringResource(label)),
-                selected = settings.routePlanning == value,
-                enabled = editable,
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    settings.updateRoutePlanning(value)
-                    value.defaultSpeedKmh()?.let { vm.speedKmh = it }
-                }
-            )
-        }
     }
 }
 
@@ -105,6 +69,7 @@ private fun RouteButtons(
         val hasPoints = editable && vm.anchors.isNotEmpty()
         HintedIconButton(stringResource(R.string.route_undo), Icons.AutoMirrored.Filled.Undo, hasPoints, vm::undoPoint)
         HintedIconButton(stringResource(R.string.route_clear), Icons.Filled.DeleteSweep, hasPoints, vm::clearPoints)
+        StraightToggle(vm, settings, editable)
         val profile = settings.routePlanning.profile
         if (profile != null && (vm.planFailed || vm.planning)) {
             OutlinedButton(enabled = editable && !vm.planning, onClick = { vm.planRoad(profile) }) {
@@ -197,5 +162,22 @@ private fun ChoiceRow(
                 )
             }
         }
+    }
+}
+
+/** 直線連接各路徑點，不查道路；關掉時依目前速度選人行、單車或汽車道路。 */
+@Composable
+private fun StraightToggle(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
+    val straight = settings.routePlanning == RoutePlanning.STRAIGHT
+    val label = stringResource(R.string.plan_straight)
+    Hint(label) {
+        FilterChip(
+            selected = straight,
+            enabled = editable,
+            onClick = {
+                settings.updateRoutePlanning(if (straight) planningForSpeed(vm.speedKmh) else RoutePlanning.STRAIGHT)
+            },
+            label = { Icon(Icons.Filled.Timeline, contentDescription = label) }
+        )
     }
 }
