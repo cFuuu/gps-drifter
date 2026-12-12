@@ -15,7 +15,10 @@ Android（Kotlin + Compose + Gradle KTS）。模組：
 5. 發 PR：`git push -u origin HEAD` → `gh pr create`，再加 `gh pr merge --squash --auto`（CI 綠燈後自動 Squash merge）
    - 標題 `Type: 主旨 (#N)`，body 第一行 `Closes #N`
 6. 看 CI：`gh pr checks --watch`；失敗只看 `gh run view --log-failed | tail -50`
-7. 合併由 auto-merge 處理，AI 不手動合併、不繞過 CI；需要擋下時 `gh pr merge <N> --disable-auto`。合併後 `git switch main && git pull --rebase && git branch -d <branch>`
+7. 合併由 auto-merge 處理，AI 不手動合併、不繞過 CI；需要擋下時 `gh pr merge <N> --disable-auto`
+8. AI 自行收尾，不等使用者通知：`gh pr checks <N> --watch` → `gh pr view <N> --json state` 確認 `MERGED` → `git switch main && git pull --rebase && git branch -D <branch> && git fetch -p`，接著直接進行下一步
+   - CI 失敗或 PR 未合併時停下回報，不硬往下做
+   - PR 合併後不得再 push 到同一分支（不會進 main）；追加修改一律從最新 main 另開新分支、新 PR
 - `chore/`、`build/`、`ci/` 類變更可不綁 Issue
 
 ## 可直推 main 的變更（不開分支、不發 PR）
@@ -44,9 +47,12 @@ Android（Kotlin + Compose + Gradle KTS）。模組：
 | `app/**` 邏輯 | `./gradlew :app:testDebugUnitTest -q` |
 | `app/**` 資源、UI | 再加 `:app:lintDebug -q` |
 | `gradle/**`、`*.gradle.kts` | `./gradlew check assembleDebug -q` |
+| 任何 `.kt` / `.kts` | 再加 `ktlintCheck detekt -q`（CI 會跑，本機先擋） |
 - 失敗時只讀輸出 `tail -50` 或 `build/reports` 摘要，不貼完整 log
 - 本機需先 `. .\scripts\env.ps1` 設定 JAVA_HOME / ANDROID_HOME
 
 ## 其他
 - Public repo：Issue / PR / commit 不得放真實座標、裝置序號、帳號或金鑰
 - 不更動 `libs.versions.toml` 的版本，除非 Issue 明確要求（獨立 `Build:` PR）
+- 不得為了讓 CI 變綠而重新產生或擴充 baseline（`lint-baseline.xml`、`ktlint-baseline.xml`、`detekt-baseline.xml`）；新問題要修掉，真的要例外須經使用者同意
+- 推 `v*` tag 會觸發 release workflow 並公開建立 GitHub Release：須經使用者同意並由使用者指定版本號
