@@ -9,7 +9,7 @@
 
     <!-- Map -->
     <string name="map_search_hint">Search a place</string>
-    <string name="map_no_results">No results (check your connection)</string>
+    <string name="map_no_results">No results (check your connection; short map links are not supported)</string>
     <string name="my_location">My location</string>
     <string name="location_unavailable">Could not get your location.</string>
     <string name="layer_google">Google</string>
@@ -39,16 +39,15 @@
     <string name="resume">Resume</string>
     <string name="save_place">Save place</string>
     <string name="save_route">Save route</string>
-    <string name="hint_around">Tap the map to set the center point.</string>
-    <string name="hint_route">Tap the map to add waypoints in order.</string>
+    <string name="hint_around">Long-press the map to set the center point.</string>
+    <string name="hint_route">Long-press the map to add waypoints in order. Drag a pin to move it, tap it to remove.</string>
     <string name="center_label">Center: %1$.5f, %2$.5f</string>
     <string name="points_count">Waypoints: %1$d</string>
     <string name="route_undo">Undo</string>
     <string name="route_clear">Clear</string>
-    <string name="route_plan_road">Follow roads</string>
     <string name="route_planning">Planning…</string>
     <string name="route_plan_failed">Could not plan a road route. Check your connection or move the points closer to roads.</string>
-    <string name="needs_center">Tap the map to choose a center point first.</string>
+    <string name="needs_center">Long-press the map to choose a center point first.</string>
     <string name="needs_two_points">Add at least 2 different waypoints.</string>
     <string name="bad_speed">Speed must be positive.</string>
 
@@ -72,7 +71,6 @@
     <string name="latitude">Latitude</string>
     <string name="longitude">Longitude</string>
     <string name="error_invalid_coordinates">Invalid latitude or longitude.</string>
-    <string name="load">Load</string>
     <string name="rename">Rename</string>
     <string name="delete">Delete</string>
     <string name="ok">OK</string>
@@ -84,11 +82,6 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="settings_map_source">Map source</string>
-    <string name="settings_route_planning">Multi-point route planning</string>
-    <string name="route_foot">Walking paths (incl. trails)</string>
-    <string name="route_bike">Bike roads</string>
-    <string name="route_car">Car roads</string>
-    <string name="route_straight">Straight lines only</string>
     <string name="settings_drift">Drift strength</string>
     <string name="drift_off">Off (exact)</string>
     <string name="drift_low">Low</string>

@@ -38,7 +38,7 @@ import io.github.cfuuu.gpsdrifter.ui.theme.isAppDark
 private enum class Tab(val label: Int, val icon: ImageVector) {
     MAP(R.string.tab_map, Icons.Filled.Map),
     FAVORITES(R.string.tab_favorites, Icons.Filled.Bookmarks),
-    SETTINGS(R.string.tab_settings, Icons.Filled.Settings),
+    SETTINGS(R.string.tab_settings, Icons.Filled.Settings)
 }
 
 /**
@@ -56,43 +56,52 @@ fun AppRoot(vm: DriftViewModel) {
 
     val dark = isAppDark(settings.themeMode)
     GpsDrifterTheme(dark = dark) {
-    Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach { t ->
-                    NavigationBarItem(
-                        selected = tab == t,
-                        onClick = { tab = t },
-                        icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(stringResource(t.label)) },
-                    )
+        Scaffold(
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                NavigationBar {
+                    Tab.entries.forEach { t ->
+                        NavigationBarItem(
+                            selected = tab == t,
+                            onClick = { tab = t },
+                            icon = { Icon(t.icon, contentDescription = null) },
+                            label = { Text(stringResource(t.label)) }
+                        )
+                    }
                 }
             }
-        },
-    ) { inner ->
-        Box(modifier = Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
-            MapScreen(vm = vm, settings = settings, library = library, darkMap = dark)
-            when (tab) {
-                Tab.MAP -> Unit
-                Tab.FAVORITES -> FavoritesScreen(
-                    store = library,
-                    onLoadPlace = { vm.loadPlace(it.point); tab = Tab.MAP },
-                    onLoadRoute = { vm.loadRoute(it.waypoints, it.patrol == io.github.cfuuu.gpsdrifter.simulation.PatrolMode.PING_PONG); tab = Tab.MAP },
-                    onLoadRecent = { recent ->
-                        val patrol = recent.patrol
-                        if (patrol == null) {
-                            vm.loadPlace(recent.waypoints.first())
-                        } else {
-                            vm.loadRoute(recent.waypoints, patrol == PatrolMode.PING_PONG)
-                        }
-                        tab = Tab.MAP
-                    },
-                    defaultPoint = { settings.savedCamera()?.first }
-                )
-                Tab.SETTINGS -> SettingsScreen(settings = settings)
+        ) { inner ->
+            Box(modifier = Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
+                MapScreen(vm = vm, settings = settings, library = library, darkMap = dark)
+                when (tab) {
+                    Tab.MAP -> Unit
+                    Tab.FAVORITES -> FavoritesScreen(
+                        store = library,
+                        onLoadPlace = {
+                            vm.loadPlace(it.point)
+                            tab = Tab.MAP
+                        },
+                        onLoadRoute = {
+                            vm.loadRoute(
+                                it.waypoints,
+                                it.patrol == io.github.cfuuu.gpsdrifter.simulation.PatrolMode.PING_PONG
+                            )
+                            tab = Tab.MAP
+                        },
+                        onLoadRecent = { recent ->
+                            val patrol = recent.patrol
+                            if (patrol == null) {
+                                vm.loadPlace(recent.waypoints.first())
+                            } else {
+                                vm.loadRoute(recent.waypoints, patrol == PatrolMode.PING_PONG)
+                            }
+                            tab = Tab.MAP
+                        },
+                        defaultPoint = { settings.savedCamera()?.first }
+                    )
+                    Tab.SETTINGS -> SettingsScreen(settings = settings)
+                }
             }
         }
-    }
     }
 }

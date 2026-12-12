@@ -1,11 +1,11 @@
 package io.github.cfuuu.gpsdrifter.data.settings
 
 import android.content.Context
-import androidx.core.content.edit
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
 import io.github.cfuuu.gpsdrifter.simulation.StepCounter
@@ -22,11 +22,15 @@ class SettingsStore(context: Context) {
         private set
     var themeMode by mutableStateOf(enumPref("theme_mode", ThemeMode.SYSTEM))
         private set
+
     /** Last map view, so the app reopens where the user left off (those tiles are already cached). */
     fun savedCamera(): Pair<io.github.cfuuu.gpsdrifter.simulation.GeoPoint, Double>? {
         if (!prefs.contains("cam_lat")) return null
         return try {
-            io.github.cfuuu.gpsdrifter.simulation.GeoPoint(prefs.getFloat("cam_lat", 0f).toDouble(), prefs.getFloat("cam_lon", 0f).toDouble()) to
+            io.github.cfuuu.gpsdrifter.simulation.GeoPoint(
+                prefs.getFloat("cam_lat", 0f).toDouble(),
+                prefs.getFloat("cam_lon", 0f).toDouble()
+            ) to
                 prefs.getFloat("cam_zoom", 16f).toDouble()
         } catch (_: IllegalArgumentException) {
             null
@@ -34,19 +38,48 @@ class SettingsStore(context: Context) {
     }
 
     fun saveCamera(lat: Double, lon: Double, zoom: Double) {
-        prefs.edit { putFloat("cam_lat", lat.toFloat()); putFloat("cam_lon", lon.toFloat()); putFloat("cam_zoom", zoom.toFloat()) }
+        prefs.edit {
+            putFloat("cam_lat", lat.toFloat())
+            putFloat("cam_lon", lon.toFloat())
+            putFloat("cam_zoom", zoom.toFloat())
+        }
     }
+
+    /** 移動冷卻提醒：預設開啟。 */
+    var cooldownEnabled by mutableStateOf(prefs.getBoolean("cooldown", true))
+        private set
 
     var stepSyncEnabled by mutableStateOf(prefs.getBoolean("step_sync", false))
         private set
-    var strideMeters by mutableDoubleStateOf(prefs.getFloat("stride", StepCounter.DEFAULT_STRIDE_METERS.toFloat()).toDouble())
+    var strideMeters by mutableDoubleStateOf(
+        prefs.getFloat("stride", StepCounter.DEFAULT_STRIDE_METERS.toFloat()).toDouble()
+    )
         private set
 
-    fun updateMapLayer(value: MapLayer) { mapLayer = value; prefs.edit { putString("map_layer", value.name) } }
-    fun updateDriftStrength(value: DriftStrength) { driftStrength = value; prefs.edit { putString("drift_strength", value.name) } }
-    fun updateRoutePlanning(value: RoutePlanning) { routePlanning = value; prefs.edit { putString("route_planning", value.name) } }
-    fun updateThemeMode(value: ThemeMode) { themeMode = value; prefs.edit { putString("theme_mode", value.name) } }
-    fun updateStepSync(value: Boolean) { stepSyncEnabled = value; prefs.edit { putBoolean("step_sync", value) } }
+    fun updateMapLayer(value: MapLayer) {
+        mapLayer = value
+        prefs.edit { putString("map_layer", value.name) }
+    }
+    fun updateDriftStrength(value: DriftStrength) {
+        driftStrength = value
+        prefs.edit { putString("drift_strength", value.name) }
+    }
+    fun updateRoutePlanning(value: RoutePlanning) {
+        routePlanning = value
+        prefs.edit { putString("route_planning", value.name) }
+    }
+    fun updateThemeMode(value: ThemeMode) {
+        themeMode = value
+        prefs.edit { putString("theme_mode", value.name) }
+    }
+    fun updateStepSync(value: Boolean) {
+        stepSyncEnabled = value
+        prefs.edit { putBoolean("step_sync", value) }
+    }
+    fun updateCooldownEnabled(value: Boolean) {
+        cooldownEnabled = value
+        prefs.edit { putBoolean("cooldown", value) }
+    }
 
     /** Ignores values outside a believable stride (0.3 to 1.5 m). */
     fun updateStride(value: Double) {

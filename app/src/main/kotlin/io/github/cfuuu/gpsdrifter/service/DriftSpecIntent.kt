@@ -4,6 +4,7 @@ import android.content.Intent
 import io.github.cfuuu.gpsdrifter.simulation.DriftSpec
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
+import io.github.cfuuu.gpsdrifter.simulation.RouteOptions
 
 /** Serialises a [DriftSpec] into Intent extras and back (specs are small and simple). */
 internal object DriftSpecIntent {
@@ -13,6 +14,10 @@ internal object DriftSpecIntent {
     private const val SPEED = "spec_speed"
     private const val SIGMA = "spec_sigma"
     private const val PATROL = "spec_patrol"
+    private const val LAPS = "spec_laps"
+    private const val VARIATION = "spec_variation"
+    private const val DWELL = "spec_dwell"
+    private const val STOPS = "spec_stops"
 
     fun write(intent: Intent, spec: DriftSpec): Intent = when (spec) {
         is DriftSpec.Stationary -> intent.putExtra(MODE, "stationary")
@@ -24,6 +29,8 @@ internal object DriftSpecIntent {
             .putExtra(POINTS, flatten(spec.waypoints))
             .putExtra(PATROL, spec.mode.name).putExtra(SPEED, spec.speedMetersPerSecond)
             .putExtra(SIGMA, spec.lateralSigmaMeters)
+            .putExtra(LAPS, spec.options.maxLaps).putExtra(VARIATION, spec.options.speedVariation)
+            .putExtra(DWELL, spec.options.dwellSeconds).putExtra(STOPS, flatten(spec.options.stops))
     }
 
     /** Returns null for missing or invalid extras. */
@@ -32,13 +39,21 @@ internal object DriftSpecIntent {
         when (intent.getStringExtra(MODE)) {
             "stationary" -> DriftSpec.Stationary(points.single(), intent.getDoubleExtra(SIGMA, 2.5))
             "wander" -> DriftSpec.Wander(
-                points.single(), intent.getDoubleExtra(RADIUS, 30.0), intent.getDoubleExtra(SPEED, 1.2),
+                points.single(),
+                intent.getDoubleExtra(RADIUS, 30.0),
+                intent.getDoubleExtra(SPEED, 1.2)
             )
             "route" -> DriftSpec.Route(
                 points,
                 PatrolMode.valueOf(intent.getStringExtra(PATROL) ?: PatrolMode.LOOP.name),
                 intent.getDoubleExtra(SPEED, 1.4),
                 intent.getDoubleExtra(SIGMA, 1.5),
+                RouteOptions(
+                    maxLaps = intent.getIntExtra(LAPS, 0),
+                    speedVariation = intent.getDoubleExtra(VARIATION, 0.0),
+                    dwellSeconds = intent.getDoubleExtra(DWELL, 0.0),
+                    stops = unflatten(intent.getDoubleArrayExtra(STOPS) ?: DoubleArray(0))
+                )
             )
             else -> null
         }

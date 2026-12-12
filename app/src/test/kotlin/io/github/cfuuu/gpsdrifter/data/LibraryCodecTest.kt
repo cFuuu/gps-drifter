@@ -13,7 +13,9 @@ import org.junit.Test
 class LibraryCodecTest {
     private val library = Library(
         places = listOf(FavoritePlace(1, "家", GeoPoint(25.033, 121.5654))),
-        routes = listOf(SavedRoute(2, "河濱", listOf(GeoPoint(25.0, 121.5), GeoPoint(25.1, 121.6)), PatrolMode.PING_PONG)),
+        routes = listOf(
+            SavedRoute(2, "河濱", listOf(GeoPoint(25.0, 121.5), GeoPoint(25.1, 121.6)), PatrolMode.PING_PONG)
+        )
     )
 
     @Test

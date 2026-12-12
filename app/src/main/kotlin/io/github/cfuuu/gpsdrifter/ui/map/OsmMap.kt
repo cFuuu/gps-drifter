@@ -1,9 +1,8 @@
 package io.github.cfuuu.gpsdrifter.ui.map
 
-import android.graphics.Color
+import android.content.Context
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
-import android.graphics.drawable.GradientDrawable
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -11,191 +10,218 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import java.io.File
 import org.osmdroid.config.Configuration
-import org.osmdroid.events.MapListener
 import org.osmdroid.events.MapEventsReceiver
+import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
 import org.osmdroid.events.ZoomEvent
 import org.osmdroid.util.GeoPoint as OsmPoint
+import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
-import org.osmdroid.views.overlay.Marker
-import org.osmdroid.views.overlay.Polygon
-import org.osmdroid.views.overlay.Polyline
 
 /** A request to move the camera; [version] makes repeated jumps to the same point still fire. */
 data class CameraJump(val target: GeoPoint, val version: Int)
+
+/** 地圖底圖：圖層與是否使用深色濾鏡。 */
+data class MapStyle(val layer: MapLayer, val dark: Boolean)
+
+/** 地圖上要畫的東西：中心點與半徑、路徑點、路線，以及目前的模擬位置。 */
+data class MapOverlays(
+    val center: GeoPoint?,
+    val radiusMeters: Double?,
+    val anchors: List<GeoPoint>,
+    val path: List<GeoPoint>?,
+    val livePoint: GeoPoint?
+)
+
+/** 鏡頭：起始位置、跳轉要求、是否跟著模擬位置，以及鏡頭改變時的通知。 */
+class MapCamera(
+    val initialCenter: GeoPoint,
+    val initialZoom: Double,
+    val jump: CameraJump?,
+    val follow: Boolean,
+    val onChanged: (GeoPoint, Double) -> Unit
+)
+
+/** 使用者在地圖上的編輯動作；[enabled] 為 false（例如模擬進行中）時一律忽略。 */
+class MapEditing(
+    val enabled: Boolean,
+    val onLongPress: (GeoPoint) -> Unit,
+    val onCenterMoved: (GeoPoint) -> Unit,
+    val onAnchorMoved: (Int, GeoPoint) -> Unit,
+    val onAnchorClick: (Int) -> Unit
+)
 
 /**
  * Dark road map: invert the lightness, then rotate hue by 180 degrees so greens and blues keep their
  * colour family (a plain invert turns parks magenta). Same as CSS invert(1) hue-rotate(180deg).
  */
-private val DARK_MAP_FILTER = ColorMatrixColorFilter(
+internal val DARK_MAP_FILTER = ColorMatrixColorFilter(
     ColorMatrix(
         floatArrayOf(
             0.574f, -1.430f, -0.144f, 0f, 255f,
             -0.426f, -0.430f, -0.144f, 0f, 255f,
             -0.426f, -1.430f, 0.856f, 0f, 255f,
-            0f, 0f, 0f, 1f, 0f,
-        ),
-    ),
+            0f, 0f, 0f, 1f, 0f
+        )
+    )
 )
 
-private fun GeoPoint.toOsm() = OsmPoint(latitude, longitude)
+private const val CAMERA_SAVE_INTERVAL_NS = 700_000_000L
+private const val JUMP_ZOOM = 17.0
+private const val JUMP_DURATION_MS = 600L
+private const val MIN_ZOOM = 3.0
+private const val MAX_ZOOM = 20.0
+private const val TILE_THREADS = 8
+private const val TILE_QUEUE = 80
+private const val TILE_OVERSHOOT = 2
+private const val TILE_CACHE_MB = 400L
+private const val TILE_TRIM_MB = 300L
+private const val TILE_KEEP_DAYS = 30L
+private const val BYTES_PER_MB = 1024L * 1024
+private const val MS_PER_DAY = 24L * 60 * 60 * 1000
+private const val LAT_LIMIT = 90.0
+private const val LON_LIMIT = 180.0
+private const val LON_WRAP = 360.0
+
+internal fun GeoPoint.toOsm() = OsmPoint(latitude, longitude)
+
+internal fun OsmPoint.toApp() = GeoPoint(latitude.coerceIn(-LAT_LIMIT, LAT_LIMIT), wrapLongitude(longitude))
+
+private fun wrapLongitude(lon: Double): Double = ((lon + LON_LIMIT + LON_WRAP) % LON_WRAP) - LON_LIMIT
 
 /** osmdroid map with the app's overlays: center pin, radius circle, route, waypoint pins and live position. */
 @Composable
 fun OsmMap(
-    layer: MapLayer,
-    dark: Boolean,
-    center: GeoPoint?,
-    radiusMeters: Double?,
-    anchors: List<GeoPoint>,
-    path: List<GeoPoint>?,
-    livePoint: GeoPoint?,
-    initialCamera: GeoPoint,
-    initialZoom: Double,
-    onCameraChanged: (GeoPoint, Double) -> Unit,
-    jump: CameraJump?,
-    onTap: (GeoPoint) -> Unit,
-    modifier: Modifier = Modifier,
+    style: MapStyle,
+    overlays: MapOverlays,
+    camera: MapCamera,
+    editing: MapEditing,
+    modifier: Modifier = Modifier
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val currentOnTap by rememberUpdatedState(onTap)
-    val currentOnCamera by rememberUpdatedState(onCameraChanged)
-    val handledJump = remember { intArrayOf(-1) }
+    val context = LocalContext.current
+    val currentEditing by rememberUpdatedState(editing)
+    val currentOnCamera by rememberUpdatedState(camera.onChanged)
 
-    val mapView = remember {
-        Configuration.getInstance().apply {
-            userAgentValue = context.packageName
-            // Keep tiles in the app cache so no storage permission is needed.
-            // filesDir, not cacheDir: the system may empty cacheDir, and re-downloading tiles is the slow part.
-            osmdroidBasePath = File(context.filesDir, "osmdroid")
-            osmdroidTileCache = File(context.filesDir, "osmdroid/tiles")
-            // Load faster: more parallel downloads, a bigger disk cache, and keep tiles for a month because
-            // the tile servers send no useful cache headers.
-            tileDownloadThreads = 8
-            tileFileSystemThreads = 8
-            tileDownloadMaxQueueSize = 80
-            cacheMapTileOvershoot = 2 // also load a ring of tiles around the screen, so panning shows map instead of blanks
-            tileFileSystemMaxQueueSize = 80
-            tileFileSystemCacheMaxBytes = 400L * 1024 * 1024
-            tileFileSystemCacheTrimBytes = 300L * 1024 * 1024
-            expirationOverrideDuration = 30L * 24 * 60 * 60 * 1000
-        }
-        MapView(context).apply {
-            setMultiTouchControls(true)
-            isHorizontalMapRepetitionEnabled = false
-            isVerticalMapRepetitionEnabled = false
-            zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
-            minZoomLevel = 3.0
-            maxZoomLevel = 20.0
-            controller.setZoom(initialZoom)
-            controller.setCenter(initialCamera.toOsm())
-            var lastSaved = 0L
-            addMapListener(
-                object : MapListener {
-                    private fun maybeSave(): Boolean {
-                        val now = System.nanoTime()
-                        if (now - lastSaved > 700_000_000L) {
-                            lastSaved = now
-                            val c = mapCenter
-                            currentOnCamera(GeoPoint(c.latitude.coerceIn(-90.0, 90.0), c.longitude.coerceIn(-180.0, 180.0)), zoomLevelDouble)
-                        }
-                        return false
-                    }
-
-                    override fun onScroll(event: ScrollEvent?) = maybeSave()
-
-                    override fun onZoom(event: ZoomEvent?) = maybeSave()
-                },
-            )
-            overlays.add(
-                MapEventsOverlay(
-                    object : MapEventsReceiver {
-                        override fun singleTapConfirmedHelper(p: OsmPoint): Boolean {
-                            currentOnTap(GeoPoint(p.latitude.coerceIn(-90.0, 90.0), wrapLongitude(p.longitude)))
-                            return true
-                        }
-
-                        override fun longPressHelper(p: OsmPoint): Boolean = false
-                    },
-                ),
-            )
-        }
+    val holder = remember {
+        MapHolder(createMapView(context, camera, { currentEditing }, { c, z -> currentOnCamera(c, z) }))
     }
-    DisposableEffect(mapView) {
+    DisposableEffect(holder) {
         onDispose {
-            val c = mapView.mapCenter
-            currentOnCamera(GeoPoint(c.latitude.coerceIn(-90.0, 90.0), c.longitude.coerceIn(-180.0, 180.0)), mapView.zoomLevelDouble)
-            mapView.onDetach()
+            currentOnCamera(holder.view.centerPoint(), holder.view.zoomLevelDouble)
+            holder.view.onDetach()
         }
     }
 
     AndroidView(
         modifier = modifier,
-        factory = { mapView as View },
-        update = { view ->
-            val map = view as MapView
-            if (map.tag != layer) {
-                map.setTileSource(layer.tileSource())
-                map.tag = layer
-                // Google tiles are already 512 px; OSM only has 256 px tiles, which need scaling to stay legible.
-                map.isTilesScaledToDpi = layer == MapLayer.OPEN_STREET_MAP
-            }
-            // Dark theme: invert the road maps. Satellite imagery would look wrong inverted, so it stays as is.
-            map.overlayManager.tilesOverlay.setColorFilter(
-                if (dark && layer != MapLayer.GOOGLE_SATELLITE && layer != MapLayer.GOOGLE_HYBRID) DARK_MAP_FILTER else null,
-            )
-            map.overlays.removeAll { it !is MapEventsOverlay }
-
-            if (center != null && radiusMeters != null) {
-                map.overlays += Polygon(map).apply {
-                    points = Polygon.pointsAsCircle(center.toOsm(), radiusMeters)
-                    fillPaint.color = Color.argb(50, 33, 150, 243)
-                    outlinePaint.color = Color.argb(200, 33, 150, 243)
-                    outlinePaint.strokeWidth = 3f
-                    setOnClickListener { _, _, _ -> false }
-                }
-            }
-            if (path != null || anchors.size >= 2) {
-                map.overlays += Polyline(map).apply {
-                    setPoints((path ?: anchors).map { it.toOsm() })
-                    outlinePaint.color = if (path != null) Color.argb(230, 56, 142, 60) else Color.argb(160, 255, 87, 34)
-                    outlinePaint.strokeWidth = 8f
-                    setOnClickListener { _, _, _ -> false }
-                }
-            }
-            val pins = if (center != null) listOf(center) else anchors
-            pins.forEach { map.overlays += pin(map, it, dot(Color.rgb(229, 57, 53))) }
-            livePoint?.let { map.overlays += pin(map, it, dot(Color.rgb(66, 133, 244))) }
-
-            if (jump != null && jump.version != handledJump[0]) {
-                handledJump[0] = jump.version
-                map.controller.animateTo(jump.target.toOsm(), 17.0, 600L)
-            }
-            map.invalidate()
-        },
+        factory = { holder.view as View },
+        update = { refresh(holder, style, overlays, camera, editing) }
     )
 }
 
-private fun pin(map: MapView, point: GeoPoint, icon: GradientDrawable) = Marker(map).apply {
-    position = point.toOsm()
-    setInfoWindow(null)
-    setOnMarkerClickListener { _, _ -> false } // let taps fall through to the map
-    setIcon(icon)
-    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+private fun MapView.centerPoint(): GeoPoint {
+    val c = mapCenter
+    return GeoPoint(c.latitude.coerceIn(-LAT_LIMIT, LAT_LIMIT), c.longitude.coerceIn(-LON_LIMIT, LON_LIMIT))
 }
 
-private fun dot(fill: Int) = GradientDrawable().apply {
-    shape = GradientDrawable.OVAL
-    setColor(fill)
-    setStroke(4, Color.WHITE)
-    setSize(36, 36)
+private fun configureOsmdroid(context: Context) {
+    Configuration.getInstance().apply {
+        userAgentValue = context.packageName
+        // Keep tiles in the app cache so no storage permission is needed.
+        // filesDir, not cacheDir: the system may empty cacheDir, and re-downloading tiles is the slow part.
+        osmdroidBasePath = File(context.filesDir, "osmdroid")
+        osmdroidTileCache = File(context.filesDir, "osmdroid/tiles")
+        // Load faster: more parallel downloads, a bigger disk cache, and keep tiles for a month because
+        // the tile servers send no useful cache headers.
+        tileDownloadThreads = TILE_THREADS.toShort()
+        tileFileSystemThreads = TILE_THREADS.toShort()
+        tileDownloadMaxQueueSize = TILE_QUEUE.toShort()
+        // also load a ring of tiles around the screen, so panning shows map instead of blanks
+        cacheMapTileOvershoot = TILE_OVERSHOOT.toShort()
+        tileFileSystemMaxQueueSize = TILE_QUEUE.toShort()
+        tileFileSystemCacheMaxBytes = TILE_CACHE_MB * BYTES_PER_MB
+        tileFileSystemCacheTrimBytes = TILE_TRIM_MB * BYTES_PER_MB
+        expirationOverrideDuration = TILE_KEEP_DAYS * MS_PER_DAY
+    }
 }
 
-private fun wrapLongitude(lon: Double): Double = ((lon + 540.0) % 360.0) - 180.0
+private fun createMapView(
+    context: Context,
+    camera: MapCamera,
+    editing: () -> MapEditing,
+    onCamera: (GeoPoint, Double) -> Unit
+): MapView {
+    configureOsmdroid(context)
+    return MapView(context).apply {
+        setMultiTouchControls(true)
+        isHorizontalMapRepetitionEnabled = false
+        isVerticalMapRepetitionEnabled = false
+        zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+        minZoomLevel = MIN_ZOOM
+        maxZoomLevel = MAX_ZOOM
+        controller.setZoom(camera.initialZoom)
+        controller.setCenter(camera.initialCenter.toOsm())
+        var lastSaved = 0L
+        addMapListener(
+            object : MapListener {
+                private fun maybeSave(): Boolean {
+                    val now = System.nanoTime()
+                    if (now - lastSaved > CAMERA_SAVE_INTERVAL_NS) {
+                        lastSaved = now
+                        onCamera(centerPoint(), zoomLevelDouble)
+                    }
+                    return false
+                }
+
+                override fun onScroll(event: ScrollEvent?) = maybeSave()
+
+                override fun onZoom(event: ZoomEvent?) = maybeSave()
+            }
+        )
+        overlays.add(longPressOverlay(editing))
+    }
+}
+
+/** 只處理長按：單擊不再設點，避免平移地圖時誤觸。 */
+private fun longPressOverlay(editing: () -> MapEditing) = MapEventsOverlay(
+    object : MapEventsReceiver {
+        override fun singleTapConfirmedHelper(p: OsmPoint): Boolean = false
+
+        override fun longPressHelper(p: OsmPoint): Boolean {
+            val current = editing()
+            if (current.enabled) current.onLongPress(p.toApp())
+            return current.enabled
+        }
+    }
+)
+
+/** 地圖元件與它最近處理過的鏡頭跳轉編號（同一個跳轉只執行一次）。 */
+private class MapHolder(val view: MapView) {
+    var handledJump = -1
+}
+
+/** 依目前的狀態重畫圖層與標記，並處理鏡頭跳轉與跟隨。 */
+private fun refresh(holder: MapHolder, style: MapStyle, overlays: MapOverlays, camera: MapCamera, editing: MapEditing) {
+    val map = holder.view
+    applyStyle(map, style)
+    map.overlays.removeAll { it !is MapEventsOverlay }
+    addShapes(map, overlays)
+    addPins(map, overlays, editing)
+    overlays.livePoint?.let { addLivePin(map, it) }
+
+    val jump = camera.jump
+    if (jump != null && jump.version != holder.handledJump) {
+        holder.handledJump = jump.version
+        map.controller.animateTo(jump.target.toOsm(), JUMP_ZOOM, JUMP_DURATION_MS)
+    } else if (camera.follow && overlays.livePoint != null) {
+        map.controller.setCenter(overlays.livePoint.toOsm())
+    }
+    map.invalidate()
+}

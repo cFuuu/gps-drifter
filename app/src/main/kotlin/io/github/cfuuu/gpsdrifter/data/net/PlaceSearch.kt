@@ -5,7 +5,13 @@ import java.net.URLEncoder
 import org.json.JSONArray
 import org.json.JSONException
 
-data class PlaceResult(val name: String, val point: GeoPoint)
+data class PlaceResult(val name: String, val point: GeoPoint) {
+    /** 第一個逗號前的名稱。 */
+    val title: String get() = name.substringBefore(',').trim()
+
+    /** 名稱之後的地址；沒有地址時為空字串。 */
+    val subtitle: String get() = if (',' in name) name.substringAfter(',').trim() else ""
+}
 
 /** Place-name search backed by OpenStreetMap Nominatim. */
 object PlaceSearch {

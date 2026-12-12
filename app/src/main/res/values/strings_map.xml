@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Setup checklist -->
+    <string name="setup_missing">Setup steps left: %1$d</string>
+    <string name="setup_developer">Developer options turned on</string>
+    <string name="setup_open_about">About phone</string>
+    <string name="setup_mock_app">GPS Drifter chosen as the mock location app</string>
+    <string name="setup_open_developer">Open</string>
+    <string name="setup_location">Location permission</string>
+    <string name="setup_notification">Notification permission</string>
+    <string name="setup_grant">Allow</string>
+
+    <!-- Cooldown -->
+    <string name="cooldown_waiting">%1$s from the last position. Cool down %2$s, %3$s left.</string>
+    <string name="cooldown_done">%1$s from the last position. Cooldown finished.</string>
+    <string name="cooldown_auto_start">Start automatically when cooldown ends</string>
+    <string name="cooldown_early_title">Cooldown not finished</string>
+    <string name="cooldown_early_body">The last position is %1$s away and %2$s of cooldown is left. Starting now can look like an abnormal jump. Start anyway?</string>
+    <string name="cooldown_early_confirm">Start anyway</string>
+    <string name="start_cooling">Cooling down %1$s</string>
+    <string name="stop_warn_title">Position will jump back</string>
+    <string name="stop_warn_body">Stopping puts your position back to the real location, %1$s away. Wait at least %2$s before using other location-based services.</string>
+    <string name="stop_warn_confirm">Stop anyway</string>
+    <string name="settings_cooldown">Movement cooldown</string>
+    <string name="settings_cooldown_desc">Shows how long to wait after a big jump (by distance), and warns before stopping. It only makes movement look more natural and does not guarantee you will not be detected.</string>
+
+    <!-- Simulation progress -->
+    <string name="run_summary">%1$s · %2$s · %3$.1f km/h</string>
+    <string name="run_lap">Lap %1$d</string>
+    <string name="run_lap_of">Lap %1$d of %2$d</string>
+    <string name="run_finished">Laps finished: %1$d. Holding at the end.</string>
+    <string name="copied">Coordinates copied</string>
+    <string name="follow_location">Follow position</string>
+
+    <!-- Route panel -->
+    <string name="plan_foot">Walk</string>
+    <string name="plan_bike">Bike</string>
+    <string name="plan_car">Car</string>
+    <string name="plan_straight">Straight</string>
+    <string name="route_plan_retry">Plan again</string>
+    <string name="route_summary">One lap %1$s, about %2$s</string>
+    <string name="route_options">More options</string>
+    <string name="option_laps">Laps (back and forth counts as one)</string>
+    <string name="option_variation">Speed variation</string>
+    <string name="option_dwell">Pause at each waypoint</string>
+    <string name="option_unlimited">Unlimited</string>
+    <string name="option_fixed">Fixed</string>
+    <string name="option_none">None</string>
+    <string name="option_seconds">%1$d s</string>
+
+    <!-- Map -->
+    <string name="remove_point_title">Remove waypoint %1$d?</string>
+    <string name="clear">Clear</string>
+
+    <!-- Quick Settings tile -->
+    <string name="tile_stop">Stop simulation</string>
+    <string name="tile_open">Tap to open</string>
+</resources>

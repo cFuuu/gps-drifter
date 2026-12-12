@@ -58,4 +58,14 @@ object SpecBuilder {
             }
         }
     }
+
+    /** 把路線選項套到建好的路線上。停留只發生在使用者點選的點，因為沿道路規劃後路徑點會很多。 */
+    fun withRouteOptions(
+        result: Result,
+        options: io.github.cfuuu.gpsdrifter.simulation.RouteOptions,
+        anchors: List<GeoPoint>
+    ): Result {
+        val spec = (result as? Result.Ok)?.spec as? DriftSpec.Route ?: return result
+        return Result.Ok(spec.copy(options = options.copy(stops = options.stops.ifEmpty { anchors })))
+    }
 }
