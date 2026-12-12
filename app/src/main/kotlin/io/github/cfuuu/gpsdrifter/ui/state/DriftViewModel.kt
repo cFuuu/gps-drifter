@@ -12,6 +12,8 @@ import io.github.cfuuu.gpsdrifter.data.net.PlaceResult
 import io.github.cfuuu.gpsdrifter.data.net.PlaceSearch
 import io.github.cfuuu.gpsdrifter.data.net.RoutePlanner
 import io.github.cfuuu.gpsdrifter.data.net.RoutingProfile
+import io.github.cfuuu.gpsdrifter.data.net.ShortLinkResolver
+import io.github.cfuuu.gpsdrifter.data.search.SearchHistoryState
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
 import io.github.cfuuu.gpsdrifter.simulation.GeoMath
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
@@ -44,6 +46,10 @@ class DriftViewModel : ViewModel() {
 
     var query by mutableStateOf("")
     var results by mutableStateOf<List<PlaceResult>?>(null)
+
+    /** 搜尋紀錄與搜尋框的焦點狀態（有焦點、空白且沒結果時顯示紀錄）。 */
+    val history = SearchHistoryState()
+    var searchFocused by mutableStateOf(false)
     var planning by mutableStateOf(false)
         private set
     var planFailed by mutableStateOf(false)
@@ -99,13 +105,26 @@ class DriftViewModel : ViewModel() {
     }
 
     fun search() {
-        val text = query
-        // 貼上座標或 Google 地圖網址時直接跳過去，不用連網搜尋。
-        CoordinateParser.parse(text)?.let { point ->
-            pickSearchResult(PlaceResult("${point.latitude}, ${point.longitude}", point))
-            return
+        val text = query.trim()
+        if (text.isEmpty()) return
+        history.record(text)
+        val point = CoordinateParser.parse(text)
+        when {
+            // 貼上座標或 Google 地圖長網址時直接跳過去，不用連網搜尋。
+            point != null -> pickSearchResult(PlaceResult("${point.latitude}, ${point.longitude}", point))
+            ShortLinkResolver.isShortLink(text) -> viewModelScope.launch { openShortLink(text) }
+            else -> viewModelScope.launch { results = PlaceSearch.search(text) }
         }
-        viewModelScope.launch { results = PlaceSearch.search(text) }
+    }
+
+    /** 展開短網址後解析座標並跳過去；失敗時顯示「沒有結果」。 */
+    private suspend fun openShortLink(url: String) {
+        val point = ShortLinkResolver.resolve(url)?.let(CoordinateParser::parse)
+        if (point == null) {
+            results = emptyList()
+        } else {
+            pickSearchResult(PlaceResult("${point.latitude}, ${point.longitude}", point))
+        }
     }
 
     fun clearSearch() {
