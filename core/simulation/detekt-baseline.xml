@@ -1,0 +1,36 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:DriftStrength.kt$DriftStrength.HIGH$3.0</ID>
+    <ID>MagicNumber:DriftStrength.kt$DriftStrength.HIGH$4.5</ID>
+    <ID>MagicNumber:DriftStrength.kt$DriftStrength.LOW$0.5</ID>
+    <ID>MagicNumber:DriftStrength.kt$DriftStrength.NORMAL$1.5</ID>
+    <ID>MagicNumber:DriftStrength.kt$DriftStrength.NORMAL$2.5</ID>
+    <ID>MagicNumber:GeoMath.kt$GeoMath$180.0</ID>
+    <ID>MagicNumber:GeoMath.kt$GeoMath$360.0</ID>
+    <ID>MagicNumber:GeoMath.kt$GeoMath$540.0</ID>
+    <ID>MagicNumber:GeoMath.kt$GeoMath$90.0</ID>
+    <ID>MagicNumber:GeoPoint.kt$GeoPoint$180.0</ID>
+    <ID>MagicNumber:GeoPoint.kt$GeoPoint$90.0</ID>
+    <ID>MagicNumber:Noise.kt$2.0</ID>
+    <ID>MagicNumber:RandomWalkDrift.kt$RandomWalkDrift$0.1</ID>
+    <ID>MagicNumber:RandomWalkDrift.kt$RandomWalkDrift$0.25</ID>
+    <ID>MagicNumber:RandomWalkDrift.kt$RandomWalkDrift$20.0</ID>
+    <ID>MagicNumber:RandomWalkDrift.kt$RandomWalkDrift$360.0</ID>
+    <ID>MagicNumber:RandomWalkDrift.kt$RandomWalkDrift.Companion$180.0</ID>
+    <ID>MagicNumber:RandomWalkDrift.kt$RandomWalkDrift.Companion$360.0</ID>
+    <ID>MagicNumber:RoutePatrolDrift.kt$RoutePatrolDrift$0.1</ID>
+    <ID>MagicNumber:RoutePatrolDrift.kt$RoutePatrolDrift$0.15</ID>
+    <ID>MagicNumber:RoutePatrolDrift.kt$RoutePatrolDrift$10.0</ID>
+    <ID>MagicNumber:RoutePatrolDrift.kt$RoutePatrolDrift$15.0</ID>
+    <ID>MagicNumber:RoutePatrolDrift.kt$RoutePatrolDrift$180.0</ID>
+    <ID>MagicNumber:RoutePatrolDrift.kt$RoutePatrolDrift$360.0</ID>
+    <ID>MagicNumber:RoutePatrolDrift.kt$RoutePatrolDrift$90.0</ID>
+    <ID>MagicNumber:StationaryDrift.kt$360.0</ID>
+    <ID>MagicNumber:StationaryDrift.kt$StationaryDrift$360.0</ID>
+    <ID>MaxLineLength:PausableAndStepsTest.kt$PausableAndStepsTest$val engine = PausableDrift(RoutePatrolDrift(listOf(start, end), PatrolMode.PING_PONG, 2.0, 0.0, Random(1)), 0.5, Random(2))</ID>
+    <ID>MaxLineLength:RoutePatrolDrift.kt$RoutePatrolDrift$val point = if (wobble &gt;= 0) GeoMath.offset(onRoute, wobble, side) else GeoMath.offset(onRoute, -wobble, (side + 180.0) % 360.0)</ID>
+    <ID>ReturnCount:GeoPoint.kt$GeoPoint.Companion$fun parseOrNull(latitude: String, longitude: String): GeoPoint?</ID>
+  </CurrentIssues>
+</SmellBaseline>

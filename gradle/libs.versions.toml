@@ -8,6 +8,8 @@ osmdroid = "6.1.20"
 healthConnect = "1.1.0"
 orgJson = "20260814"
 ktlintGradle = "15.0.1"
+detekt = "1.23.8"
+kover = "0.9.11"
 playServicesLocation = "21.4.0"
 
 [libraries]
@@ -29,3 +31,5 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

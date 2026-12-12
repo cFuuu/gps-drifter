@@ -28,6 +28,8 @@ jobs:
         run: ./gradlew :core:simulation:test :app:testDebugUnitTest
       - name: ktlint
         run: ./gradlew ktlintCheck
+      - name: detekt
+        run: ./gradlew detekt
       - name: Lint
         run: ./gradlew :app:lintDebug
       - name: Upload lint report
