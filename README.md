@@ -58,3 +58,7 @@ APK 輸出在 `app/build/outputs/apk/debug/app-debug.apk`。
 ## 開發流程
 
 Issue → feature branch（`<type>/<N>-<slug>`）→ PR（`Closes #N`）→ CI 通過 → Squash merge。細節見 [CLAUDE.md](CLAUDE.md)。首次 clone 後執行 `git config commit.template .gitmessage`。
+
+## 發佈
+
+推送 `v*` tag（例如 `git tag v0.1.0 && git push origin v0.1.0`）會觸發 [release.yml](.github/workflows/release.yml)，建置**未簽章**的 release APK 並附到 GitHub Release。未簽章 APK 無法直接安裝，需自行簽章後再使用。
