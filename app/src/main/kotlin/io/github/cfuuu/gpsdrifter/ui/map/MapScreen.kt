@@ -229,7 +229,11 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                 onChanged = { c, z -> settings.saveCamera(c.latitude, c.longitude, z) }
             ),
             editing = MapEditing(
-                enabled = running == null,
+                input = when {
+                    running != null -> EditInput.NONE
+                    vm.mode.isRoute -> EditInput.TAP
+                    else -> EditInput.LONG_PRESS
+                },
                 onLongPress = vm::onMapTap,
                 onInsert = vm::insertAnchor,
                 onCenterMoved = vm::moveCenter,

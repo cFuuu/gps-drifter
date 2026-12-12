@@ -5,8 +5,8 @@
     <string name="icon_legend_note">On the Map tab, long-press any icon to see its name.</string>
 
     <string name="mode_around_desc">Around a point: drifts naturally near the start; radius 0 stays put. Long-press the map to set the center.</string>
-    <string name="mode_loop_desc">Route loop: walks through every point, then returns to the first and keeps circling. Long-press the map to add points.</string>
-    <string name="mode_ping_pong_desc">Route back and forth: walks to the last point, turns around and walks back, again and again. Long-press the map to add points.</string>
+    <string name="mode_loop_desc">Route loop: walks through every point, then returns to the first and keeps circling. Tap the map to add points.</string>
+    <string name="mode_ping_pong_desc">Route back and forth: walks to the last point, turns around and walks back, again and again. Tap the map to add points.</string>
     <string name="mode_joystick_desc">Joystick: steer direction and speed yourself with a floating joystick. Long-press the map to set the start.</string>
 
     <string name="speed_jog_name">Jog</string>

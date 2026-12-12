@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.SportsEsports
@@ -30,7 +32,7 @@ import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 internal fun CardHeader(vm: DriftViewModel, editable: Boolean, sheet: SheetState) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ModeChips(vm, editable)
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 summaryText(vm),
                 style = MaterialTheme.typography.bodyMedium,
@@ -38,6 +40,13 @@ internal fun CardHeader(vm: DriftViewModel, editable: Boolean, sheet: SheetState
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            // 路線模式有路徑點時，復原與清除放在收合時也看得到的地方。
+            if (vm.mode.isRoute && vm.anchors.isNotEmpty()) {
+                val undo = stringResource(R.string.route_undo)
+                val clear = stringResource(R.string.route_clear)
+                HintedIconButton(undo, Icons.AutoMirrored.Filled.Undo, editable, vm::undoPoint)
+                HintedIconButton(clear, Icons.Filled.DeleteSweep, editable, vm::clearPoints)
+            }
             Icon(
                 if (sheet.level == SheetLevel.FULL) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
                 contentDescription = stringResource(R.string.sheet_handle)
