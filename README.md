@@ -54,3 +54,7 @@ APK 輸出在 `app/build/outputs/apk/debug/app-debug.apk`。
 - 透過 Android 模擬位置機制送出的位置會被系統標記為模擬位置，其他 App 仍可偵測到，本專案不提供繞過方式。請只在合法、且不違反其他服務條款的情境下使用。
 - Google 圖層直接讀取 Google 地圖圖磚網址，並非官方 API，可能隨時失效，也不符合 Google 的服務條款。想避免這個問題，請在設定中改用 OpenStreetMap。
 - 寫入 Health Connect 的步數是模擬資料。請勿用於保險、公司健康方案或其他會依步數給予利益的情境。
+
+## 開發流程
+
+Issue → feature branch（`<type>/<N>-<slug>`）→ PR（`Closes #N`）→ CI 通過 → Squash merge。細節見 [CLAUDE.md](CLAUDE.md)。首次 clone 後執行 `git config commit.template .gitmessage`。

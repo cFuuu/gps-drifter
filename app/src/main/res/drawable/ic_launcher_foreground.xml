@@ -1,11 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 啟動圖示前景（同時作為 Android 13+ 主題圖示的單色圖層）：定位針＋地面漣漪＋右下準星 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- 定位針（中間挖空圓孔） -->
     <path
         android:fillColor="#FFFFFF"
         android:fillType="evenOdd"
-        android:pathData="M54,30c-8.3,0 -15,6.7 -15,15c0,11.3 15,28 15,28s15,-16.7 15,-28c0,-8.3 -6.7,-15 -15,-15zM54,39a6,6 0,1 0,0.01 0z" />
+        android:pathData="M54,68C54,68 41,54 41,42A13,13 0 1,1 67,42C67,54 54,68 54,68ZM49,42a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z" />
+    <!-- 內圈漣漪：右側在準星周圍斷開（挖空圓：中心 69.5,69.5、半徑 13） -->
+    <path
+        android:pathData="M58.01,75.582A12,3.8 0 1,1 56.557,68.287"
+        android:strokeWidth="3"
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.75" />
+    <!-- 外圈漣漪 -->
+    <path
+        android:pathData="M61.896,80.044A23,7.5 0 1,1 57.109,65.569"
+        android:strokeWidth="3"
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.38" />
+    <!-- 準星：外環與四個刻度 -->
+    <path
+        android:pathData="M64.28,69.5a5.22,5.22 0 1,0 10.44,0a5.22,5.22 0 1,0 -10.44,0M69.5,59.06V61.815M69.5,77.185V79.94M59.06,69.5H61.815M77.185,69.5H79.94"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <!-- 準星中心點 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67.76,69.5a1.74,1.74 0 1,0 3.48,0a1.74,1.74 0 1,0 -3.48,0Z" />
 </vector>

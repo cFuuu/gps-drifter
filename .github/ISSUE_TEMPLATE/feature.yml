@@ -1,0 +1,25 @@
+name: 新功能 / 改進
+description: 提出新功能或改進
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目標
+      description: 想解決什麼問題或達成什麼
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 驗收條件
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: 影響模組
+      options: [app, core:simulation, build / CI]
+    validations:
+      required: true
