@@ -19,6 +19,7 @@ import io.github.cfuuu.gpsdrifter.simulation.GeoMath
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.RouteOptions
 import io.github.cfuuu.gpsdrifter.ui.map.CameraJump
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** What the user is setting up on the map. Survives rotation; the running state lives in the service. */
@@ -172,14 +173,25 @@ class DriftViewModel : ViewModel() {
         jumpTo(result.point)
     }
 
-    /** Looks up a road route through the points; a loop also plans the way back to the first point. */
+    // 進行中的道路規劃與它的條件；條件相同就不重送，不同就取消舊的改規劃最新的。
+    private var planJob: Job? = null
+    private var planKey: Triple<List<GeoPoint>, DriftMode, RoutingProfile>? = null
+
+    /**
+     * Looks up a road route through the points; a loop also plans the way back to the first point.
+     * 已在規劃同樣的點就不重送；點或方式變了則取消進行中的規劃，避免舊結果被丟棄後再也沒有人重新規劃。
+     */
     fun planRoad(profile: RoutingProfile) {
         val points = anchors
         val plannedMode = mode
-        if (points.size < 2 || planning) return
+        if (points.size < 2) return
+        val key = Triple(points, plannedMode, profile)
+        if (planning && key == planKey) return
+        planJob?.cancel()
+        planKey = key
         planning = true
         planFailed = false
-        viewModelScope.launch {
+        planJob = viewModelScope.launch {
             val stops = if (plannedMode == DriftMode.ROUTE_LOOP) points + points.first() else points
             val planned = RoutePlanner.plan(stops, profile)
             // Ignore the answer if the user edited the points or switched loop/ping-pong while it was loading.
