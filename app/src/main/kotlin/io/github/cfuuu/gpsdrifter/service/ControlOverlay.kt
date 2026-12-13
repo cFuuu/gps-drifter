@@ -22,6 +22,11 @@ import kotlin.math.hypot
 
 private const val ICON_DP = 44
 private const val ICON_PADDING_DP = 10
+
+// 展開時的暫停／繼續鈕：放大並加圓形底，比較好按。
+private const val BIG_TOGGLE_DP = 56
+private const val BIG_TOGGLE_PADDING_DP = 12
+private const val BIG_TOGGLE_MARGIN_DP = 6
 private const val PILL_CORNER_DP = 22f
 private const val PANEL_CORNER_DP = 16f
 private const val CHIP_CORNER_DP = 12f
@@ -235,7 +240,10 @@ private class OverlayViews(private val context: Context) {
     val root = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         // 寬度在 render 依收合／展開切換：收合只包住兩鈕，展開時跟著下方內容的寬度。
-        addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(ICON_DP)))
+        addView(
+            bar,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        )
         // 寬度依內容決定；若用預設的填滿父層，不會參與計算視窗寬度，會被第一列的寬度限制住。
         addView(
             details,
@@ -262,12 +270,20 @@ private class OverlayViews(private val context: Context) {
         stop.background = rounded(if (stopArmed) STOP_ARMED_COLOR else CHIP_COLOR, CHIP_CORNER_DP * density)
     }
 
-    // 展開時第一列填滿面板寬度並顯示中間空白；收合時只包住兩鈕。
+    // 展開時第一列填滿面板寬度並顯示中間空白、暫停／繼續鈕放大；收合時只包住兩個一般大小的鈕。
     private fun layoutBar(expanded: Boolean) {
         val width = if (expanded) LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT
         spacer.visibility = if (expanded) View.VISIBLE else View.GONE
         if (bar.layoutParams.width != width) {
             bar.layoutParams = bar.layoutParams.apply { this.width = width }
+        }
+        val size = px(if (expanded) BIG_TOGGLE_DP else ICON_DP)
+        if (toggle.layoutParams.width != size) {
+            val pad = px(if (expanded) BIG_TOGGLE_PADDING_DP else ICON_PADDING_DP)
+            val margin = if (expanded) px(BIG_TOGGLE_MARGIN_DP) else 0
+            toggle.setPadding(pad, pad, pad, pad)
+            toggle.layoutParams = LinearLayout.LayoutParams(size, size).apply { setMargins(margin, margin, 0, margin) }
+            toggle.background = if (expanded) rounded(CHIP_COLOR, size / 2f) else null
         }
     }
 
