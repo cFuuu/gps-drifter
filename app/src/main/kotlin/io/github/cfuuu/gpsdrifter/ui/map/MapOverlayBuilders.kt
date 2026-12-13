@@ -3,6 +3,7 @@ package io.github.cfuuu.gpsdrifter.ui.map
 import android.graphics.drawable.Drawable
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.simulation.RouteLegs
 import io.github.cfuuu.gpsdrifter.ui.state.SegmentPicker
 import io.github.cfuuu.gpsdrifter.ui.state.Vec2
 import org.osmdroid.views.MapView
@@ -65,8 +66,12 @@ internal fun addPins(map: MapView, overlays: MapOverlays, editing: MapEditing) {
         }
         return
     }
+    // 第 2 點起在標記旁寫與上一點的距離（沿道路規劃時量道路長度）。
+    val legs = RouteLegs.distancesFromPrevious(overlays.anchors, overlays.path)
     overlays.anchors.forEachIndexed { index, point ->
-        map.overlays += pin(map, point, numberedPinIcon(map.resources, index + 1), Marker.ANCHOR_BOTTOM).apply {
+        val icon = numberedPinIcon(map.resources, index + 1, legs[index]?.let(Formatting::distance))
+        map.overlays += pin(map, point, icon.drawable, Marker.ANCHOR_BOTTOM).apply {
+            setAnchor(icon.anchorU, Marker.ANCHOR_BOTTOM)
             if (editing.enabled) {
                 onDragEnd { editing.onAnchorMoved(index, it) }
                 setOnMarkerClickListener { _, _ ->
