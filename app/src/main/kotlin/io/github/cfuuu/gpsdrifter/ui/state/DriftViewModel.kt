@@ -33,6 +33,9 @@ class DriftViewModel : ViewModel() {
     var speedVariationPercent by mutableIntStateOf(0)
     var dwellSeconds by mutableIntStateOf(0)
 
+    /** 抵達路徑點時停下等「繼續」；關閉時依 [dwellSeconds] 停留後自動繼續。 */
+    var waitAtStops by mutableStateOf(false)
+
     /** 冷卻結束後自動開始（App 需保持開啟）。 */
     var autoStartAfterCooldown by mutableStateOf(false)
 
@@ -180,7 +183,8 @@ class DriftViewModel : ViewModel() {
     fun routeOptions() = RouteOptions(
         maxLaps = routeLaps,
         speedVariation = speedVariationPercent / PERCENT,
-        dwellSeconds = dwellSeconds.toDouble()
+        dwellSeconds = dwellSeconds.toDouble(),
+        waitAtStops = waitAtStops
     )
 
     fun buildSpec(strength: DriftStrength) = SpecBuilder.withRouteOptions(

@@ -43,6 +43,14 @@
     <string name="option_laps">Laps (back and forth counts as one)</string>
     <string name="option_variation">Speed variation</string>
     <string name="option_dwell">Pause at each waypoint (seconds)</string>
+    <string name="option_arrival">At each waypoint</string>
+    <string name="arrival_mode_dwell">Pause, then go on</string>
+    <string name="arrival_mode_wait">Wait for Resume</string>
+    <string name="arrival_channel_name">Waypoint arrivals</string>
+    <string name="arrival_title">Reached waypoint %1$d</string>
+    <string name="arrival_waiting">Stopped. Tap Resume to head to the next waypoint.</string>
+    <string name="arrival_passing">Heading to the next waypoint.</string>
+    <string name="status_waiting">Waiting at a waypoint. Tap Resume to go on.</string>
     <string name="option_unlimited">Unlimited</string>
     <string name="option_fixed">Fixed</string>
     <string name="option_none">None</string>

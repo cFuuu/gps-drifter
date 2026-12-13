@@ -124,12 +124,21 @@ private fun RouteOptionsSection(vm: DriftViewModel, editable: Boolean, open: Boo
             vm.speedVariationPercent,
             editable
         ) { vm.speedVariationPercent = it }
+        // 抵達路徑點：停留秒數後自動繼續，或停下等「繼續」（等待時不需要停留秒數）。
         ChoiceRow(
-            R.string.option_dwell,
-            DWELL_CHOICES.map { (if (it == 0) none else "$it") to it },
-            vm.dwellSeconds,
+            R.string.option_arrival,
+            listOf(stringResource(R.string.arrival_mode_dwell) to 0, stringResource(R.string.arrival_mode_wait) to 1),
+            if (vm.waitAtStops) 1 else 0,
             editable
-        ) { vm.dwellSeconds = it }
+        ) { vm.waitAtStops = it == 1 }
+        if (!vm.waitAtStops) {
+            ChoiceRow(
+                R.string.option_dwell,
+                DWELL_CHOICES.map { (if (it == 0) none else "$it") to it },
+                vm.dwellSeconds,
+                editable
+            ) { vm.dwellSeconds = it }
+        }
     }
 }
 

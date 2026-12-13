@@ -12,7 +12,9 @@ sealed interface MockLocationStatus {
         val paused: Boolean = false,
         /** Steps already written to Health Connect during this session. */
         val stepsWritten: Long = 0,
-        val progress: Progress = Progress()
+        val progress: Progress = Progress(),
+        /** 停在路徑點上等使用者按「繼續」。 */
+        val waiting: Boolean = false
     ) : MockLocationStatus
 
     /** 這次模擬的進度，給畫面顯示用。 */

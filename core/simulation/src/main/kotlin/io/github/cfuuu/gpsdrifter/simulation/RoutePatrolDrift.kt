@@ -22,7 +22,9 @@ data class RouteOptions(
     /** 每個停留點停留的秒數；0 代表不停留。 */
     val dwellSeconds: Double = 0.0,
     /** 停留點；空的就用路線本身的路徑點（沿道路規劃時應傳入使用者點選的點）。 */
-    val stops: List<GeoPoint> = emptyList()
+    val stops: List<GeoPoint> = emptyList(),
+    /** 抵達停留點時停下，直到呼叫 [RoutePatrolDrift.continueFromStop]；開啟時不看 [dwellSeconds]。 */
+    val waitAtStops: Boolean = false
 ) {
     init {
         require(maxLaps >= 0) { "maxLaps must be >= 0" }
@@ -85,19 +87,39 @@ class RoutePatrolDrift(
     private val accuracy = AccuracyModel(random)
     private var traveled = 0.0
 
-    /** 停留點在一個週期（[lapLengthMeters]）內的位置。 */
-    private val stopOffsets: List<Double> = if (options.dwellSeconds <= 0.0) {
-        emptyList()
-    } else {
-        val along = options.stops.ifEmpty { waypoints }.map(::distanceAlong)
+    /** 停留點：在一個週期（[lapLengthMeters]）內的位置，以及它是第幾個路徑點（從 0 起算）。 */
+    private class Stop(val offset: Double, val index: Int)
+
+    private val stops: List<Stop> = run {
+        val along = stopOffsetsInOrder(options.stops.ifEmpty { waypoints }).mapIndexed { i, offset -> Stop(offset, i) }
         when (mode) {
             PatrolMode.LOOP -> along
-            PatrolMode.PING_PONG -> along + along.map { 2 * routeLength - it }
-        }.distinct()
+            PatrolMode.PING_PONG -> along + along.map { Stop(2 * routeLength - it.offset, it.index) }
+        }.distinctBy { it.offset % lapLengthMeters }
     }
+
+    /** 抵達停留點時要不要停下（停留秒數或等待繼續）；都沒有時只記錄抵達、不停。 */
+    private val holdsAtStops = options.waitAtStops || options.dwellSeconds > 0.0
     private var dwellLeft = 0.0
     private var lastPoint: GeoPoint? = null
     private var lastBearing = 0.0
+
+    /** 累計抵達停留點的次數；呼叫端比對它有沒有變來發通知。 */
+    var arrivals: Int = 0
+        private set
+
+    /** 最近一次抵達的是第幾個路徑點（從 0 起算）；還沒抵達過為 -1。 */
+    var lastArrivedIndex: Int = -1
+        private set
+
+    /** 停在停留點上等待使用者按「繼續」。 */
+    var isWaiting: Boolean = false
+        private set
+
+    /** 結束等待，接著往下一點走。 */
+    fun continueFromStop() {
+        isWaiting = false
+    }
 
     /** 已完成的圈數。 */
     val lapsCompleted: Int
@@ -113,10 +135,13 @@ class RoutePatrolDrift(
     /** 目前是否停在停留點上。 */
     val isDwelling: Boolean get() = dwellLeft > 0.0
 
+    /** 停在原地：停留秒數還沒到、等待繼續中，或圈數已跑完。 */
+    private val isHolding: Boolean get() = dwellLeft > 0.0 || isWaiting || isFinished
+
     override fun next(dtSeconds: Double): LocationSample {
         requirePositiveStep(dtSeconds)
         val held = lastPoint
-        if (held != null && (dwellLeft > 0.0 || isFinished)) {
+        if (held != null && isHolding) {
             dwellLeft = (dwellLeft - dtSeconds).coerceAtLeast(0.0)
             // 停留中：原地輕微晃動，速度為 0。
             val jitterMeters = abs(random.nextGaussian()) * DWELL_JITTER
@@ -126,14 +151,27 @@ class RoutePatrolDrift(
 
         val raw = speedNoise.step(dtSeconds)
         val speed = if (options.speedVariation > 0.0) raw.coerceIn(minSpeed, maxSpeed) else raw.coerceAtLeast(0.1)
-        var target = traveled + speed * dtSeconds
-        if (options.maxLaps > 0) target = target.coerceAtMost(options.maxLaps * lapLengthMeters)
-        nextStopAfter(traveled)?.takeIf { it <= target }?.let { stop ->
-            target = stop
-            dwellLeft = options.dwellSeconds
-        }
-        traveled = target
+        traveled = advanceTo(traveled + speed * dtSeconds)
+        return sampleAt(dtSeconds, speed)
+    }
 
+    /** 往前走到 [wanted]：不超過設定的圈數；途中經過停留點就記錄抵達，需要停下時停在該點。 */
+    private fun advanceTo(wanted: Double): Double {
+        var target = if (options.maxLaps > 0) wanted.coerceAtMost(options.maxLaps * lapLengthMeters) else wanted
+        nextStopAfter(traveled)?.takeIf { it.offset <= target }?.let { stop ->
+            arrivals++
+            lastArrivedIndex = stop.index
+            if (holdsAtStops) {
+                target = stop.offset
+                isWaiting = options.waitAtStops
+                dwellLeft = if (options.waitAtStops) 0.0 else options.dwellSeconds
+            }
+        }
+        return target
+    }
+
+    /** 依目前累計距離 [traveled] 算出路線上的位置（含左右晃動）與行進方向。 */
+    private fun sampleAt(dtSeconds: Double, speed: Double): LocationSample {
         val reversed: Boolean
         val s: Double
         when (mode) {
@@ -175,34 +213,39 @@ class RoutePatrolDrift(
         return LocationSample(point, accuracy.next(dtSeconds), travelBearing, speed)
     }
 
-    /** [after] 之後（不含）遇到的第一個停留點的累計距離；沒有停留點時回傳 null。 */
-    private fun nextStopAfter(after: Double): Double? = stopOffsets.minOfOrNull { offset ->
-        val k = floor((after - offset) / lapLengthMeters + EPS) + 1
-        offset + k * lapLengthMeters
-    }
+    /** [after] 之後（不含）遇到的第一個停留點：offset 換成累計距離；沒有停留點時回傳 null。 */
+    private fun nextStopAfter(after: Double): Stop? = stops.map { stop ->
+        val k = floor((after - stop.offset) / lapLengthMeters + EPS) + 1
+        Stop(stop.offset + k * lapLengthMeters, stop.index)
+    }.minByOrNull { it.offset }
 
-    /** [point] 投影到路線上最近的路徑點，回傳從起點量起的距離。 */
-    private fun distanceAlong(point: GeoPoint): Double {
-        var best = 0.0
-        var bestDistance = Double.MAX_VALUE
-        var cumulative = 0.0
+    /**
+     * 依序把停留點對到路線上的頂點，回傳各自從起點量起的距離。
+     * 每一點只往前找（不會早於上一點），並取「第一個夠近」的頂點而非最近的：
+     * 沿道路規劃時，去程到點後可能走對向車道折返，回程那條反而離使用者點的位置更近，
+     * 取最近的會讓抵達延後到繞完一圈回來才發生。
+     */
+    private fun stopOffsetsInOrder(points: List<GeoPoint>): List<Double> {
         // 循環模式最後一點就是起點，略過避免重複。
-        val last = if (mode == PatrolMode.LOOP) path.size - 2 else path.size - 1
-        for (i in 0..last) {
-            val d = GeoMath.distanceMeters(path[i], point)
-            if (d < bestDistance) {
-                bestDistance = d
-                best = cumulative
-            }
-            if (i < segmentLengths.size) cumulative += segmentLengths[i]
+        val vertexCount = if (mode == PatrolMode.LOOP) path.size - 1 else path.size
+        val cumulative = DoubleArray(vertexCount)
+        for (i in 1 until vertexCount) cumulative[i] = cumulative[i - 1] + segmentLengths[i - 1]
+        var from = 0
+        return points.map { point ->
+            val distances = (from until vertexCount).map { GeoMath.distanceMeters(path[it], point) }
+            val closest = distances.minOrNull() ?: return@map cumulative[from]
+            from += distances.indexOfFirst { it <= closest + STOP_MATCH_SLACK_METERS }
+            cumulative[from]
         }
-        return best
     }
 }
 
 private const val MAX_VARIATION = 0.9
 private const val VARIED_TAU = 40.0
 private const val DEFAULT_SPREAD = 0.15
+
+/** 停留點對應頂點時，比最近的頂點遠多少以內都算「夠近」（雙向分隔道路兩側車道的寬度量級）。 */
+private const val STOP_MATCH_SLACK_METERS = 15.0
 private const val EPS = 1e-6
 private const val DWELL_JITTER = 0.5
 private const val FULL_CIRCLE = 360.0
