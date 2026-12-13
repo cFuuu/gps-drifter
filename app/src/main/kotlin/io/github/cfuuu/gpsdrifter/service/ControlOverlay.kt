@@ -184,17 +184,21 @@ internal class ControlOverlay(private val context: Context, private val actions:
 }
 
 /**
- * 控制窗的版面：第一列固定是暫停／繼續與展開／收合（收合時就是膠囊鈕），
- * 展開時下方多出狀態、調速與停止。按鈕位置在兩種狀態下一致，不會跳動。
+ * 控制窗的版面：第一列是暫停／繼續與展開／收合。收合時兩鈕相鄰成膠囊鈕；
+ * 展開時第一列成為標題列（暫停在左、收合在右），下方多出狀態、調速與停止。
  */
 private class OverlayViews(private val context: Context) {
     private val density = context.resources.displayMetrics.density
     val toggle = icon()
     val expand = icon()
+
+    // 只在展開時顯示，把收合鈕推到右邊；收合時必須 GONE，否則會把膠囊撐到整個螢幕寬。
+    private val spacer = View(context)
     private val bar = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         addView(toggle)
+        addView(spacer, LinearLayout.LayoutParams(0, 0, 1f))
         addView(expand)
     }
     val info = text(TEXT_SP)
@@ -230,7 +234,7 @@ private class OverlayViews(private val context: Context) {
     }
     val root = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        // 第一列只包住兩個按鈕的寬度（收合時就是膠囊鈕），不要撐滿整個螢幕寬。
+        // 寬度在 render 依收合／展開切換：收合只包住兩鈕，展開時跟著下方內容的寬度。
         addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(ICON_DP)))
         // 寬度依內容決定；若用預設的填滿父層，不會參與計算視窗寬度，會被第一列的寬度限制住。
         addView(
@@ -245,6 +249,7 @@ private class OverlayViews(private val context: Context) {
         toggle.setImageResource(if (resume) R.drawable.ic_overlay_play else R.drawable.ic_overlay_pause)
         toggle.contentDescription = context.getString(if (resume) R.string.resume else R.string.pause)
         expand.setImageResource(if (expanded) R.drawable.ic_overlay_collapse else R.drawable.ic_overlay_expand)
+        layoutBar(expanded)
         expand.contentDescription =
             context.getString(if (expanded) R.string.overlay_collapse else R.string.overlay_expand)
         root.background = rounded(PANEL_COLOR, (if (expanded) PANEL_CORNER_DP else PILL_CORNER_DP) * density)
@@ -255,6 +260,15 @@ private class OverlayViews(private val context: Context) {
         speedKmh?.let { speed.text = context.getString(R.string.overlay_speed, it) }
         stop.text = context.getString(if (stopArmed) R.string.overlay_stop_confirm else R.string.overlay_stop)
         stop.background = rounded(if (stopArmed) STOP_ARMED_COLOR else CHIP_COLOR, CHIP_CORNER_DP * density)
+    }
+
+    // 展開時第一列填滿面板寬度並顯示中間空白；收合時只包住兩鈕。
+    private fun layoutBar(expanded: Boolean) {
+        val width = if (expanded) LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT
+        spacer.visibility = if (expanded) View.VISIBLE else View.GONE
+        if (bar.layoutParams.width != width) {
+            bar.layoutParams = bar.layoutParams.apply { this.width = width }
+        }
     }
 
     /** 漸變到指定的不透明度；目標沒變就不重新開始動畫。 */
