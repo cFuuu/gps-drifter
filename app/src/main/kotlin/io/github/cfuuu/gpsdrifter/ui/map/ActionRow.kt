@@ -89,9 +89,20 @@ private fun RowScope.IdleButtons(vm: DriftViewModel, check: CooldownCheck?, acti
 private fun RowScope.RunningButtons(running: MockLocationStatus.Running, store: CooldownStore?) {
     val context = LocalContext.current
     var pendingStop by remember { mutableStateOf<Pair<Double, Long>?>(null) }
-    OutlinedButton(onClick = { MockLocationService.togglePause(context) }, modifier = Modifier.weight(1f)) {
-        Icon(if (running.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, contentDescription = null)
-        Text(stringResource(if (running.paused) R.string.resume else R.string.pause), maxLines = 1)
+    // 停在路徑點等待時，這顆按鈕改成「繼續」往下一點走。
+    val showsResume = running.paused || running.waiting
+    OutlinedButton(
+        onClick = {
+            if (running.waiting && !running.paused) {
+                MockLocationService.continueRoute(context)
+            } else {
+                MockLocationService.togglePause(context)
+            }
+        },
+        modifier = Modifier.weight(1f)
+    ) {
+        Icon(if (showsResume) Icons.Filled.PlayArrow else Icons.Filled.Pause, contentDescription = null)
+        Text(stringResource(if (showsResume) R.string.resume else R.string.pause), maxLines = 1)
     }
     Button(
         onClick = {

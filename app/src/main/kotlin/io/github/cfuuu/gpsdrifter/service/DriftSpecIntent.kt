@@ -18,6 +18,7 @@ internal object DriftSpecIntent {
     private const val VARIATION = "spec_variation"
     private const val DWELL = "spec_dwell"
     private const val STOPS = "spec_stops"
+    private const val WAIT = "spec_wait"
     private const val JOYSTICK_SPEED = DriftSpec.Joystick.DEFAULT_MAX_SPEED
 
     fun write(intent: Intent, spec: DriftSpec): Intent = when (spec) {
@@ -32,6 +33,7 @@ internal object DriftSpecIntent {
             .putExtra(SIGMA, spec.lateralSigmaMeters)
             .putExtra(LAPS, spec.options.maxLaps).putExtra(VARIATION, spec.options.speedVariation)
             .putExtra(DWELL, spec.options.dwellSeconds).putExtra(STOPS, flatten(spec.options.stops))
+            .putExtra(WAIT, spec.options.waitAtStops)
         is DriftSpec.Joystick -> intent.putExtra(MODE, "joystick")
             .putExtra(POINTS, flatten(listOf(spec.start))).putExtra(SPEED, spec.maxSpeedMetersPerSecond)
     }
@@ -55,7 +57,8 @@ internal object DriftSpecIntent {
                     maxLaps = intent.getIntExtra(LAPS, 0),
                     speedVariation = intent.getDoubleExtra(VARIATION, 0.0),
                     dwellSeconds = intent.getDoubleExtra(DWELL, 0.0),
-                    stops = unflatten(intent.getDoubleArrayExtra(STOPS) ?: DoubleArray(0))
+                    stops = unflatten(intent.getDoubleArrayExtra(STOPS) ?: DoubleArray(0)),
+                    waitAtStops = intent.getBooleanExtra(WAIT, false)
                 )
             )
             "joystick" -> DriftSpec.Joystick(points.single(), intent.getDoubleExtra(SPEED, JOYSTICK_SPEED))
