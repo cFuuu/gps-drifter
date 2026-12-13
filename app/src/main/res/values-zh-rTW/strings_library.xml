@@ -20,4 +20,29 @@
     <string name="more_options">更多選項</string>
     <string name="deleted_item">已刪除「%1$s」</string>
     <string name="undo">復原</string>
+    <string name="promoted_place_name">地點 %1$s</string>
+    <string name="add_to_places">加入喜好地點</string>
+    <string name="select_all">全選</string>
+    <string name="cancel_selection">取消選取</string>
+    <plurals name="selected_count">
+        <item quantity="other">已選 %1$d 筆</item>
+    </plurals>
+    <plurals name="deleted_count">
+        <item quantity="other">已刪除 %1$d 筆</item>
+    </plurals>
+    <plurals name="promoted_count">
+        <item quantity="other">已將 %1$d 筆加入收藏</item>
+    </plurals>
+    <plurals name="added_places_count">
+        <item quantity="other">已加入 %1$d 個喜好地點</item>
+    </plurals>
+    <string name="sort">排序</string>
+    <string name="sort_newest">新增順序（新→舊）</string>
+    <string name="sort_oldest">新增順序（舊→新）</string>
+    <string name="sort_name">名稱</string>
+    <string name="sort_distance">距離地圖中心</string>
+    <string name="sort_points">點數（多→少）</string>
+    <string name="sort_time_newest">時間（新→舊）</string>
+    <string name="sort_time_oldest">時間（舊→新）</string>
+    <string name="sort_ready">可打優先</string>
 </resources>

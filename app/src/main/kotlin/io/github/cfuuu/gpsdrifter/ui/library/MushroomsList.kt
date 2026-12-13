@@ -17,14 +17,18 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.library.FavoritePlace
+import io.github.cfuuu.gpsdrifter.data.library.LibrarySort
 import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
 import io.github.cfuuu.gpsdrifter.data.library.MushroomCsv
+import io.github.cfuuu.gpsdrifter.data.library.MushroomSort
 import io.github.cfuuu.gpsdrifter.data.library.MushroomSpot
+import io.github.cfuuu.gpsdrifter.data.library.RespawnClock
 import io.github.cfuuu.gpsdrifter.data.library.deleteMushroom
 import io.github.cfuuu.gpsdrifter.data.library.importMushrooms
 import io.github.cfuuu.gpsdrifter.data.library.restoreMushroom
 import io.github.cfuuu.gpsdrifter.data.library.setMushroomCleared
 import io.github.cfuuu.gpsdrifter.service.MushroomAlarms
+import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.Respawn
 import java.io.IOException
 import java.util.Locale
@@ -38,25 +42,29 @@ private const val TICK_MS = 1_000L
 private const val SECONDS_PER_MINUTE = 60
 private const val MAX_IMPORT_CHARS = 1_000_000
 
+/** 蘑菇清單的排序方式與卡片動作。 */
+internal class MushroomListConfig(
+    val sort: MushroomSort,
+    val center: GeoPoint?,
+    val onLoad: (FavoritePlace) -> Unit,
+    val onRename: (MushroomSpot) -> Unit
+)
+
 /** 蘑菇點清單：點一下載入地圖；選單可標記已打（開始重生倒數）、重新命名、刪除。 */
 @Composable
-internal fun MushroomsList(
-    store: LibraryStore,
-    undo: UndoNotifier,
-    onLoad: (FavoritePlace) -> Unit,
-    onRename: (MushroomSpot) -> Unit
-) {
+internal fun MushroomsList(store: LibraryStore, undo: UndoNotifier, selection: Selection, config: MushroomListConfig) {
     val context = LocalContext.current
     val respawnMs = remember { MushroomAlarms.respawnMs(context) }
-    val spots = store.library.mushrooms
+    val all = store.library.mushrooms
     // 有點在倒數時每秒更新一次時間。
-    val now by produceState(System.currentTimeMillis(), spots) {
+    val now by produceState(System.currentTimeMillis(), all) {
         while (true) {
             value = System.currentTimeMillis()
-            if (spots.none { it.clearedAtMs != null }) break
+            if (all.none { it.clearedAtMs != null }) break
             delay(TICK_MS)
         }
     }
+    val spots = LibrarySort.mushrooms(all, config.sort, config.center, RespawnClock(respawnMs, now))
     CardList(spots, R.string.empty_mushrooms, { it.id }) { spot ->
         val remaining = spot.clearedAtMs?.let { Respawn.remainingMs(it, respawnMs, now) } ?: 0L
         val status = if (remaining > 0) {
@@ -65,9 +73,10 @@ internal fun MushroomsList(
             stringResource(R.string.mushroom_ready)
         }
         EntryCard(
-            title = spot.name,
-            subtitle = "${formatPoint(spot.point)} · $status",
-            onClick = { onLoad(FavoritePlace(spot.id, spot.name, spot.point)) },
+            EntryContent(spot.id, spot.name, "${formatPoint(spot.point)} · $status") {
+                config.onLoad(FavoritePlace(spot.id, spot.name, spot.point))
+            },
+            selection = selection,
             actions = listOfNotNull(
                 MenuAction(R.string.mushroom_mark_cleared) {
                     val clearedAt = System.currentTimeMillis()
@@ -82,7 +91,7 @@ internal fun MushroomsList(
                 } else {
                     null
                 },
-                MenuAction(R.string.rename) { onRename(spot) },
+                MenuAction(R.string.rename) { config.onRename(spot) },
                 MenuAction(R.string.delete, danger = true) {
                     MushroomAlarms.cancel(context, spot.id)
                     store.deleteMushroom(spot.id)?.let { removed ->
