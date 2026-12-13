@@ -106,7 +106,8 @@ internal class ControlOverlay(private val context: Context, private val actions:
                 putInt(KEY_Y, params.y)
             }
         }
-        listOf(built.toggle, built.expand, built.info).forEach { it.setOnTouchListener(drag) }
+        // 根元件也掛上拖曳：展開時按住空白處（標題列中間、面板背景）也能移動；按鈕仍各自處理點擊。
+        listOf(built.root, built.toggle, built.expand, built.info).forEach { it.setOnTouchListener(drag) }
         built.toggle.setOnClickListener { onPauseTapped() }
         built.expand.setOnClickListener { setExpanded(!expanded) }
         built.info.setOnClickListener { setExpanded(false) }
