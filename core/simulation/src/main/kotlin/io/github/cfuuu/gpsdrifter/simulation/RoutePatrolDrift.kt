@@ -46,9 +46,11 @@ class RoutePatrolDrift(
     private val options: RouteOptions = RouteOptions()
 ) : DriftEngine,
     SpeedAdjustable {
-    private val path: List<GeoPoint> = when (mode) {
-        PatrolMode.LOOP -> waypoints + waypoints.first()
-        PatrolMode.PING_PONG -> waypoints.toList()
+    // 循環：沿道路規劃的路線已經接回起點時就不再補一段，否則用直線接回起點。
+    private val path: List<GeoPoint> = when {
+        mode == PatrolMode.PING_PONG -> waypoints.toList()
+        isClosed(waypoints) -> waypoints.toList()
+        else -> waypoints + waypoints.first()
     }
     private val segmentLengths: DoubleArray
     private val routeLength: Double
@@ -247,5 +249,11 @@ private const val DEFAULT_SPREAD = 0.15
 /** 停留點對應頂點時，比最近的頂點遠多少以內都算「夠近」（雙向分隔道路兩側車道的寬度量級）。 */
 private const val STOP_MATCH_SLACK_METERS = 15.0
 private const val EPS = 1e-6
+
+/** 終點離起點這麼近就當作已經閉合的環線。 */
+private const val CLOSED_LOOP_METERS = 1.0
+
+private fun isClosed(points: List<GeoPoint>) =
+    points.size > 2 && GeoMath.distanceMeters(points.first(), points.last()) < CLOSED_LOOP_METERS
 private const val DWELL_JITTER = 0.5
 private const val FULL_CIRCLE = 360.0
