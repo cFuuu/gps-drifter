@@ -45,7 +45,10 @@ internal fun addShapes(map: MapView, overlays: MapOverlays) {
     val path = overlays.path
     if (path != null || overlays.anchors.size >= 2) {
         map.overlays += Polyline(map).apply {
-            setPoints((path ?: overlays.anchors).map { it.toOsm() })
+            // 循環模式畫出回到起點的那一段（沿道路規劃的循環路線本身已接回起點）。
+            val points = path ?: overlays.anchors
+            val drawn = if (overlays.closedRoute && points.last() != points.first()) points + points.first() else points
+            setPoints(drawn.map { it.toOsm() })
             outlinePaint.color = if (path != null) ROUTE_ROAD else ROUTE_STRAIGHT
             outlinePaint.strokeWidth = ROUTE_WIDTH
             setOnClickListener { _, _, _ -> false }

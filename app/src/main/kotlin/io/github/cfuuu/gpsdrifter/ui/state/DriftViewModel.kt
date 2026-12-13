@@ -23,7 +23,16 @@ import kotlinx.coroutines.launch
 
 /** What the user is setting up on the map. Survives rotation; the running state lives in the service. */
 class DriftViewModel : ViewModel() {
-    var mode by mutableStateOf(DriftMode.AROUND)
+    private var modeState by mutableStateOf(DriftMode.AROUND)
+
+    /** 循環和來回的道路路線不同（循環要接回起點），在兩者間切換時作廢已規劃的道路，由自動規劃重算。 */
+    var mode: DriftMode
+        get() = modeState
+        set(value) {
+            if (value == modeState) return
+            modeState = value
+            discardRoad()
+        }
     var center by mutableStateOf<GeoPoint?>(null)
     var radiusMeters by mutableDoubleStateOf(50.0)
     var speedKmh by mutableDoubleStateOf(5.0)
@@ -163,16 +172,18 @@ class DriftViewModel : ViewModel() {
         jumpTo(result.point)
     }
 
-    /** Looks up a road route through the points. */
+    /** Looks up a road route through the points; a loop also plans the way back to the first point. */
     fun planRoad(profile: RoutingProfile) {
         val points = anchors
+        val plannedMode = mode
         if (points.size < 2 || planning) return
         planning = true
         planFailed = false
         viewModelScope.launch {
-            val planned = RoutePlanner.plan(points, profile)
-            // Ignore the answer if the user edited the points while it was loading.
-            if (points == anchors) {
+            val stops = if (plannedMode == DriftMode.ROUTE_LOOP) points + points.first() else points
+            val planned = RoutePlanner.plan(stops, profile)
+            // Ignore the answer if the user edited the points or switched loop/ping-pong while it was loading.
+            if (points == anchors && plannedMode == mode) {
                 roadPath = planned
                 planFailed = planned == null
             }
