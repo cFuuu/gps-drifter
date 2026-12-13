@@ -8,23 +8,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,6 +54,7 @@ private const val TAB_PLACES = 0
 private const val TAB_ROUTES = 1
 private const val TAB_RECENTS = 2
 private const val TAB_MUSHROOMS = 3
+private const val TAB_COUNT = 4
 
 /** 讓 Snackbar 不被右下角 FAB 擋住的底部間距。 */
 private val FAB_CLEARANCE = 88.dp
@@ -73,39 +76,22 @@ fun FavoritesScreen(
     onLoadRoute: (SavedRoute) -> Unit,
     onLoadRecent: (RecentItem) -> Unit
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(TAB_PLACES) }
+    // 分頁狀態由 pager 保存（可左右滑動），分段按鈕與滑動同步。
+    val pager = rememberPagerState(initialPage = TAB_PLACES) { TAB_COUNT }
+    val tab = pager.currentPage
+    val scope = rememberCoroutineScope()
     var dialog by remember { mutableStateOf<Dialog?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
-    val undo = rememberUndoNotifier(snackbar)
-    val gpx = rememberGpxTransfer(store, snackbar)
+    val tools = PageTools(rememberUndoNotifier(snackbar), rememberGpxTransfer(store, snackbar), snackbar)
+    val loaders = PageLoaders(onLoadPlace, onLoadRoute, onLoadRecent)
 
     Surface(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-                FavoritesTabs(tab) { tab = it }
-                val library = store.library
-                when (tab) {
-                    TAB_PLACES -> {
-                        ListHeader(R.plurals.count_places, library.places.size)
-                        PlacesList(store, undo, onLoadPlace, { dialog = Dialog.RenamePlace(it) }, gpx.exportPlace)
-                    }
-                    TAB_ROUTES -> {
-                        ListHeader(R.plurals.count_routes, library.routes.size) {
-                            TextButton(onClick = gpx.importGpx) { Text(stringResource(R.string.gpx_import)) }
-                        }
-                        RoutesList(store, undo, onLoadRoute, { dialog = Dialog.RenameRoute(it) }, gpx.exportRoute)
-                    }
-                    TAB_RECENTS -> {
-                        ListHeader(R.plurals.count_recents, library.recents.size)
-                        RecentsList(store, undo, onLoadRecent) { dialog = Dialog.Promote(it) }
-                    }
-                    else -> {
-                        ListHeader(R.plurals.count_mushrooms, library.mushrooms.size) {
-                            MushroomImportButton(store, snackbar)
-                        }
-                        MushroomsList(store, undo, onLoadPlace) { dialog = Dialog.RenameMushroom(it) }
-                    }
+                FavoritesTabs(tab) { scope.launch { pager.animateScrollToPage(it) } }
+                HorizontalPager(state = pager, modifier = Modifier.weight(1f), verticalAlignment = Alignment.Top) {
+                    FavoritesPage(it, store, tools, loaders) { target -> dialog = target }
                 }
             }
             if (hasFab(tab)) {
@@ -173,14 +159,66 @@ private fun rememberUndoNotifier(snackbar: SnackbarHostState): UndoNotifier {
 /** 分頁只顯示名稱；各分頁的數量顯示在清單上方的 [ListHeader]。 */
 @Composable
 private fun FavoritesTabs(tab: Int, onSelect: (Int) -> Unit) {
-    PrimaryTabRow(selectedTabIndex = tab) {
-        for ((index, label) in listOf(
-            TAB_PLACES to R.string.favorite_places,
-            TAB_ROUTES to R.string.saved_routes,
-            TAB_RECENTS to R.string.recent_items,
-            TAB_MUSHROOMS to R.string.mushroom_tab
-        )) {
-            Tab(selected = tab == index, onClick = { onSelect(index) }, text = { Text(stringResource(label)) })
+    val labels = listOf(R.string.favorite_places, R.string.saved_routes, R.string.recent_items, R.string.mushroom_tab)
+    SingleChoiceSegmentedButtonRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        labels.forEachIndexed { index, label ->
+            SegmentedButton(
+                selected = tab == index,
+                onClick = { onSelect(index) },
+                shape = SegmentedButtonDefaults.itemShape(index, labels.size),
+                // 不顯示選取時的打勾，四個短標籤才放得下且不會跳動。
+                icon = {},
+                label = { Text(stringResource(label), maxLines = 1) }
+            )
+        }
+    }
+}
+
+/** 每一頁共用的工具：刪除復原提示、GPX 匯入匯出、Snackbar。 */
+private class PageTools(val undo: UndoNotifier, val gpx: GpxTransfer, val snackbar: SnackbarHostState)
+
+/** 點清單項目時載入到地圖。 */
+private class PageLoaders(
+    val place: (FavoritePlace) -> Unit,
+    val route: (SavedRoute) -> Unit,
+    val recent: (RecentItem) -> Unit
+)
+
+/** 一個分頁的內容：上方數量列（含匯入按鈕）與清單。 */
+@Composable
+private fun FavoritesPage(
+    page: Int,
+    store: LibraryStore,
+    tools: PageTools,
+    loaders: PageLoaders,
+    onDialog: (Dialog) -> Unit
+) {
+    val library = store.library
+    val (undo, gpx) = tools.undo to tools.gpx
+    Column(modifier = Modifier.fillMaxSize()) {
+        when (page) {
+            TAB_PLACES -> {
+                ListHeader(R.plurals.count_places, library.places.size)
+                PlacesList(store, undo, loaders.place, { onDialog(Dialog.RenamePlace(it)) }, gpx.exportPlace)
+            }
+            TAB_ROUTES -> {
+                ListHeader(R.plurals.count_routes, library.routes.size) {
+                    TextButton(onClick = gpx.importGpx) { Text(stringResource(R.string.gpx_import)) }
+                }
+                RoutesList(store, undo, loaders.route, { onDialog(Dialog.RenameRoute(it)) }, gpx.exportRoute)
+            }
+            TAB_RECENTS -> {
+                ListHeader(R.plurals.count_recents, library.recents.size)
+                RecentsList(store, undo, loaders.recent) { onDialog(Dialog.Promote(it)) }
+            }
+            else -> {
+                ListHeader(R.plurals.count_mushrooms, library.mushrooms.size) {
+                    MushroomImportButton(store, tools.snackbar)
+                }
+                MushroomsList(store, undo, loaders.place) { onDialog(Dialog.RenameMushroom(it)) }
+            }
         }
     }
 }
