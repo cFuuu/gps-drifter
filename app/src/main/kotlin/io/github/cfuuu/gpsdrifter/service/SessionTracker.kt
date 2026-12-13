@@ -1,6 +1,7 @@
 package io.github.cfuuu.gpsdrifter.service
 
 import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
+import io.github.cfuuu.gpsdrifter.data.track.TrackLog
 import io.github.cfuuu.gpsdrifter.simulation.DriftSpec
 import io.github.cfuuu.gpsdrifter.simulation.GeoMath
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
@@ -8,8 +9,8 @@ import io.github.cfuuu.gpsdrifter.simulation.LocationSample
 import io.github.cfuuu.gpsdrifter.simulation.PausableDrift
 import io.github.cfuuu.gpsdrifter.simulation.RoutePatrolDrift
 
-/** 一次模擬的進度統計（距離、圈數），以及冷卻時間用的最後位置紀錄。 */
-internal class SessionTracker(private val cooldown: CooldownStore) {
+/** 一次模擬的進度統計（距離、圈數）、冷卻時間用的最後位置紀錄，以及種花分析用的軌跡。 */
+internal class SessionTracker(private val cooldown: CooldownStore, private val track: TrackLog) {
     private var startedAtMs = 0L
     private var distanceMeters = 0.0
     private var maxLaps = 0
@@ -33,6 +34,7 @@ internal class SessionTracker(private val cooldown: CooldownStore) {
         val moving = !current.isPaused && sample.speedMetersPerSecond > 0.0
         if (previous != null && moving && countsDistance) {
             distanceMeters += GeoMath.distanceMeters(previous, sample.point)
+            track.record(sample.point, System.currentTimeMillis())
         }
         val route = current.moving as? RoutePatrolDrift
         // 圈數上限可能在模擬中被調整，以引擎目前生效的值為準。

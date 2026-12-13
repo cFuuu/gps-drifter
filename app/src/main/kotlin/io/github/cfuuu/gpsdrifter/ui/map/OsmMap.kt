@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
+import io.github.cfuuu.gpsdrifter.simulation.FlowerCell
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import java.io.File
 import org.osmdroid.config.Configuration
@@ -31,14 +32,15 @@ data class CameraJump(val target: GeoPoint, val version: Int)
 /** 地圖底圖：圖層與是否使用深色濾鏡。 */
 data class MapStyle(val layer: MapLayer, val dark: Boolean)
 
-/** 地圖上要畫的東西：中心點與半徑、路徑點、路線，以及目前的模擬位置。 */
+/** 地圖上要畫的東西：中心點與半徑、路徑點、路線、目前的模擬位置，以及種花熱區（null 為不顯示）。 */
 data class MapOverlays(
     val center: GeoPoint?,
     val radiusMeters: Double?,
     val anchors: List<GeoPoint>,
     val path: List<GeoPoint>?,
     val livePoint: GeoPoint?,
-    val closedRoute: Boolean
+    val closedRoute: Boolean,
+    val coverage: Map<FlowerCell, Int>? = null
 )
 
 /** 鏡頭：起始位置、跳轉要求、是否跟著模擬位置，以及鏡頭改變時的通知。 */
@@ -231,6 +233,7 @@ private fun refresh(holder: MapHolder, style: MapStyle, overlays: MapOverlays, c
     val map = holder.view
     applyStyle(map, style)
     map.overlays.removeAll { it !is MapEventsOverlay }
+    overlays.coverage?.let { addCoverage(map, it) }
     addShapes(map, overlays)
     addPins(map, overlays, editing)
     overlays.livePoint?.let { addLivePin(map, it) }

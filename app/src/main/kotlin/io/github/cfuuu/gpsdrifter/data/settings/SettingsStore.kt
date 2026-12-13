@@ -3,11 +3,13 @@ package io.github.cfuuu.gpsdrifter.data.settings
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
+import io.github.cfuuu.gpsdrifter.simulation.PlantingArea
 import io.github.cfuuu.gpsdrifter.simulation.StepCounter
 
 /** User preferences, backed by SharedPreferences and observable from Compose. */
@@ -67,6 +69,27 @@ class SettingsStore(context: Context) {
     /** 移動冷卻提醒：預設開啟。 */
     var cooldownEnabled by mutableStateOf(prefs.getBoolean("cooldown", true))
         private set
+
+    private var flowerHeatmapState by mutableStateOf(prefs.getBoolean("flower_heatmap", false))
+
+    /** 地圖顯示近 7 天的種花覆蓋熱區：預設關閉。 */
+    var flowerHeatmap: Boolean
+        get() = flowerHeatmapState
+        set(value) {
+            flowerHeatmapState = value
+            prefs.edit { putBoolean("flower_heatmap", value) }
+        }
+
+    private var squadSizeState by mutableIntStateOf(prefs.getInt("squad_size", PlantingArea.MAX_SQUAD))
+
+    /** 種花分析用的隊伍隻數（1–40），預設 40；超出範圍的值忽略。 */
+    var squadSize: Int
+        get() = squadSizeState
+        set(value) {
+            if (value !in 1..PlantingArea.MAX_SQUAD) return
+            squadSizeState = value
+            prefs.edit { putInt("squad_size", value) }
+        }
 
     var stepSyncEnabled by mutableStateOf(prefs.getBoolean("step_sync", false))
         private set

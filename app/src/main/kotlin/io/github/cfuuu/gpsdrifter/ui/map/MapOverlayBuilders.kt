@@ -1,13 +1,18 @@
 package io.github.cfuuu.gpsdrifter.ui.map
 
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Point
 import android.graphics.drawable.Drawable
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
+import io.github.cfuuu.gpsdrifter.simulation.FlowerCell
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.RouteLegs
 import io.github.cfuuu.gpsdrifter.ui.state.SegmentPicker
 import io.github.cfuuu.gpsdrifter.ui.state.Vec2
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Overlay
 import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline
 
@@ -19,6 +24,13 @@ private const val ROUTE_ROAD = 0xE6388E3C.toInt()
 private const val ROUTE_STRAIGHT = 0xA0FF5722.toInt()
 private const val ROUTE_WIDTH = 8f
 
+// 種花熱區：種過 1 次、2 次、3 次以上（粉紅色，越多次越不透明）。
+private const val COVERAGE_ONCE = 0x50EC407A
+private const val COVERAGE_TWICE = 0x8CEC407A.toInt()
+private const val COVERAGE_MANY = 0xC8EC407A.toInt()
+private val COVERAGE_COLORS = intArrayOf(COVERAGE_ONCE, COVERAGE_TWICE, COVERAGE_MANY)
+private const val COVERAGE_MIN_ZOOM = 16.0
+
 internal fun applyStyle(map: MapView, style: MapStyle) {
     if (map.tag != style.layer) {
         map.setTileSource(style.layer.tileSource())
@@ -29,6 +41,44 @@ internal fun applyStyle(map: MapView, style: MapStyle) {
     // Dark theme: invert the road maps. Satellite imagery would look wrong inverted, so it stays as is.
     val satellite = style.layer == MapLayer.GOOGLE_SATELLITE || style.layer == MapLayer.GOOGLE_HYBRID
     map.overlayManager.tilesOverlay.setColorFilter(if (style.dark && !satellite) DARK_MAP_FILTER else null)
+}
+
+/** 種花覆蓋熱區：一個 overlay 只畫畫面內的格子；種過越多次顏色越深。 */
+internal fun addCoverage(map: MapView, visits: Map<FlowerCell, Int>) {
+    if (visits.isNotEmpty()) map.overlays += CoverageOverlay(visits)
+}
+
+private class CoverageOverlay(private val visits: Map<FlowerCell, Int>) : Overlay() {
+    private val paint = Paint().apply { style = Paint.Style.FILL }
+    private val sw = Point()
+    private val ne = Point()
+
+    override fun draw(canvas: Canvas, mapView: MapView, shadow: Boolean) {
+        // 格子約 5m，縮太小時一格不到一個像素，乾脆不畫。
+        if (shadow || mapView.zoomLevelDouble < COVERAGE_MIN_ZOOM) return
+        val box = mapView.boundingBox
+        val projection = mapView.projection
+        for ((cell, count) in visits) {
+            val south = cell.southWest
+            val north = cell.northEast
+            val outside =
+                north.latitude < box.latSouth ||
+                    south.latitude > box.latNorth ||
+                    north.longitude < box.lonWest ||
+                    south.longitude > box.lonEast
+            if (outside) continue
+            projection.toPixels(south.toOsm(), sw)
+            projection.toPixels(north.toOsm(), ne)
+            paint.color = COVERAGE_COLORS[(count - 1).coerceIn(0, COVERAGE_COLORS.lastIndex)]
+            canvas.drawRect(
+                minOf(sw.x, ne.x).toFloat(),
+                minOf(sw.y, ne.y).toFloat(),
+                maxOf(sw.x, ne.x).toFloat(),
+                maxOf(sw.y, ne.y).toFloat(),
+                paint
+            )
+        }
+    }
 }
 
 internal fun addShapes(map: MapView, overlays: MapOverlays) {
