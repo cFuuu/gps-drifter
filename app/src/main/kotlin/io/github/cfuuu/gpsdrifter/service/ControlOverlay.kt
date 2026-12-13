@@ -12,32 +12,43 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.edit
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.ui.map.Formatting
-import java.util.Locale
 import kotlin.math.hypot
 
-private const val BUBBLE_DP = 52
-private const val CORNER_DP = 16f
+private const val ICON_DP = 44
+private const val ICON_PADDING_DP = 10
+private const val PILL_CORNER_DP = 22f
+private const val PANEL_CORNER_DP = 16f
 private const val CHIP_CORNER_DP = 12f
 private const val PADDING_DP = 12
 private const val CHIP_PADDING_H_DP = 12
 private const val CHIP_PADDING_V_DP = 6
+private const val CHIP_MIN_WIDTH_DP = 48
 private const val GAP_DP = 6
 private const val START_X_DP = 16
 private const val START_Y_DP = 96
 private const val TEXT_SP = 14f
-private const val BUBBLE_TEXT_SP = 13f
-private const val PANEL_COLOR = 0xEE202124.toInt()
-private const val BUBBLE_COLOR = 0xEE4285F4.toInt()
+
+// 背景約 88% 不透明（閒置淡出時再乘上 OverlayDimming.DIMMED_ALPHA），文字與圖示維持不透明。
+private const val PANEL_COLOR = 0xE0202124.toInt()
 private const val CHIP_COLOR = 0x33FFFFFF
 private const val STOP_ARMED_COLOR = 0xFFD93025.toInt()
 private const val TEXT_COLOR = 0xFFFFFFFF.toInt()
+private const val FADE_MS = 250L
 private const val STOP_CONFIRM_MS = 3_000L
 private const val MS_PER_SECOND = 1_000L
 private const val KMH_PER_MPS = 3.6
+
+// 記住上次的位置與展開狀態。
+private const val PREFS = "overlay"
+private const val KEY_X = "x"
+private const val KEY_Y = "y"
+private const val KEY_EXPANDED = "expanded"
 
 /** 懸浮控制窗的動作，由服務實作。 */
 internal interface OverlayActions {
@@ -50,15 +61,19 @@ internal interface OverlayActions {
 }
 
 /**
- * 模擬中顯示在其他 App 上方的控制窗：狀態、暫停或繼續、停止（按兩下確認）、調速度。
- * 可縮成小圓鈕、可拖曳；App 在前景時隱藏，免得擋住 App 自己的面板。
+ * 模擬中顯示在其他 App 上方的半透明控制窗。
+ * 收合時是膠囊鈕（暫停／繼續、展開）；展開後多出狀態、調速與停止（按兩下確認）。
+ * 可拖曳；閒置一段時間會淡出（見 [OverlayDimming]）；記住位置與展開狀態。
+ * App 在前景時隱藏，免得擋住 App 自己的面板。
  * 需要「顯示在其他應用程式上層」權限，沒有權限時不顯示、模擬照常進行。
  */
 internal class ControlOverlay(private val context: Context, private val actions: OverlayActions) {
     private val windowManager = context.getSystemService(WindowManager::class.java)
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private var views: OverlayViews? = null
-    private var expanded = false
+    private var expanded = prefs.getBoolean(KEY_EXPANDED, false)
     private var stopArmedUntil = 0L
+    private var lastTouchMs = 0L
     private var last: Pair<MockLocationStatus.Running, Double?>? = null
 
     fun show(): Boolean = views != null || (Settings.canDrawOverlays(context) && attach())
@@ -74,25 +89,29 @@ internal class ControlOverlay(private val context: Context, private val actions:
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
-            // 搖桿在左下角，控制窗從左上角開始，兩者不會重疊。
+            // 搖桿在左下角，控制窗預設從左上角開始，兩者不會重疊。
             gravity = Gravity.TOP or Gravity.START
-            x = (START_X_DP * density).toInt()
-            y = (START_Y_DP * density).toInt()
+            x = prefs.getInt(KEY_X, (START_X_DP * density).toInt())
+            y = prefs.getInt(KEY_Y, (START_Y_DP * density).toInt())
         }
         val built = OverlayViews(context)
-        val drag = DragToMove(windowManager, built.root, params)
-        built.bubble.setOnTouchListener(drag)
-        built.info.setOnTouchListener(drag)
-        built.bubble.setOnClickListener { setExpanded(true) }
+        val drag = DragToMove(windowManager, built.root, params, onTouch = ::touched) {
+            prefs.edit {
+                putInt(KEY_X, params.x)
+                putInt(KEY_Y, params.y)
+            }
+        }
+        listOf(built.toggle, built.expand, built.info).forEach { it.setOnTouchListener(drag) }
+        built.toggle.setOnClickListener { onPauseTapped() }
+        built.expand.setOnClickListener { setExpanded(!expanded) }
         built.info.setOnClickListener { setExpanded(false) }
-        built.collapse.setOnClickListener { setExpanded(false) }
-        built.pause.setOnClickListener { onPauseTapped() }
-        built.stop.setOnClickListener { onStopTapped() }
-        built.slower.setOnClickListener { actions.stepSpeed(faster = false) }
-        built.faster.setOnClickListener { actions.stepSpeed(faster = true) }
+        built.stop.onTap { onStopTapped() }
+        built.slower.onTap { actions.stepSpeed(faster = false) }
+        built.faster.onTap { actions.stepSpeed(faster = true) }
         return try {
             windowManager.addView(built.root, params)
             views = built
+            touched()
             true
         } catch (_: WindowManager.BadTokenException) {
             false
@@ -111,11 +130,27 @@ internal class ControlOverlay(private val context: Context, private val actions:
 
     private fun render(current: OverlayViews) {
         val (status, speedKmh) = last ?: return
-        current.render(status, speedKmh, expanded, SystemClock.elapsedRealtime() < stopArmedUntil)
+        val now = SystemClock.elapsedRealtime()
+        val stopArmed = now < stopArmedUntil
+        current.render(status, speedKmh, expanded, stopArmed)
+        val keepOpaque = OverlayDimming.keepOpaque(expanded, status.paused, status.waiting, stopArmed)
+        current.fadeTo(OverlayDimming.alpha(now, lastTouchMs, keepOpaque))
+    }
+
+    /** 碰到控制窗：重新計算閒置時間並立刻恢復不透明。 */
+    private fun touched() {
+        lastTouchMs = SystemClock.elapsedRealtime()
+        views?.let { render(it) }
+    }
+
+    private fun View.onTap(block: () -> Unit) = setOnClickListener {
+        touched()
+        block()
     }
 
     private fun setExpanded(value: Boolean) {
         expanded = value
+        prefs.edit { putBoolean(KEY_EXPANDED, value) }
         views?.let { render(it) }
     }
 
@@ -148,52 +183,99 @@ internal class ControlOverlay(private val context: Context, private val actions:
     }
 }
 
-/** 控制窗的版面：收合時只有圓鈕，展開時是狀態、調速與按鈕。 */
+/**
+ * 控制窗的版面：第一列是暫停／繼續與展開／收合。收合時兩鈕相鄰成膠囊鈕；
+ * 展開時第一列成為標題列（暫停在左、收合在右），下方多出狀態、調速與停止。
+ */
 private class OverlayViews(private val context: Context) {
     private val density = context.resources.displayMetrics.density
-    val root = LinearLayout(context)
-    val bubble = text(BUBBLE_TEXT_SP).apply {
-        gravity = Gravity.CENTER
-        background = rounded(BUBBLE_COLOR, BUBBLE_DP / 2f)
-        layoutParams = LinearLayout.LayoutParams(px(BUBBLE_DP), px(BUBBLE_DP))
+    val toggle = icon()
+    val expand = icon()
+
+    // 只在展開時顯示，把收合鈕推到右邊；收合時必須 GONE，否則會把膠囊撐到整個螢幕寬。
+    private val spacer = View(context)
+    private val bar = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(toggle)
+        addView(spacer, LinearLayout.LayoutParams(0, 0, 1f))
+        addView(expand)
     }
     val info = text(TEXT_SP)
-    private val speed = text(TEXT_SP).apply { gravity = Gravity.CENTER }
+    private val speed = text(TEXT_SP).apply {
+        gravity = Gravity.CENTER
+        maxLines = 1
+    }
     val slower = chip(context.getString(R.string.overlay_slower))
     val faster = chip(context.getString(R.string.overlay_faster))
-    private val speedRow = row(slower, speed, faster)
-    val pause = chip("")
+
+    // －、＋ 只佔需要的寬度，其餘留給速度文字，避免「5 km/h」被擠成兩行。
+    private val speedRow = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
+        addView(slower, LinearLayout.LayoutParams(wrap, wrap))
+        addView(
+            speed,
+            LinearLayout.LayoutParams(0, wrap, 1f).apply {
+                marginStart = px(GAP_DP)
+                marginEnd = px(GAP_DP)
+            }
+        )
+        addView(faster, LinearLayout.LayoutParams(wrap, wrap))
+    }
     val stop = chip(context.getString(R.string.overlay_stop))
-    val collapse = chip(context.getString(R.string.overlay_collapse))
-    private val panel = LinearLayout(context).apply {
+    private val details = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(PANEL_COLOR, CORNER_DP)
-        setPadding(px(PADDING_DP), px(PADDING_DP), px(PADDING_DP), px(PADDING_DP))
+        setPadding(px(PADDING_DP), 0, px(PADDING_DP), px(PADDING_DP))
         addView(info)
         addView(speedRow, spaced())
-        addView(row(pause, stop, collapse), spaced())
+        addView(stop, spaced())
     }
-
-    init {
-        root.addView(bubble)
-        root.addView(panel)
+    val root = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        // 寬度在 render 依收合／展開切換：收合只包住兩鈕，展開時跟著下方內容的寬度。
+        addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(ICON_DP)))
+        // 寬度依內容決定；若用預設的填滿父層，不會參與計算視窗寬度，會被第一列的寬度限制住。
+        addView(
+            details,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        )
     }
+    private var targetAlpha = 1f
 
     fun render(status: MockLocationStatus.Running, speedKmh: Double?, expanded: Boolean, stopArmed: Boolean) {
-        bubble.visibility = if (expanded) View.GONE else View.VISIBLE
-        panel.visibility = if (expanded) View.VISIBLE else View.GONE
-        bubble.text = when {
-            status.paused -> "❚❚"
-            speedKmh != null -> String.format(Locale.ROOT, "%.0f", speedKmh)
-            else -> "●"
-        }
+        val resume = status.paused || status.waiting
+        toggle.setImageResource(if (resume) R.drawable.ic_overlay_play else R.drawable.ic_overlay_pause)
+        toggle.contentDescription = context.getString(if (resume) R.string.resume else R.string.pause)
+        expand.setImageResource(if (expanded) R.drawable.ic_overlay_collapse else R.drawable.ic_overlay_expand)
+        layoutBar(expanded)
+        expand.contentDescription =
+            context.getString(if (expanded) R.string.overlay_collapse else R.string.overlay_expand)
+        root.background = rounded(PANEL_COLOR, (if (expanded) PANEL_CORNER_DP else PILL_CORNER_DP) * density)
+        details.visibility = if (expanded) View.VISIBLE else View.GONE
         if (!expanded) return
         info.text = statusText(status)
         speedRow.visibility = if (speedKmh == null) View.GONE else View.VISIBLE
         speedKmh?.let { speed.text = context.getString(R.string.overlay_speed, it) }
-        pause.text = context.getString(if (status.paused || status.waiting) R.string.resume else R.string.pause)
         stop.text = context.getString(if (stopArmed) R.string.overlay_stop_confirm else R.string.overlay_stop)
-        stop.background = rounded(if (stopArmed) STOP_ARMED_COLOR else CHIP_COLOR, CHIP_CORNER_DP)
+        stop.background = rounded(if (stopArmed) STOP_ARMED_COLOR else CHIP_COLOR, CHIP_CORNER_DP * density)
+    }
+
+    // 展開時第一列填滿面板寬度並顯示中間空白；收合時只包住兩鈕。
+    private fun layoutBar(expanded: Boolean) {
+        val width = if (expanded) LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT
+        spacer.visibility = if (expanded) View.VISIBLE else View.GONE
+        if (bar.layoutParams.width != width) {
+            bar.layoutParams = bar.layoutParams.apply { this.width = width }
+        }
+    }
+
+    /** 漸變到指定的不透明度；目標沒變就不重新開始動畫。 */
+    fun fadeTo(alpha: Float) {
+        if (alpha == targetAlpha) return
+        targetAlpha = alpha
+        root.animate().alpha(alpha).setDuration(FADE_MS).start()
     }
 
     /** 經過時間、距離、速度，路線另加圈數與等待提示。 */
@@ -219,6 +301,12 @@ private class OverlayViews(private val context: Context) {
         else -> context.getString(R.string.run_lap, progress.lap)
     }
 
+    private fun icon() = ImageView(context).apply {
+        layoutParams = LinearLayout.LayoutParams(px(ICON_DP), px(ICON_DP))
+        setPadding(px(ICON_PADDING_DP), px(ICON_PADDING_DP), px(ICON_PADDING_DP), px(ICON_PADDING_DP))
+        isClickable = true
+    }
+
     private fun text(sp: Float) = TextView(context).apply {
         setTextColor(TEXT_COLOR)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
@@ -228,18 +316,9 @@ private class OverlayViews(private val context: Context) {
         text = label
         maxLines = 1
         gravity = Gravity.CENTER
-        background = rounded(CHIP_COLOR, CHIP_CORNER_DP)
+        background = rounded(CHIP_COLOR, CHIP_CORNER_DP * density)
+        minWidth = px(CHIP_MIN_WIDTH_DP)
         setPadding(px(CHIP_PADDING_H_DP), px(CHIP_PADDING_V_DP), px(CHIP_PADDING_H_DP), px(CHIP_PADDING_V_DP))
-    }
-
-    private fun row(vararg children: View) = LinearLayout(context).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        children.forEachIndexed { index, child ->
-            val params = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            if (index > 0) params.marginStart = px(GAP_DP)
-            addView(child, params)
-        }
     }
 
     private fun spaced() = LinearLayout.LayoutParams(
@@ -247,19 +326,22 @@ private class OverlayViews(private val context: Context) {
         LinearLayout.LayoutParams.WRAP_CONTENT
     ).apply { topMargin = px(GAP_DP) }
 
-    private fun rounded(color: Int, radiusDp: Float) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = radiusDp * density
-    }
-
     private fun px(dp: Int) = (dp * density).toInt()
 }
 
-/** 拖曳移動整個視窗；沒拖動就當成點一下。 */
+/** 圓角背景；[radiusPx] 已換算成像素。 */
+private fun rounded(color: Int, radiusPx: Float) = GradientDrawable().apply {
+    setColor(color)
+    cornerRadius = radiusPx
+}
+
+/** 拖曳移動整個視窗；沒拖動就當成點一下。按下時呼叫 [onTouch]，拖曳結束時呼叫 [onMoved]。 */
 private class DragToMove(
     private val windowManager: WindowManager,
     private val root: View,
-    private val params: WindowManager.LayoutParams
+    private val params: WindowManager.LayoutParams,
+    private val onTouch: () -> Unit,
+    private val onMoved: () -> Unit
 ) : View.OnTouchListener {
     private val slop = ViewConfiguration.get(root.context).scaledTouchSlop
     private var downX = 0f
@@ -276,6 +358,7 @@ private class DragToMove(
                 originX = params.x
                 originY = params.y
                 dragging = false
+                onTouch()
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = event.rawX - downX
@@ -287,7 +370,7 @@ private class DragToMove(
                     windowManager.updateViewLayout(root, params)
                 }
             }
-            MotionEvent.ACTION_UP -> if (!dragging) view.performClick()
+            MotionEvent.ACTION_UP -> if (dragging) onMoved() else view.performClick()
         }
         return true
     }
