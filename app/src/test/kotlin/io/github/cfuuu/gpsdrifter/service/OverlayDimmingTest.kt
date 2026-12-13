@@ -4,13 +4,15 @@ import io.github.cfuuu.gpsdrifter.service.OverlayDimming.DIMMED_ALPHA
 import io.github.cfuuu.gpsdrifter.service.OverlayDimming.FULL_ALPHA
 import io.github.cfuuu.gpsdrifter.service.OverlayDimming.IDLE_MS
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OverlayDimmingTest {
     private val touched = 10_000L
 
-    private fun alpha(afterMs: Long, paused: Boolean = false, waiting: Boolean = false, stopArmed: Boolean = false) =
-        OverlayDimming.alpha(touched + afterMs, touched, paused, waiting, stopArmed)
+    private fun alpha(afterMs: Long, keepOpaque: Boolean = false) =
+        OverlayDimming.alpha(touched + afterMs, touched, keepOpaque)
 
     @Test
     fun staysOpaqueRightAfterTouch() {
@@ -23,9 +25,16 @@ class OverlayDimmingTest {
     }
 
     @Test
-    fun attentionStatesNeverDim() {
-        assertEquals(FULL_ALPHA, alpha(IDLE_MS * 10, paused = true), 0f)
-        assertEquals(FULL_ALPHA, alpha(IDLE_MS * 10, waiting = true), 0f)
-        assertEquals(FULL_ALPHA, alpha(IDLE_MS * 10, stopArmed = true), 0f)
+    fun keepOpaqueNeverDims() {
+        assertEquals(FULL_ALPHA, alpha(IDLE_MS * 10, keepOpaque = true), 0f)
+    }
+
+    @Test
+    fun onlyCollapsedRunningPillMayDim() {
+        assertFalse(OverlayDimming.keepOpaque(expanded = false, paused = false, waiting = false, stopArmed = false))
+        assertTrue(OverlayDimming.keepOpaque(expanded = true, paused = false, waiting = false, stopArmed = false))
+        assertTrue(OverlayDimming.keepOpaque(expanded = false, paused = true, waiting = false, stopArmed = false))
+        assertTrue(OverlayDimming.keepOpaque(expanded = false, paused = false, waiting = true, stopArmed = false))
+        assertTrue(OverlayDimming.keepOpaque(expanded = false, paused = false, waiting = false, stopArmed = true))
     }
 }

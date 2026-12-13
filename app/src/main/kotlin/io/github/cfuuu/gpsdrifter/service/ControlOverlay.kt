@@ -28,6 +28,7 @@ private const val CHIP_CORNER_DP = 12f
 private const val PADDING_DP = 12
 private const val CHIP_PADDING_H_DP = 12
 private const val CHIP_PADDING_V_DP = 6
+private const val CHIP_MIN_WIDTH_DP = 48
 private const val GAP_DP = 6
 private const val START_X_DP = 16
 private const val START_Y_DP = 96
@@ -132,7 +133,8 @@ internal class ControlOverlay(private val context: Context, private val actions:
         val now = SystemClock.elapsedRealtime()
         val stopArmed = now < stopArmedUntil
         current.render(status, speedKmh, expanded, stopArmed)
-        current.fadeTo(OverlayDimming.alpha(now, lastTouchMs, status.paused, status.waiting, stopArmed))
+        val keepOpaque = OverlayDimming.keepOpaque(expanded, status.paused, status.waiting, stopArmed)
+        current.fadeTo(OverlayDimming.alpha(now, lastTouchMs, keepOpaque))
     }
 
     /** 碰到控制窗：重新計算閒置時間並立刻恢復不透明。 */
@@ -196,10 +198,28 @@ private class OverlayViews(private val context: Context) {
         addView(expand)
     }
     val info = text(TEXT_SP)
-    private val speed = text(TEXT_SP).apply { gravity = Gravity.CENTER }
+    private val speed = text(TEXT_SP).apply {
+        gravity = Gravity.CENTER
+        maxLines = 1
+    }
     val slower = chip(context.getString(R.string.overlay_slower))
     val faster = chip(context.getString(R.string.overlay_faster))
-    private val speedRow = row(slower, speed, faster)
+
+    // －、＋ 只佔需要的寬度，其餘留給速度文字，避免「5 km/h」被擠成兩行。
+    private val speedRow = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
+        addView(slower, LinearLayout.LayoutParams(wrap, wrap))
+        addView(
+            speed,
+            LinearLayout.LayoutParams(0, wrap, 1f).apply {
+                marginStart = px(GAP_DP)
+                marginEnd = px(GAP_DP)
+            }
+        )
+        addView(faster, LinearLayout.LayoutParams(wrap, wrap))
+    }
     val stop = chip(context.getString(R.string.overlay_stop))
     private val details = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -283,17 +303,8 @@ private class OverlayViews(private val context: Context) {
         maxLines = 1
         gravity = Gravity.CENTER
         background = rounded(CHIP_COLOR, CHIP_CORNER_DP * density)
+        minWidth = px(CHIP_MIN_WIDTH_DP)
         setPadding(px(CHIP_PADDING_H_DP), px(CHIP_PADDING_V_DP), px(CHIP_PADDING_H_DP), px(CHIP_PADDING_V_DP))
-    }
-
-    private fun row(vararg children: View) = LinearLayout(context).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        children.forEachIndexed { index, child ->
-            val params = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            if (index > 0) params.marginStart = px(GAP_DP)
-            addView(child, params)
-        }
     }
 
     private fun spaced() = LinearLayout.LayoutParams(
