@@ -41,6 +41,16 @@ private const val DOWN_DEG = 90f
 private const val FULL_DEG = 360f
 private const val HALF = 0.5f
 
+// 路徑點旁的距離標籤：白底圓角、深灰字。尺寸為 dp／sp。
+private const val LABEL_TEXT_SP = 11f
+private const val LABEL_PAD_H_DP = 5f
+private const val LABEL_PAD_V_DP = 2f
+private const val LABEL_GAP_DP = 2f
+private const val LABEL_BORDER_DP = 1f
+private const val LABEL_FILL = 0xF2FFFFFF.toInt()
+private const val LABEL_BORDER = 0x33000000
+private const val LABEL_TEXT = 0xFF202124.toInt()
+
 /** 中心點藍點圖示，錨點在正中央。 */
 internal fun centerDotIcon(res: Resources): BitmapDrawable {
     val d = res.displayMetrics.density
@@ -82,20 +92,45 @@ private fun Canvas.drawDot(c: Float, ring: Float, core: Float, shadow: Float) {
     drawCircle(c, c, core, paint)
 }
 
-/** 第 [number] 個路徑點的大頭針圖示；錨點要設在底部中央（針尖）。 */
-internal fun numberedPinIcon(res: Resources, number: Int): BitmapDrawable {
+/** 大頭針圖示，以及針尖在圖片中的水平位置（0～1），作為標記的水平錨點。 */
+internal class PinIcon(val drawable: BitmapDrawable, val anchorU: Float)
+
+/**
+ * 第 [number] 個路徑點的大頭針圖示；錨點要設在底部、[PinIcon.anchorU]（針尖）。
+ * 有 [distance] 時在圓頭右側加一個白底小標籤，寫與上一點的距離。
+ */
+internal fun numberedPinIcon(res: Resources, number: Int, distance: String? = null): PinIcon {
     val d = res.displayMetrics.density
     val r = PIN_HEAD_DP * d
     val stroke = PIN_STROKE_DP * d
-    val width = (2 * r + 2 * stroke).toInt()
+    val pinWidth = 2 * r + 2 * stroke
+    val labelText = distance?.let { labelPaint(res) }
+    val labelWidth = if (distance != null && labelText != null) {
+        labelText.measureText(distance) + 2 * LABEL_PAD_H_DP * d
+    } else {
+        0f
+    }
+    val labelSpace = if (labelWidth > 0f) LABEL_GAP_DP * d + labelWidth else 0f
+    val width = (pinWidth + labelSpace).toInt()
     val height = (PIN_HEIGHT_DP * d).toInt()
-    val cx = width * HALF
+    val cx = pinWidth * HALF
     val cy = r + stroke
     val bitmap = createBitmap(width, height)
     val canvas = Canvas(bitmap)
+    canvas.drawPin(cx, cy, height - stroke, number, res)
+    if (distance != null && labelText != null) {
+        val half = (labelText.descent() - labelText.ascent()) * HALF + LABEL_PAD_V_DP * d
+        val left = pinWidth + LABEL_GAP_DP * d
+        canvas.drawLabel(distance, labelText, RectF(left, cy - half, left + labelWidth, cy + half), res)
+    }
+    return PinIcon(bitmap.toDrawable(res), cx / width)
+}
 
+/** 畫水滴形大頭針與圓頭內的編號；(cx, cy) 是圓頭中心，[tipY] 是針尖。 */
+private fun Canvas.drawPin(cx: Float, cy: Float, tipY: Float, number: Int, res: Resources) {
+    val r = PIN_HEAD_DP * res.displayMetrics.density
+    val stroke = PIN_STROKE_DP * res.displayMetrics.density
     // 圓頭＋從針尖到圓的兩條切線，形成水滴形。切點在正下方（90°）左右各 β，cos β = r / 圓心到針尖距離。
-    val tipY = height - stroke
     val beta = Math.toDegrees(acos(r / (tipY - cy)).toDouble()).toFloat()
     val path = Path().apply {
         moveTo(cx, tipY)
@@ -104,14 +139,13 @@ internal fun numberedPinIcon(res: Resources, number: Int): BitmapDrawable {
     }
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.color = PIN_RED
-    canvas.drawPath(path, paint)
+    drawPath(path, paint)
     paint.style = Paint.Style.STROKE
     paint.strokeWidth = stroke
     paint.color = PIN_DARK_RED
     paint.strokeJoin = Paint.Join.ROUND
-    canvas.drawPath(path, paint)
+    drawPath(path, paint)
 
-    val label = number.toString()
     val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         typeface = Typeface.DEFAULT_BOLD
@@ -120,6 +154,27 @@ internal fun numberedPinIcon(res: Resources, number: Int): BitmapDrawable {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, res.displayMetrics)
     }
     val baseline = cy - (text.descent() + text.ascent()) * HALF
-    canvas.drawText(label, cx, baseline, text)
-    return bitmap.toDrawable(res)
+    drawText(number.toString(), cx, baseline, text)
+}
+
+private fun labelPaint(res: Resources) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = LABEL_TEXT
+    typeface = Typeface.DEFAULT_BOLD
+    textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, LABEL_TEXT_SP, res.displayMetrics)
+}
+
+/** 在 [rect] 畫白底圓角標籤，文字靠左留白、垂直置中。 */
+private fun Canvas.drawLabel(text: String, textPaint: Paint, rect: RectF, res: Resources) {
+    val d = res.displayMetrics.density
+    val corner = rect.height() * HALF
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = LABEL_FILL }
+    drawRoundRect(rect, corner, corner, fill)
+    val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = LABEL_BORDER_DP * d
+        color = LABEL_BORDER
+    }
+    drawRoundRect(rect, corner, corner, border)
+    val baseline = rect.centerY() - (textPaint.descent() + textPaint.ascent()) * HALF
+    drawText(text, rect.left + LABEL_PAD_H_DP * d, baseline, textPaint)
 }
