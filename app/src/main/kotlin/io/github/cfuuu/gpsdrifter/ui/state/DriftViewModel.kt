@@ -198,8 +198,12 @@ class DriftViewModel : ViewModel() {
         waitAtStops = waitAtStops
     )
 
-    fun buildSpec(strength: DriftStrength) = SpecBuilder.withRouteOptions(
-        SpecBuilder.build(mode, center, radiusMeters, anchors, roadPath, speedKmh, strength),
+    fun buildSpec(strength: DriftStrength, roadRequired: Boolean) = SpecBuilder.withRouteOptions(
+        SpecBuilder.requireRoad(
+            SpecBuilder.build(mode, center, radiusMeters, anchors, roadPath, speedKmh, strength),
+            roadRequired,
+            roadPath
+        ),
         routeOptions(),
         anchors
     )

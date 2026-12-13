@@ -42,6 +42,8 @@
     <string name="plan_status_road">已沿%1$s道路規劃</string>
     <string name="route_plan_failed">無法規劃道路路線，請檢查網路，或把路徑點移到靠近道路的位置。</string>
     <string name="needs_center">請先長按地圖設定中心點。</string>
+    <string name="start_after_planning">正在沿道路規劃路線，完成後會自動開始。</string>
+    <string name="route_plan_failed_start">無法沿道路規劃路線，所以沒有開始。請按「重新規劃」，或改用「直線」。</string>
     <string name="needs_two_points">請至少新增 2 個不同的路徑點。</string>
     <string name="bad_speed">速度必須是正數。</string>
 

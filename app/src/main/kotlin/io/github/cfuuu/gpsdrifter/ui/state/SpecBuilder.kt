@@ -46,6 +46,15 @@ object SpecBuilder {
         }
     }
 
+    /** 選了沿道路規劃（[roadRequired]）但還沒有 [roadPath] 時，不可退回直線：可開始的路線改成 [NeedsRoad]。 */
+    fun requireRoad(result: Result, roadRequired: Boolean, roadPath: List<GeoPoint>?): Result {
+        val route = (result as? Result.Ok)?.spec is DriftSpec.Route
+        return if (route && roadRequired && roadPath == null) NeedsRoad else result
+    }
+
+    /** 要沿道路走，但道路路線還沒規劃好（規劃中或失敗）。寫在這裡而非 [Result] 內，是為了不讓 [build] 的行號位移。 */
+    data object NeedsRoad : Result
+
     private fun around(center: GeoPoint?, radius: Double, speed: Double?, strength: DriftStrength): Result = when {
         center == null -> Result.NeedsCenter
         radius <= 0.0 -> Result.Ok(DriftSpec.Stationary(center, strength.stationarySigmaMeters))
