@@ -12,6 +12,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
+import io.github.cfuuu.gpsdrifter.data.health.StepLog
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
 import io.github.cfuuu.gpsdrifter.simulation.DriftSpec
 import io.github.cfuuu.gpsdrifter.simulation.GeoMath
@@ -19,6 +20,7 @@ import io.github.cfuuu.gpsdrifter.simulation.JoystickDrift
 import io.github.cfuuu.gpsdrifter.simulation.PausableDrift
 import io.github.cfuuu.gpsdrifter.simulation.RoutePatrolDrift
 import io.github.cfuuu.gpsdrifter.simulation.StepCounter
+import io.github.cfuuu.gpsdrifter.simulation.TimeSpan
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +77,9 @@ class MockLocationService : Service() {
     }
 
     private var stepSync: StepSync? = null
+
+    // 已寫入的步數時段，手動補登時用來避開重疊
+    private val stepLog by lazy { StepLog(this) }
     private var stepCounter: StepCounter? = null
     private var countsSteps = false
     private var pendingSteps = 0L
@@ -261,6 +266,7 @@ class MockLocationService : Service() {
         pendingSince = until
         ioScope.launch {
             if (sync.hasPermission() && sync.write(since, until, steps, meters)) {
+                stepLog.record(TimeSpan(since.toEpochMilli(), until.toEpochMilli()))
                 handler.post { stepsWritten += steps }
             } else {
                 Log.w(TAG, "step write skipped or failed ($steps steps lost)")

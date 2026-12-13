@@ -149,6 +149,7 @@ fun SettingsScreen(settings: SettingsStore) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                ManualStepsButton(settings)
             }
 
             IconLegendCard()
