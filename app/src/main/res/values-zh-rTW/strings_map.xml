@@ -50,6 +50,8 @@
     <string name="arrival_title">已抵達第 %1$d 點</string>
     <string name="arrival_waiting">已停下，按「繼續」前往下一點。</string>
     <string name="arrival_passing">繼續前往下一點。</string>
+    <string name="finished_title">旅程完成</string>
+    <string name="finished_text">已跑完 %1$d 圈，停在終點。按「停止模擬」回到真實位置。</string>
     <string name="status_waiting">停在路徑點，按「繼續」前往下一點。</string>
     <string name="option_unlimited">不限</string>
     <string name="option_custom">自訂</string>

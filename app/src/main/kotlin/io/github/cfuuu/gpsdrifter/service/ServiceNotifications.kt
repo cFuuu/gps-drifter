@@ -44,13 +44,7 @@ internal class ServiceNotifications(private val context: Context) {
 
     /** 抵達第 [number] 個路徑點（從 1 起算）；[waiting] 時附「繼續」按鈕。 */
     fun showArrival(number: Int, waiting: Boolean) {
-        manager.createNotificationChannel(
-            NotificationChannel(
-                ARRIVAL_CHANNEL,
-                context.getString(R.string.arrival_channel_name),
-                NotificationManager.IMPORTANCE_HIGH
-            )
-        )
+        createArrivalChannel()
         val text = context.getString(if (waiting) R.string.arrival_waiting else R.string.arrival_passing)
         val builder = Notification.Builder(context, ARRIVAL_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -62,8 +56,38 @@ internal class ServiceNotifications(private val context: Context) {
         manager.notify(ARRIVAL_ID, builder.build())
     }
 
+    /**
+     * 依設定跑完 [laps] 圈：發「旅程完成」通知（取代同位置的抵達通知），附「停止模擬」；
+     * 常駐通知也改成已完成。位置停在終點，直到使用者停止模擬。
+     */
+    fun showFinished(laps: Int) {
+        createArrivalChannel()
+        val text = context.getString(R.string.run_finished, laps)
+        val notification = Notification.Builder(context, ARRIVAL_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.finished_title))
+            .setContentText(context.getString(R.string.finished_text, laps))
+            .setContentIntent(openApp())
+            .setAutoCancel(true)
+            .addAction(action(REQUEST_FINISHED_STOP, MockLocationService.ACTION_STOP, R.string.notification_stop))
+            .build()
+        manager.notify(ARRIVAL_ID, notification)
+        showRunning(paused = false, warning = text)
+    }
+
     fun cancelArrival() {
         manager.cancel(ARRIVAL_ID)
+    }
+
+    // 抵達與完成共用的提醒頻道（較高重要性，可在系統設定中單獨關閉）。
+    private fun createArrivalChannel() {
+        manager.createNotificationChannel(
+            NotificationChannel(
+                ARRIVAL_CHANNEL,
+                context.getString(R.string.arrival_channel_name),
+                NotificationManager.IMPORTANCE_HIGH
+            )
+        )
     }
 
     private fun openApp() = PendingIntent.getActivity(
@@ -93,5 +117,6 @@ internal class ServiceNotifications(private val context: Context) {
         private const val REQUEST_STOP = 1
         private const val REQUEST_PAUSE = 2
         private const val REQUEST_CONTINUE = 3
+        private const val REQUEST_FINISHED_STOP = 4
     }
 }
