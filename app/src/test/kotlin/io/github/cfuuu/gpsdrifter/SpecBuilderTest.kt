@@ -56,6 +56,23 @@ class SpecBuilderTest {
     }
 
     @Test
+    fun roadRequiredWaitsForPlannedRoadInsteadOfGoingStraight() {
+        fun build(road: List<GeoPoint>?, anchors: List<GeoPoint> = listOf(a, b)) =
+            SpecBuilder.requireRoad(build(DriftMode.ROUTE_LOOP, anchors = anchors, road = road), true, road)
+        assertEquals(SpecBuilder.NeedsRoad, build(road = null))
+        // 選直線（不要求道路）時照常以路徑點直線連接。
+        val straight = SpecBuilder.requireRoad(build(DriftMode.ROUTE_LOOP, anchors = listOf(a, b)), false, null)
+        assertEquals(listOf(a, b), ((straight as Result.Ok).spec as DriftSpec.Route).waypoints)
+        // 非路線模式不受影響。
+        val around = build(DriftMode.AROUND)
+        assertEquals(around, SpecBuilder.requireRoad(around, true, null))
+        // 點不夠時仍先提示加點，而不是等規劃。
+        assertEquals(Result.NeedsTwoPoints, build(road = null, anchors = listOf(a)))
+        val road = listOf(a, GeoPoint(25.05, 121.55), b)
+        assertEquals(road, ((build(road) as Result.Ok).spec as DriftSpec.Route).waypoints)
+    }
+
+    @Test
     fun routeModeSelectsPatrolStyle() {
         fun patrol(mode: DriftMode) = ((build(mode, anchors = listOf(a, b)) as Result.Ok).spec as DriftSpec.Route).mode
         assertEquals(PatrolMode.LOOP, patrol(DriftMode.ROUTE_LOOP))

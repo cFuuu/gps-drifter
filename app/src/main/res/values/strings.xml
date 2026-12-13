@@ -42,6 +42,8 @@
     <string name="plan_status_road">Following roads (%1$s)</string>
     <string name="route_plan_failed">Could not plan a road route. Check your connection or move the points closer to roads.</string>
     <string name="needs_center">Long-press the map to choose a center point first.</string>
+    <string name="start_after_planning">Planning the road route. Simulation starts when it is ready.</string>
+    <string name="route_plan_failed_start">Could not plan a road route, so the simulation did not start. Tap Plan again or switch to Straight.</string>
     <string name="needs_two_points">Add at least 2 different waypoints.</string>
     <string name="bad_speed">Speed must be positive.</string>
 

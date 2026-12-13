@@ -103,6 +103,9 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
     var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
     var anchorToRemove by remember { mutableStateOf<Int?>(null) }
 
+    // 按開始時道路還在規劃中，規劃好後要自動開始。
+    var startWhenPlanned by remember { mutableStateOf(false) }
+
     // A road planned in one style is not valid in another.
     LaunchedEffect(settings.routePlanning) { vm.discardRoad() }
 
@@ -210,7 +213,8 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             message = R.string.joystick_need_overlay
             return
         }
-        when (val result = vm.buildSpec(settings.driftStrength)) {
+        val profile = settings.routePlanning.profile
+        when (val result = vm.buildSpec(settings.driftStrength, roadRequired = profile != null)) {
             is SpecBuilder.Result.Ok -> {
                 message = null
                 withLocationPermission {
@@ -221,6 +225,33 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             SpecBuilder.Result.NeedsCenter -> message = R.string.needs_center
             SpecBuilder.Result.NeedsTwoPoints -> message = R.string.needs_two_points
             SpecBuilder.Result.BadSpeed -> message = R.string.bad_speed
+            // 道路還沒規劃好：失敗就請使用者處理；規劃中（或還在等自動規劃）就等它完成後自動開始。
+            SpecBuilder.NeedsRoad -> if (vm.planFailed) {
+                message = R.string.route_plan_failed_start
+            } else {
+                message = R.string.start_after_planning
+                startWhenPlanned = true
+                profile?.let(vm::planRoad)
+            }
+        }
+    }
+
+    // 等道路規劃完成後自動開始；失敗時提示。路線被清掉、換成非路線模式或改成直線就取消等待。
+    LaunchedEffect(startWhenPlanned, vm.roadPath, vm.planFailed, vm.mode, vm.anchors.size, settings.routePlanning) {
+        if (!startWhenPlanned) return@LaunchedEffect
+        when {
+            !vm.mode.isRoute || vm.anchors.size < 2 || settings.routePlanning.profile == null -> {
+                startWhenPlanned = false
+                message = null
+            }
+            vm.roadPath != null -> {
+                startWhenPlanned = false
+                onStartClicked()
+            }
+            vm.planFailed -> {
+                startWhenPlanned = false
+                message = R.string.route_plan_failed_start
+            }
         }
     }
 
