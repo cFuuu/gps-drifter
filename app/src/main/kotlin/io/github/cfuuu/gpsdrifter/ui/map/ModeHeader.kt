@@ -10,7 +10,6 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.TripOrigin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -91,7 +90,7 @@ private fun summaryText(vm: DriftViewModel): String {
 private fun ModeChips(vm: DriftViewModel, editable: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         for ((mode, icon) in listOf(
-            DriftMode.AROUND to Icons.Filled.TripOrigin,
+            DriftMode.AROUND to ModeIcons.Around,
             DriftMode.ROUTE_LOOP to ModeIcons.Loop,
             DriftMode.ROUTE_PING_PONG to ModeIcons.PingPong,
             DriftMode.JOYSTICK to Icons.Filled.SportsEsports
