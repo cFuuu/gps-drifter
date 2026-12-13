@@ -6,25 +6,37 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.settings.RoutePlanning
@@ -114,7 +126,7 @@ private fun RouteSummary(vm: DriftViewModel) {
 
 // 各選項的可選值（圈數 0 = 不限、浮動 0 = 固定、停留 0 = 不停留）。
 @Suppress("MagicNumber")
-private val LAP_CHOICES = listOf(0, 1, 3, 5, 10)
+private val LAP_CHOICES = listOf(0, 1, 2, 5)
 
 @Suppress("MagicNumber")
 private val VARIATION_CHOICES = listOf(0, 10, 20, 30)
@@ -126,16 +138,10 @@ private val DWELL_CHOICES = listOf(0, 5, 10, 30, 60)
 @Composable
 private fun RouteOptionsSection(vm: DriftViewModel, enabled: Boolean, open: Boolean) {
     if (!open) return
-    val unlimited = stringResource(R.string.option_unlimited)
     val fixed = stringResource(R.string.option_fixed)
     val none = stringResource(R.string.option_none)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ChoiceRow(
-            R.string.option_laps,
-            LAP_CHOICES.map { (if (it == 0) unlimited else "$it") to it },
-            vm.routeLaps,
-            enabled
-        ) { vm.routeLaps = it }
+        LapsRow(vm, enabled)
         ChoiceRow(
             R.string.option_variation,
             VARIATION_CHOICES.map { (if (it == 0) fixed else "±$it%") to it },
@@ -185,6 +191,111 @@ private fun ChoiceRow(
             }
         }
     }
+}
+
+/** 自訂圈數的上限。 */
+private const val MAX_CUSTOM_LAPS = 999
+private const val MAX_LAP_DIGITS = 3
+
+/** 圈數：常用的幾個值加上「自訂」；目前圈數不在常用值內時，自訂晶片顯示該值並為選取狀態。 */
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun LapsRow(vm: DriftViewModel, enabled: Boolean) {
+    var dialogOpen by rememberSaveable { mutableStateOf(false) }
+    val custom = vm.routeLaps !in LAP_CHOICES
+    // 開對話框前先放掉地圖頁的焦點（搜尋框），關閉後鍵盤才不會跳到搜尋框上。
+    val focusManager = LocalFocusManager.current
+    Column {
+        Text(stringResource(R.string.option_laps), style = MaterialTheme.typography.titleSmall)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            LAP_CHOICES.forEach { laps ->
+                FilterChip(
+                    selected = vm.routeLaps == laps,
+                    enabled = enabled,
+                    onClick = { vm.routeLaps = laps },
+                    label = {
+                        Text(
+                            if (laps == 0) {
+                                stringResource(R.string.option_unlimited)
+                            } else {
+                                stringResource(R.string.option_laps_count, laps)
+                            }
+                        )
+                    }
+                )
+            }
+            FilterChip(
+                selected = custom,
+                enabled = enabled,
+                onClick = {
+                    focusManager.clearFocus()
+                    dialogOpen = true
+                },
+                label = {
+                    Text(
+                        if (custom) {
+                            stringResource(R.string.option_custom_laps, vm.routeLaps)
+                        } else {
+                            stringResource(R.string.option_custom)
+                        }
+                    )
+                }
+            )
+        }
+    }
+    if (dialogOpen) {
+        CustomLapsDialog(vm.routeLaps.takeIf { it > 0 }, onDismiss = { dialogOpen = false }) { laps ->
+            vm.routeLaps = laps
+            dialogOpen = false
+        }
+    }
+}
+
+/** 輸入 1～[MAX_CUSTOM_LAPS] 圈；[initial] 為目前的圈數（不限時為 null）。 */
+@Composable
+private fun CustomLapsDialog(initial: Int?, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+    // 游標放在原有數字後面，直接接著輸入或刪除。
+    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        val text = initial?.toString().orEmpty()
+        mutableStateOf(TextFieldValue(text, TextRange(text.length)))
+    }
+    val laps = field.text.toIntOrNull()?.takeIf { it in 1..MAX_CUSTOM_LAPS }
+    // 關閉前先收起鍵盤，否則焦點回到地圖頁的搜尋框時鍵盤會留著。
+    val keyboard = LocalSoftwareKeyboardController.current
+    val close = {
+        keyboard?.hide()
+        onDismiss()
+    }
+    // 打開就讓輸入框取得焦點，可直接輸入。
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.custom_laps_title)) },
+        text = {
+            OutlinedTextField(
+                value = field,
+                onValueChange = { value ->
+                    val digits = value.text.filter(Char::isDigit).take(MAX_LAP_DIGITS)
+                    field = if (digits == value.text) value else TextFieldValue(digits, TextRange(digits.length))
+                },
+                label = { Text(stringResource(R.string.custom_laps_hint, MAX_CUSTOM_LAPS)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.focusRequester(focus)
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = laps != null, onClick = {
+                keyboard?.hide()
+                laps?.let(onConfirm)
+            }) { Text(stringResource(R.string.ok)) }
+        },
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } }
+    )
 }
 
 /** 開關：直線連接各路徑點，不查道路（選取時用主色並寫出「直線」，免得被當成規劃按鈕）；關掉時回到自動規劃，依目前速度選人行、單車或汽車道路。與設定頁的規劃方式共用同一個設定值。 */
