@@ -31,9 +31,7 @@ internal object DriftSpecIntent {
             .putExtra(POINTS, flatten(spec.waypoints))
             .putExtra(PATROL, spec.mode.name).putExtra(SPEED, spec.speedMetersPerSecond)
             .putExtra(SIGMA, spec.lateralSigmaMeters)
-            .putExtra(LAPS, spec.options.maxLaps).putExtra(VARIATION, spec.options.speedVariation)
-            .putExtra(DWELL, spec.options.dwellSeconds).putExtra(STOPS, flatten(spec.options.stops))
-            .putExtra(WAIT, spec.options.waitAtStops)
+            .let { writeOptions(it, spec.options) }
         is DriftSpec.Joystick -> intent.putExtra(MODE, "joystick")
             .putExtra(POINTS, flatten(listOf(spec.start))).putExtra(SPEED, spec.maxSpeedMetersPerSecond)
     }
@@ -53,13 +51,7 @@ internal object DriftSpecIntent {
                 PatrolMode.valueOf(intent.getStringExtra(PATROL) ?: PatrolMode.LOOP.name),
                 intent.getDoubleExtra(SPEED, 1.4),
                 intent.getDoubleExtra(SIGMA, 1.5),
-                RouteOptions(
-                    maxLaps = intent.getIntExtra(LAPS, 0),
-                    speedVariation = intent.getDoubleExtra(VARIATION, 0.0),
-                    dwellSeconds = intent.getDoubleExtra(DWELL, 0.0),
-                    stops = unflatten(intent.getDoubleArrayExtra(STOPS) ?: DoubleArray(0)),
-                    waitAtStops = intent.getBooleanExtra(WAIT, false)
-                )
+                readOptions(intent)
             )
             "joystick" -> DriftSpec.Joystick(points.single(), intent.getDoubleExtra(SPEED, JOYSTICK_SPEED))
             else -> null
@@ -69,6 +61,23 @@ internal object DriftSpecIntent {
     } catch (_: NoSuchElementException) {
         null
     }
+
+    /** 路線選項寫進 Intent；開始模擬與模擬中更新選項共用。 */
+    fun writeOptions(intent: Intent, options: RouteOptions): Intent = intent
+        .putExtra(LAPS, options.maxLaps)
+        .putExtra(VARIATION, options.speedVariation)
+        .putExtra(DWELL, options.dwellSeconds)
+        .putExtra(STOPS, flatten(options.stops))
+        .putExtra(WAIT, options.waitAtStops)
+
+    /** 讀回路線選項；值不合理時丟出 [IllegalArgumentException]。 */
+    fun readOptions(intent: Intent) = RouteOptions(
+        maxLaps = intent.getIntExtra(LAPS, 0),
+        speedVariation = intent.getDoubleExtra(VARIATION, 0.0),
+        dwellSeconds = intent.getDoubleExtra(DWELL, 0.0),
+        stops = unflatten(intent.getDoubleArrayExtra(STOPS) ?: DoubleArray(0)),
+        waitAtStops = intent.getBooleanExtra(WAIT, false)
+    )
 
     /** First coordinate of a spec, used for display. */
     fun anchor(spec: DriftSpec): GeoPoint = when (spec) {

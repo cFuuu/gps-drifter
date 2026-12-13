@@ -18,6 +18,7 @@ import io.github.cfuuu.gpsdrifter.simulation.DriftSpec
 import io.github.cfuuu.gpsdrifter.simulation.GeoMath
 import io.github.cfuuu.gpsdrifter.simulation.JoystickDrift
 import io.github.cfuuu.gpsdrifter.simulation.PausableDrift
+import io.github.cfuuu.gpsdrifter.simulation.RouteOptions
 import io.github.cfuuu.gpsdrifter.simulation.RoutePatrolDrift
 import io.github.cfuuu.gpsdrifter.simulation.StepCounter
 import io.github.cfuuu.gpsdrifter.simulation.TimeSpan
@@ -139,6 +140,8 @@ class MockLocationService : Service() {
                 ?.let { mps -> if (engine?.setSpeed(mps) == true) targetKmh = mps * KMH_PER_MPS }
             // 抵達路徑點後停下等待時，從通知或畫面按「繼續」。
             ACTION_CONTINUE -> continueRoute()
+            // 模擬中換路線選項；不再等待時一併收掉抵達通知。
+            ACTION_SET_ROUTE_OPTIONS -> if (applyRouteOptions(engine, intent)) notifications.cancelArrival()
             else -> stopSelf()
         }
         return START_NOT_STICKY
@@ -314,6 +317,7 @@ class MockLocationService : Service() {
         internal const val ACTION_TOGGLE_PAUSE = "io.github.cfuuu.gpsdrifter.action.TOGGLE_PAUSE"
         internal const val ACTION_CONTINUE = "io.github.cfuuu.gpsdrifter.action.CONTINUE"
         private const val ACTION_SET_SPEED = "io.github.cfuuu.gpsdrifter.action.SET_SPEED"
+        private const val ACTION_SET_ROUTE_OPTIONS = "io.github.cfuuu.gpsdrifter.action.SET_ROUTE_OPTIONS"
         private const val EXTRA_SPEED_MPS = "speed_mps"
         private const val EXTRA_STEP_SYNC = "step_sync"
         private const val EXTRA_STRIDE = "stride"
@@ -349,6 +353,17 @@ class MockLocationService : Service() {
             )
         }
 
+        /** 模擬進行中換路線選項（速度浮動、停留、圈數）；沒在模擬時服務不會被啟動。 */
+        fun setRouteOptions(context: Context, options: RouteOptions) {
+            if (MockLocationState.status !is MockLocationStatus.Running) return
+            context.startService(
+                DriftSpecIntent.writeOptions(
+                    Intent(context, MockLocationService::class.java).setAction(ACTION_SET_ROUTE_OPTIONS),
+                    options
+                )
+            )
+        }
+
         /** 抵達路徑點後停下等待時，繼續往下一點走。 */
         fun continueRoute(context: Context) {
             context.startService(Intent(context, MockLocationService::class.java).setAction(ACTION_CONTINUE))
@@ -366,4 +381,19 @@ private fun DriftSpec.speedKmh(): Double? = when (this) {
     is DriftSpec.Wander -> speedMetersPerSecond * KMH_PER_MPS
     is DriftSpec.Route -> speedMetersPerSecond * KMH_PER_MPS
     is DriftSpec.Joystick -> maxSpeedMetersPerSecond * KMH_PER_MPS
+}
+
+/** 把 Intent 裡的新路線選項套到執行中的路線引擎；回傳是否因此結束了「停下等待」。 */
+private fun applyRouteOptions(engine: PausableDrift?, intent: Intent): Boolean {
+    val route = engine?.moving as? RoutePatrolDrift
+    val options = try {
+        DriftSpecIntent.readOptions(intent)
+    } catch (e: IllegalArgumentException) {
+        Log.w("MockLocationService", "invalid route options", e)
+        null
+    }
+    if (route == null || options == null) return false
+    val wasWaiting = route.isWaiting
+    route.updateOptions(options)
+    return wasWaiting && !route.isWaiting
 }

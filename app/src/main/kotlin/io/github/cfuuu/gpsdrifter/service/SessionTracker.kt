@@ -35,6 +35,8 @@ internal class SessionTracker(private val cooldown: CooldownStore) {
             distanceMeters += GeoMath.distanceMeters(previous, sample.point)
         }
         val route = current.moving as? RoutePatrolDrift
+        // 圈數上限可能在模擬中被調整，以引擎目前生效的值為準。
+        route?.let { maxLaps = it.maxLaps }
         val lap = when {
             route == null -> 0
             maxLaps > 0 -> (route.lapsCompleted + 1).coerceAtMost(maxLaps)
