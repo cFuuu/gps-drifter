@@ -1,17 +1,23 @@
 package io.github.cfuuu.gpsdrifter.ui.map
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -37,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.settings.RoutePlanning
@@ -197,9 +204,13 @@ private fun ChoiceRow(
 private const val MAX_CUSTOM_LAPS = 999
 private const val MAX_LAP_DIGITS = 3
 
+// 圈數列各晶片的寬度權重（數字晶片為 1）。
+private const val UNLIMITED_WEIGHT = 1.6f
+private const val CUSTOM_WEIGHT = 2.6f
+private val LAP_CHIP_CORNER = 8.dp
+
 /** 圈數：常用的幾個值加上「自訂」；目前圈數不在常用值內時，自訂晶片顯示該值並為選取狀態。 */
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
 private fun LapsRow(vm: DriftViewModel, enabled: Boolean) {
     var dialogOpen by rememberSaveable { mutableStateOf(false) }
     val custom = vm.routeLaps !in LAP_CHOICES
@@ -207,43 +218,29 @@ private fun LapsRow(vm: DriftViewModel, enabled: Boolean) {
     val focusManager = LocalFocusManager.current
     Column {
         Text(stringResource(R.string.option_laps), style = MaterialTheme.typography.titleSmall)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
+        // 固定一排：寬度依權重分配，「自訂」要放得下「自訂 999」所以較寬。
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             LAP_CHOICES.forEach { laps ->
-                FilterChip(
+                LapChip(
+                    text = if (laps == 0) stringResource(R.string.option_unlimited) else "$laps",
                     selected = vm.routeLaps == laps,
                     enabled = enabled,
-                    onClick = { vm.routeLaps = laps },
-                    label = {
-                        Text(
-                            if (laps == 0) {
-                                stringResource(R.string.option_unlimited)
-                            } else {
-                                stringResource(R.string.option_laps_count, laps)
-                            }
-                        )
-                    }
-                )
+                    modifier = Modifier.weight(if (laps == 0) UNLIMITED_WEIGHT else 1f)
+                ) { vm.routeLaps = laps }
             }
-            FilterChip(
+            LapChip(
+                text = if (custom) {
+                    stringResource(R.string.option_custom_laps, vm.routeLaps)
+                } else {
+                    stringResource(R.string.option_custom)
+                },
                 selected = custom,
                 enabled = enabled,
-                onClick = {
-                    focusManager.clearFocus()
-                    dialogOpen = true
-                },
-                label = {
-                    Text(
-                        if (custom) {
-                            stringResource(R.string.option_custom_laps, vm.routeLaps)
-                        } else {
-                            stringResource(R.string.option_custom)
-                        }
-                    )
-                }
-            )
+                modifier = Modifier.weight(CUSTOM_WEIGHT)
+            ) {
+                focusManager.clearFocus()
+                dialogOpen = true
+            }
         }
     }
     if (dialogOpen) {
@@ -251,6 +248,33 @@ private fun LapsRow(vm: DriftViewModel, enabled: Boolean) {
             vm.routeLaps = laps
             dialogOpen = false
         }
+    }
+}
+
+/**
+ * 圈數列的單一選項：外觀比照晶片（選取時填色），但用留白較小的外框按鈕，
+ * 因為晶片內建的左右留白太大，一排擠五個時連一位數都放不下。寬度由 [modifier]（權重）決定。
+ */
+@Composable
+private fun LapChip(text: String, selected: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(FilterChipDefaults.Height),
+        shape = RoundedCornerShape(LAP_CHIP_CORNER),
+        colors = if (selected) {
+            ButtonDefaults.outlinedButtonColors(
+                containerColor = scheme.secondaryContainer,
+                contentColor = scheme.onSecondaryContainer
+            )
+        } else {
+            ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSurfaceVariant)
+        },
+        border = if (selected) null else BorderStroke(1.dp, scheme.outlineVariant),
+        contentPadding = PaddingValues(horizontal = 4.dp)
+    ) {
+        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
     }
 }
 
