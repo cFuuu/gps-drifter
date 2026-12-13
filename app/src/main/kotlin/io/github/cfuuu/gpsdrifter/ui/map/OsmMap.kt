@@ -32,7 +32,7 @@ data class CameraJump(val target: GeoPoint, val version: Int)
 /** 地圖底圖：圖層與是否使用深色濾鏡。 */
 data class MapStyle(val layer: MapLayer, val dark: Boolean)
 
-/** 地圖上要畫的東西：中心點與半徑、路徑點、路線、目前的模擬位置，以及種花熱區（null 為不顯示）。 */
+/** 地圖上要畫的東西：中心點與半徑、路徑點、路線、目前的模擬位置，種花熱區（null 為不顯示），以及蘑菇點與提醒半徑。 */
 data class MapOverlays(
     val center: GeoPoint?,
     val radiusMeters: Double?,
@@ -40,8 +40,13 @@ data class MapOverlays(
     val path: List<GeoPoint>?,
     val livePoint: GeoPoint?,
     val closedRoute: Boolean,
-    val coverage: Map<FlowerCell, Int>? = null
+    val coverage: Map<FlowerCell, Int>? = null,
+    val mushrooms: List<MushroomMarker> = emptyList(),
+    val mushroomRadiusMeters: Double = 0.0
 )
+
+/** 地圖上的蘑菇點；[ready] 為 false 代表還在重生倒數。 */
+data class MushroomMarker(val point: GeoPoint, val ready: Boolean)
 
 /** 鏡頭：起始位置、跳轉要求、是否跟著模擬位置，以及鏡頭改變時的通知。 */
 class MapCamera(
@@ -234,6 +239,7 @@ private fun refresh(holder: MapHolder, style: MapStyle, overlays: MapOverlays, c
     applyStyle(map, style)
     map.overlays.removeAll { it !is MapEventsOverlay }
     overlays.coverage?.let { addCoverage(map, it) }
+    addMushrooms(map, overlays)
     addShapes(map, overlays)
     addPins(map, overlays, editing)
     overlays.livePoint?.let { addLivePin(map, it) }

@@ -91,6 +91,28 @@ class SettingsStore(context: Context) {
             prefs.edit { putInt("squad_size", value) }
         }
 
+    private var mushroomRadiusState by mutableIntStateOf(prefs.getInt("mushroom_radius", DEFAULT_MUSHROOM_RADIUS))
+
+    /** 模擬中靠近蘑菇點多近（公尺）發提醒，預設 40；超出範圍的值忽略。 */
+    var mushroomRadiusMeters: Int
+        get() = mushroomRadiusState
+        set(value) {
+            if (value !in MUSHROOM_RADIUS_RANGE) return
+            mushroomRadiusState = value
+            prefs.edit { putInt("mushroom_radius", value) }
+        }
+
+    private var mushroomRespawnState by mutableIntStateOf(prefs.getInt("mushroom_respawn", DEFAULT_MUSHROOM_RESPAWN))
+
+    /** 蘑菇打完後幾分鐘重生（社群資料約 5 分鐘），預設 5；超出範圍的值忽略。 */
+    var mushroomRespawnMinutes: Int
+        get() = mushroomRespawnState
+        set(value) {
+            if (value !in MUSHROOM_RESPAWN_RANGE) return
+            mushroomRespawnState = value
+            prefs.edit { putInt("mushroom_respawn", value) }
+        }
+
     var stepSyncEnabled by mutableStateOf(prefs.getBoolean("step_sync", false))
         private set
     var strideMeters by mutableDoubleStateOf(
@@ -132,4 +154,11 @@ class SettingsStore(context: Context) {
 
     private inline fun <reified E : Enum<E>> enumPref(key: String, default: E): E =
         prefs.getString(key, null)?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
+
+    companion object {
+        const val DEFAULT_MUSHROOM_RADIUS = 40
+        const val DEFAULT_MUSHROOM_RESPAWN = 5
+        val MUSHROOM_RADIUS_RANGE = 10..600
+        val MUSHROOM_RESPAWN_RANGE = 1..1440
+    }
 }

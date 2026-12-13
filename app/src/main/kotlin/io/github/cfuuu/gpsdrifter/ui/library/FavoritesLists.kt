@@ -138,7 +138,7 @@ internal fun formatPoint(point: GeoPoint): String = "%.5f, %.5f".format(Locale.U
 private fun formatTime(atMs: Long): String = SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date(atMs))
 
 @Composable
-private fun <T> CardList(items: List<T>, emptyRes: Int, key: (T) -> Any, content: @Composable (T) -> Unit) {
+internal fun <T> CardList(items: List<T>, emptyRes: Int, key: (T) -> Any, content: @Composable (T) -> Unit) {
     if (items.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             Text(stringResource(emptyRes), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
@@ -151,7 +151,7 @@ private fun <T> CardList(items: List<T>, emptyRes: Int, key: (T) -> Any, content
 }
 
 @Composable
-private fun EntryCard(title: String, subtitle: String, onClick: () -> Unit, actions: List<MenuAction>) {
+internal fun EntryCard(title: String, subtitle: String, onClick: () -> Unit, actions: List<MenuAction>) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),

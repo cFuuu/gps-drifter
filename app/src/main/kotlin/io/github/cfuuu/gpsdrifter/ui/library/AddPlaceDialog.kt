@@ -20,16 +20,21 @@ import java.util.Locale
 
 private fun coordinateText(value: Double?): String = if (value == null) "" else String.format(Locale.US, "%.5f", value)
 
-/** Adds a place by typing its coordinates; 座標預設帶入 [defaultPoint]（地圖中心）。 */
+/** Adds a place by typing its coordinates; 座標預設帶入 [defaultPoint]（地圖中心），[title] 可改成新增蘑菇點。 */
 @Composable
-internal fun AddPlaceDialog(defaultPoint: GeoPoint?, onConfirm: (String, GeoPoint) -> Unit, onDismiss: () -> Unit) {
+internal fun AddPlaceDialog(
+    defaultPoint: GeoPoint?,
+    onConfirm: (String, GeoPoint) -> Unit,
+    onDismiss: () -> Unit,
+    title: Int = R.string.add_place
+) {
     var name by rememberSaveable { mutableStateOf("") }
     var lat by rememberSaveable { mutableStateOf(coordinateText(defaultPoint?.latitude)) }
     var lon by rememberSaveable { mutableStateOf(coordinateText(defaultPoint?.longitude)) }
     val point = GeoPoint.parseOrNull(lat, lon)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.add_place)) },
+        title = { Text(stringResource(title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
