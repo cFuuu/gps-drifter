@@ -23,6 +23,13 @@
     <string name="stop_warn_confirm">仍要停止</string>
     <string name="settings_cooldown">移動冷卻提醒</string>
     <string name="settings_cooldown_desc">依移動距離顯示建議等待的時間，並在停止前提醒位置會跳回。只能讓移動看起來更自然，不保證不被偵測。</string>
+    <string name="settings_flower">種花覆蓋熱區</string>
+    <string name="settings_flower_desc">在地圖上顯示近 7 天模擬走過的種花格子（放大地圖才看得到）。只用本 App 自己的軌跡與社群整理的規則估算，僅供參考。</string>
+    <string name="settings_flower_squad">隊伍隻數（1–40）</string>
+    <plurals name="settings_flower_summary">
+        <item quantity="other">近 7 天覆蓋 %1$d 格，其中 %2$d%% 種過不只一次</item>
+    </plurals>
+    <string name="settings_flower_clear">清除軌跡</string>
 
     <!-- Simulation progress -->
     <string name="run_summary">%1$s · %2$s · %3$.1f km/h</string>

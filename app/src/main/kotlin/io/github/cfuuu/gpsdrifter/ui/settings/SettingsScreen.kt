@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PictureInPicture
@@ -31,15 +33,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import io.github.cfuuu.gpsdrifter.R
@@ -48,11 +54,17 @@ import io.github.cfuuu.gpsdrifter.data.map.MapLayer
 import io.github.cfuuu.gpsdrifter.data.settings.RoutePlanning
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.data.settings.ThemeMode
+import io.github.cfuuu.gpsdrifter.data.track.TrackLog
 import io.github.cfuuu.gpsdrifter.service.MockLocationState
 import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
 import io.github.cfuuu.gpsdrifter.ui.map.openOverlaySettings
 import io.github.cfuuu.gpsdrifter.ui.map.rememberCanDrawOverlays
+import io.github.cfuuu.gpsdrifter.ui.map.rememberFlowerCoverage
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(settings: SettingsStore) {
@@ -110,6 +122,8 @@ fun SettingsScreen(settings: SettingsStore) {
                     Switch(checked = settings.cooldownEnabled, onCheckedChange = settings::updateCooldownEnabled)
                 }
             }
+
+            FlowerCoverageCard(settings)
 
             SettingsCard(Icons.Filled.Tune, R.string.settings_drift) {
                 for ((value, label) in listOf(
@@ -206,6 +220,63 @@ private fun FloatingControlsCard(settings: SettingsStore) {
             TextButton(onClick = { openOverlaySettings(context) }) {
                 Text(stringResource(R.string.settings_floating_grant))
             }
+        }
+    }
+}
+
+private const val PERCENT = 100
+
+/** 種花覆蓋熱區：地圖顯示開關、隊伍隻數、近 7 天統計與清除軌跡。 */
+@Composable
+private fun FlowerCoverageCard(settings: SettingsStore) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var squadText by remember { mutableStateOf(settings.squadSize.toString()) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+    val running = MockLocationState.status is MockLocationStatus.Running
+    val coverage = rememberFlowerCoverage(enabled = true, settings.squadSize, running, refreshKey)
+    SettingsCard(Icons.Filled.LocalFlorist, R.string.settings_flower) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.settings_flower_desc),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f)
+            )
+            Switch(checked = settings.flowerHeatmap, onCheckedChange = { settings.flowerHeatmap = it })
+        }
+        OutlinedTextField(
+            value = squadText,
+            onValueChange = {
+                squadText = it
+                it.trim().toIntOrNull()?.let { size -> settings.squadSize = size }
+            },
+            label = { Text(stringResource(R.string.settings_flower_squad)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+        coverage?.let { result ->
+            val repeatPercent = (result.repeatRatio * PERCENT).roundToInt()
+            Text(
+                pluralStringResource(
+                    R.plurals.settings_flower_summary,
+                    result.coveredCells,
+                    result.coveredCells,
+                    repeatPercent
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+        TextButton(
+            onClick = {
+                scope.launch {
+                    withContext(Dispatchers.IO) { TrackLog(context.applicationContext).clear() }
+                    refreshKey++
+                }
+            }
+        ) {
+            Text(stringResource(R.string.settings_flower_clear))
         }
     }
 }

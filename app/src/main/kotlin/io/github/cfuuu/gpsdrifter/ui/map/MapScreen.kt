@@ -96,6 +96,7 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
     val running = status as? MockLocationStatus.Running
     val savedCamera = remember { settings.savedCamera() }
     val cooldownStore = remember { CooldownStore(context) }
+    val coverage = rememberFlowerCoverage(settings.flowerHeatmap, settings.squadSize, running != null)
 
     var message by remember { mutableStateOf<Int?>(null) }
     var saving by remember { mutableStateOf<SaveTarget?>(null) }
@@ -296,7 +297,8 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                 anchors = vm.anchors,
                 path = vm.roadPath,
                 livePoint = running?.point,
-                closedRoute = vm.mode == DriftMode.ROUTE_LOOP
+                closedRoute = vm.mode == DriftMode.ROUTE_LOOP,
+                coverage = coverage?.visits
             ),
             camera = MapCamera(
                 initialCenter = running?.point ?: vm.center ?: vm.anchors.firstOrNull()

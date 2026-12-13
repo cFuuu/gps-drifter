@@ -14,6 +14,7 @@ import androidx.core.app.ServiceCompat
 import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
 import io.github.cfuuu.gpsdrifter.data.health.StepLog
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
+import io.github.cfuuu.gpsdrifter.data.track.TrackLog
 import io.github.cfuuu.gpsdrifter.simulation.DriftSpec
 import io.github.cfuuu.gpsdrifter.simulation.GeoMath
 import io.github.cfuuu.gpsdrifter.simulation.JoystickDrift
@@ -38,8 +39,9 @@ class MockLocationService : Service() {
     private var engine: PausableDrift? = null
     private var lastTickMs = 0L
 
-    // 畫面進度與冷卻時間用的最後位置紀錄
-    private val tracker by lazy { SessionTracker(CooldownStore(this)) }
+    // 畫面進度、冷卻時間用的最後位置紀錄，以及種花分析用的軌跡
+    private val trackLog by lazy { TrackLog(this) }
+    private val tracker by lazy { SessionTracker(CooldownStore(this), trackLog) }
     private val joystick by lazy { JoystickOverlay(this) }
 
     private val notifications by lazy { ServiceNotifications(this) }
@@ -119,7 +121,11 @@ class MockLocationService : Service() {
                 fail(MockLocationStatus.NeedsMockApp, e)
                 return
             }
-            if (now - lastFlushMs >= STEP_FLUSH_INTERVAL_MS) flushSteps()
+            if (now - lastFlushMs >= STEP_FLUSH_INTERVAL_MS) {
+                flushSteps()
+                // 軌跡在背景寫入，和步數同一個節奏。
+                trackLog.flushIn(ioScope)
+            }
             handler.postDelayed(this, PUSH_INTERVAL_MS)
         }
     }
@@ -283,6 +289,8 @@ class MockLocationService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(pushTick)
         flushSteps()
+        // 停止時直接寫入，畫面接著讀取時才看得到最後一段。
+        trackLog.flush()
         stopRequests.cancel()
         joystick.hide()
         overlay.hide()

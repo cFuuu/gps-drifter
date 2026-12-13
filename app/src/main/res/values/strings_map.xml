@@ -23,6 +23,14 @@
     <string name="stop_warn_confirm">Stop anyway</string>
     <string name="settings_cooldown">Movement cooldown</string>
     <string name="settings_cooldown_desc">Shows how long to wait after a big jump (by distance), and warns before stopping. It only makes movement look more natural and does not guarantee you will not be detected.</string>
+    <string name="settings_flower">Flower planting heatmap</string>
+    <string name="settings_flower_desc">Shows the cells your simulated walks covered in the last 7 days (zoom in to see them). Uses only this app\'s own track and community-documented rules, so it is an estimate.</string>
+    <string name="settings_flower_squad">Squad size (1–40)</string>
+    <plurals name="settings_flower_summary">
+        <item quantity="one">Last 7 days: %1$d cell, %2$d%% planted more than once</item>
+        <item quantity="other">Last 7 days: %1$d cells, %2$d%% planted more than once</item>
+    </plurals>
+    <string name="settings_flower_clear">Clear track</string>
 
     <!-- Simulation progress -->
     <string name="run_summary">%1$s · %2$s · %3$.1f km/h</string>
