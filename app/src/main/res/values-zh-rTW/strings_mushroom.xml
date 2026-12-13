@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mushroom_tab">蘑菇 (%1$d)</string>
+    <string name="mushroom_tab">蘑菇</string>
     <string name="empty_mushrooms">尚無蘑菇點\n按右下角新增，或匯入文字／CSV 檔（一行一點：名稱,緯度,經度）</string>
     <string name="add_mushroom">新增蘑菇點</string>
     <string name="save_as_mushroom">存成蘑菇點</string>

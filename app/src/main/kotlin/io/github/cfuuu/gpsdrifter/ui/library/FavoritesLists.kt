@@ -47,7 +47,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val LIST_PADDING = PaddingValues(16.dp)
+// 清單上方已有數量列（ListHeader），頂端只留一點間距。
+private val LIST_PADDING = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp)
 
 @Composable
 internal fun PlacesList(

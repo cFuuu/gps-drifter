@@ -57,8 +57,8 @@
     <string name="error_generic">無法啟動：%1$s</string>
 
     <!-- Favorites -->
-    <string name="favorite_places">地點 (%1$d)</string>
-    <string name="saved_routes">路線 (%1$d)</string>
+    <string name="favorite_places">地點</string>
+    <string name="saved_routes">路線</string>
     <string name="empty_places">尚無喜好地點\n可在地圖點擊「收藏此點」或按右下角新增</string>
     <string name="empty_routes">尚無已存路線\n在地圖新增路徑點後，點擊「儲存路線」</string>
     <string name="route_points">%1$d 個點</string>

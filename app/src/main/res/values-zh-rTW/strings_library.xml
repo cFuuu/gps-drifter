@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="recent_items">最近 (%1$d)</string>
+    <string name="recent_items">最近</string>
+    <plurals name="count_places">
+        <item quantity="other">共 %1$d 個地點</item>
+    </plurals>
+    <plurals name="count_routes">
+        <item quantity="other">共 %1$d 條路線</item>
+    </plurals>
+    <plurals name="count_recents">
+        <item quantity="other">共 %1$d 筆紀錄</item>
+    </plurals>
+    <plurals name="count_mushrooms">
+        <item quantity="other">共 %1$d 個蘑菇點</item>
+    </plurals>
     <string name="empty_recents">尚無最近使用紀錄\n開始模擬過的地點與路線會顯示在這裡</string>
     <string name="recent_route_loop">%1$d 個點 · 循環</string>
     <string name="recent_route_ping_pong">%1$d 個點 · 來回</string>
