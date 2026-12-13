@@ -69,8 +69,8 @@ class MockLocationService : Service() {
         }
     }
 
-    /** 已經通知過的抵達次數，和路線引擎的 arrivals 比對有沒有新抵達。 */
-    private var notifiedArrivals = 0
+    /** 抵達各點與跑完全程的通知。 */
+    private val routeNotifier by lazy { RouteNotifier(notifications) }
 
     // 通知上的「停止」：位置會跳回時先請使用者再按一次確認
     private val stopRequests by lazy {
@@ -104,10 +104,7 @@ class MockLocationService : Service() {
                 val progress = tracker.progress(previous, sample, current)
                 tracker.recordFix(sample.point, now)
                 val route = current.moving as? RoutePatrolDrift
-                if (route != null && route.arrivals != notifiedArrivals) {
-                    notifiedArrivals = route.arrivals
-                    notifications.showArrival(route.lastArrivedIndex + 1, route.isWaiting)
-                }
+                route?.let { routeNotifier.update(it, current.isPaused) }
                 val status = MockLocationStatus.Running(
                     sample.point,
                     current.isPaused,
@@ -197,7 +194,7 @@ class MockLocationService : Service() {
         targetKmh = spec.speedKmh()
         overlaySpeedKmh = null
         showOverlay = intent.getBooleanExtra(EXTRA_OVERLAY, false) && overlay.show()
-        notifiedArrivals = 0
+        routeNotifier.reset()
         notifications.cancelArrival()
         val initialProgress = tracker.start(spec)
         lastTickMs = SystemClock.elapsedRealtime()
