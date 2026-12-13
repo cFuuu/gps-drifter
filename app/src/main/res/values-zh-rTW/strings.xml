@@ -95,6 +95,15 @@
     <string name="settings_steps_desc">僅限固定周邊（半徑大於 0）與路線，記錄會標記為手動輸入。</string>
     <string name="settings_hc_unavailable">此裝置無法使用 Health Connect。</string>
     <string name="settings_stride">步幅（公尺）</string>
+    <string name="manual_steps">手動增加步數</string>
+    <string name="manual_steps_count">步數</string>
+    <string name="manual_steps_hint">輸入 1～%1$d 步，會以每分鐘 100 步從現在往前分配時間。</string>
+    <string name="manual_steps_preview">約 %1$d 分鐘、%2$s；從現在往前分配，並避開已寫入的時段。</string>
+    <string name="manual_steps_add">新增</string>
+    <string name="manual_steps_added">已寫入 %1$d 步（%2$s–%3$s）</string>
+    <string name="manual_steps_no_permission">尚未允許寫入 Health Connect</string>
+    <string name="manual_steps_no_room">今天已經沒有足夠的空檔可以放這些步數</string>
+    <string name="manual_steps_failed">寫入 Health Connect 失敗</string>
     <string name="settings_note">Android 一律會標記模擬位置，其他 App 仍可偵測到。</string>
     <string name="health_rationale">GPS Drifter 可將模擬行走的步數與距離寫入 Health Connect，每一筆都會標記為「手動輸入」。你可以隨時在設定中關閉。</string>
 
