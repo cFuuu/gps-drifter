@@ -376,7 +376,8 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             onConfirm = { name ->
                 when (target) {
                     SaveTarget.PLACE -> vm.center?.let { library.addPlace(name, it) }
-                    SaveTarget.ROUTE -> (vm.roadPath ?: vm.anchors).takeIf { it.size >= 2 }?.let {
+                    // 只存標記的路徑點；載入時會再依目前的規劃方式沿道路重新規劃。
+                    SaveTarget.ROUTE -> vm.anchors.takeIf { it.size >= 2 }?.let {
                         val pattern = if (vm.mode ==
                             DriftMode.ROUTE_PING_PONG
                         ) {
