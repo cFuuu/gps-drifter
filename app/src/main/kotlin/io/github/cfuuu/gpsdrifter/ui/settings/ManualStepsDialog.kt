@@ -1,7 +1,8 @@
 package io.github.cfuuu.gpsdrifter.ui.settings
 
+import android.content.ActivityNotFoundException
 import android.content.Context
-import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,6 +22,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.PermissionController
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.health.StepLog
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
@@ -46,6 +49,18 @@ internal fun ManualStepsButton(settings: SettingsStore) {
     // 寫入期間對話框可能已關閉，協程放在按鈕這層，不會跟著對話框被取消。
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<Long?>(null) }
+    var result by remember { mutableStateOf<ManualResult?>(null) }
+    fun add(steps: Long) {
+        scope.launch { result = addManualSteps(context, steps, settings.strideMeters) }
+    }
+    // 讀取步數權限只在補登時要求；拒絕也照樣補登，結果會提醒可能被其他來源蓋掉。
+    val readPermission = rememberLauncherForActivityResult(
+        PermissionController.createRequestPermissionResultContract()
+    ) {
+        pending?.let(::add)
+        pending = null
+    }
     OutlinedButton(onClick = { open = true }, enabled = settings.stepSyncEnabled) {
         Text(stringResource(R.string.manual_steps))
     }
@@ -56,11 +71,47 @@ internal fun ManualStepsButton(settings: SettingsStore) {
             onConfirm = { steps ->
                 open = false
                 scope.launch {
-                    val message = addManualSteps(context, steps, settings.strideMeters)
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    if (StepSync(context).canReadSteps()) {
+                        add(steps)
+                    } else {
+                        pending = steps
+                        readPermission.launch(setOf(StepSync.READ_STEPS))
+                    }
                 }
             }
         )
+    }
+    result?.let { ManualResultDialog(it) { result = null } }
+}
+
+/** 補登結果；寫入成功時提供「在 Health Connect 查看」。 */
+private class ManualResult(val message: String, val written: Boolean)
+
+@Composable
+private fun ManualResultDialog(result: ManualResult, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(result.message) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },
+        dismissButton = if (result.written) {
+            {
+                TextButton(onClick = {
+                    openHealthConnectData(context)
+                    onDismiss()
+                }) { Text(stringResource(R.string.manual_steps_view)) }
+            }
+        } else {
+            null
+        }
+    )
+}
+
+private fun openHealthConnectData(context: Context) {
+    try {
+        context.startActivity(HealthConnectClient.getHealthConnectManageDataIntent(context))
+    } catch (_: ActivityNotFoundException) {
+        // 沒有 Health Connect 的資料管理頁時，結果訊息已寫出時段。
     }
 }
 
@@ -86,7 +137,8 @@ private fun ManualStepsDialog(strideMeters: Double, onDismiss: () -> Unit, onCon
                     } else {
                         stringResource(
                             R.string.manual_steps_preview,
-                            (ManualSteps.durationMs(steps) / MS_PER_MINUTE).toInt(),
+                            // 無條件進位，少量步數也至少顯示 1 分鐘。
+                            ((ManualSteps.durationMs(steps) + MS_PER_MINUTE - 1) / MS_PER_MINUTE).toInt(),
                             Formatting.distance(steps * strideMeters)
                         )
                     },
@@ -105,36 +157,46 @@ private fun ManualStepsDialog(strideMeters: Double, onDismiss: () -> Unit, onCon
     )
 }
 
-/** 從現在往前找空檔寫入 Health Connect（標記為手動輸入），回傳要顯示給使用者的結果。 */
-private suspend fun addManualSteps(context: Context, steps: Long, strideMeters: Double): String {
+/**
+ * 從現在往前找空檔寫入 Health Connect（標記為手動輸入）。
+ * 有讀取權限時避開當天所有來源已記錄步數的時段：Health Connect 同一時段只計入優先的來源，重疊會被蓋掉。
+ */
+private suspend fun addManualSteps(context: Context, steps: Long, strideMeters: Double): ManualResult {
     val sync = StepSync(context)
     val allowed = sync.hasPermission()
     val log = StepLog(context)
     val now = System.currentTimeMillis()
-    val span = if (allowed) planSpan(log, steps, now) else null
+    val zone = ZoneId.systemDefault()
+    val dayStart = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+    val others = if (allowed && sync.canReadSteps()) {
+        sync.stepSpans(Instant.ofEpochMilli(dayStart), Instant.ofEpochMilli(now))
+    } else {
+        null
+    }
+    val span = if (allowed) planSpan(log.recent(now) + others.orEmpty(), steps, now, dayStart) else null
     val written = span != null &&
         sync.write(Instant.ofEpochMilli(span.startMs), Instant.ofEpochMilli(span.endMs), steps, steps * strideMeters)
-    if (written) log.record(span!!, now)
-    val clock = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
-    return when {
+    if (written) log.record(span, now)
+    val clock = DateTimeFormatter.ofPattern("HH:mm").withZone(zone)
+    val message = when {
         written -> context.getString(
             R.string.manual_steps_added,
             steps.toInt(),
-            clock.format(Instant.ofEpochMilli(span!!.startMs)),
+            clock.format(Instant.ofEpochMilli(span.startMs)),
             clock.format(Instant.ofEpochMilli(span.endMs))
         )
         !allowed -> context.getString(R.string.manual_steps_no_permission)
         span == null -> context.getString(R.string.manual_steps_no_room)
         else -> context.getString(R.string.manual_steps_failed)
     }
+    val note = if (written && others == null) "\n\n" + context.getString(R.string.manual_steps_no_read) else ""
+    return ManualResult(message + note, written)
 }
 
-/** 今天之內、避開已寫入時段與進行中模擬的最晚時段；放不下回傳 null。 */
-private fun planSpan(log: StepLog, steps: Long, now: Long): TimeSpan? {
-    val zone = ZoneId.systemDefault()
-    val dayStart = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+/** 今天之內、避開 [busy] 與進行中模擬的最晚時段；放不下回傳 null。 */
+private fun planSpan(busy: List<TimeSpan>, steps: Long, now: Long, dayStart: Long): TimeSpan? {
     // 模擬中的步數還在累積、尚未寫入，這段時間也要避開。
     val running = MockLocationState.status as? MockLocationStatus.Running
     val session = running?.progress?.startedAtMs?.takeIf { it in 1 until now }?.let { TimeSpan(it, now) }
-    return ManualSteps.place(steps, now, log.recent(now) + listOfNotNull(session), dayStart)
+    return ManualSteps.place(steps, now, busy + listOfNotNull(session), dayStart)
 }
