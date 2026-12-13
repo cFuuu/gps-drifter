@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -209,6 +210,9 @@ private const val UNLIMITED_WEIGHT = 1.6f
 private const val CUSTOM_WEIGHT = 2.6f
 private val LAP_CHIP_CORNER = 8.dp
 
+// 晶片高 32dp、觸控區 48dp，上下各多 8dp。
+private val LAP_ROW_VERTICAL_PADDING = 8.dp
+
 /** 圈數：常用的幾個值加上「自訂」；目前圈數不在常用值內時，自訂晶片顯示該值並為選取狀態。 */
 @Composable
 private fun LapsRow(vm: DriftViewModel, enabled: Boolean) {
@@ -219,7 +223,11 @@ private fun LapsRow(vm: DriftViewModel, enabled: Boolean) {
     Column {
         Text(stringResource(R.string.option_laps), style = MaterialTheme.typography.titleSmall)
         // 固定一排：寬度依權重分配，「自訂」要放得下「自訂 999」所以較寬。
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        // 上下補上晶片原有的觸控留白，與其他選項列的間距一致。
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = LAP_ROW_VERTICAL_PADDING)
+        ) {
             LAP_CHOICES.forEach { laps ->
                 LapChip(
                     text = if (laps == 0) stringResource(R.string.option_unlimited) else "$laps",
