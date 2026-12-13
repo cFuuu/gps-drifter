@@ -193,8 +193,6 @@ private class OverlayViews(private val context: Context) {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         addView(toggle)
-        // 展開時把收合鈕推到右邊；收合時寬度為 0。
-        addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
         addView(expand)
     }
     val info = text(TEXT_SP)
@@ -212,7 +210,8 @@ private class OverlayViews(private val context: Context) {
     }
     val root = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(ICON_DP)))
+        // 第一列只包住兩個按鈕的寬度（收合時就是膠囊鈕），不要撐滿整個螢幕寬。
+        addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(ICON_DP)))
         addView(details)
     }
     private var targetAlpha = 1f
