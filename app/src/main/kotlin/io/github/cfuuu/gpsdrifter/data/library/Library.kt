@@ -11,6 +11,9 @@ data class FavoritePlace(val id: Long, val name: String, val point: GeoPoint)
 
 data class SavedRoute(val id: Long, val name: String, val waypoints: List<GeoPoint>, val patrol: PatrolMode)
 
+/** 蘑菇點；[clearedAtMs] 是最後一次標記「已打」的時間，沒有標記為 null。 */
+data class MushroomSpot(val id: Long, val name: String, val point: GeoPoint, val clearedAtMs: Long? = null)
+
 /** 最近使用的項目；[patrol] 為 null 代表單一地點，否則為路線。 */
 data class RecentItem(val id: Long, val atMs: Long, val waypoints: List<GeoPoint>, val patrol: PatrolMode?)
 
@@ -27,11 +30,14 @@ const val MAX_RECENTS = 30
 data class Library(
     val places: List<FavoritePlace> = emptyList(),
     val routes: List<SavedRoute> = emptyList(),
-    val recents: List<RecentItem> = emptyList()
+    val recents: List<RecentItem> = emptyList(),
+    val mushrooms: List<MushroomSpot> = emptyList()
 ) {
     /** A fresh id that no existing item uses. */
-    fun nextId(): Long =
-        (places.map { it.id } + routes.map { it.id } + recents.map { it.id }).maxOrNull()?.plus(1) ?: 1L
+    fun nextId(): Long {
+        val ids = places.map { it.id } + routes.map { it.id } + recents.map { it.id } + mushrooms.map { it.id }
+        return ids.maxOrNull()?.plus(1) ?: 1L
+    }
 
     /** 加入一筆最近使用：重複者移除舊的、新的放最前面，只保留最新 [MAX_RECENTS] 筆。 */
     fun withRecent(waypoints: List<GeoPoint>, patrol: PatrolMode?, atMs: Long): Library {
@@ -77,6 +83,16 @@ object LibraryCodec {
                 }
             )
         )
+        .put(
+            "mushrooms",
+            JSONArray(
+                library.mushrooms.map { spot ->
+                    JSONObject().put("id", spot.id).put("name", spot.name)
+                        .put("lat", spot.point.latitude).put("lon", spot.point.longitude)
+                        .also { o -> spot.clearedAtMs?.let { o.put("cleared", it) } }
+                }
+            )
+        )
         .toString()
 
     fun decode(json: String): Library = try {
@@ -84,7 +100,8 @@ object LibraryCodec {
         Library(
             places = root.optJSONArray("places").objects().mapNotNull(::place),
             routes = root.optJSONArray("routes").objects().mapNotNull(::route),
-            recents = root.optJSONArray("recents").objects().mapNotNull(::recent)
+            recents = root.optJSONArray("recents").objects().mapNotNull(::recent),
+            mushrooms = root.optJSONArray("mushrooms").objects().mapNotNull(::mushroom)
         )
     } catch (_: JSONException) {
         Library()
@@ -95,6 +112,19 @@ object LibraryCodec {
 
     private fun place(o: JSONObject): FavoritePlace? = try {
         FavoritePlace(o.getLong("id"), o.getString("name"), GeoPoint(o.getDouble("lat"), o.getDouble("lon")))
+    } catch (_: JSONException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    private fun mushroom(o: JSONObject): MushroomSpot? = try {
+        MushroomSpot(
+            o.getLong("id"),
+            o.getString("name"),
+            GeoPoint(o.getDouble("lat"), o.getDouble("lon")),
+            if (o.has("cleared")) o.getLong("cleared") else null
+        )
     } catch (_: JSONException) {
         null
     } catch (_: IllegalArgumentException) {

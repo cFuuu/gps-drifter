@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.MonitorHeart
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.filled.Route
@@ -57,6 +58,7 @@ import io.github.cfuuu.gpsdrifter.data.settings.ThemeMode
 import io.github.cfuuu.gpsdrifter.data.track.TrackLog
 import io.github.cfuuu.gpsdrifter.service.MockLocationState
 import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
+import io.github.cfuuu.gpsdrifter.service.MushroomAlarms
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
 import io.github.cfuuu.gpsdrifter.ui.map.openOverlaySettings
 import io.github.cfuuu.gpsdrifter.ui.map.rememberCanDrawOverlays
@@ -124,6 +126,7 @@ fun SettingsScreen(settings: SettingsStore) {
             }
 
             FlowerCoverageCard(settings)
+            MushroomCard(settings)
 
             SettingsCard(Icons.Filled.Tune, R.string.settings_drift) {
                 for ((value, label) in listOf(
@@ -278,6 +281,42 @@ private fun FlowerCoverageCard(settings: SettingsStore) {
         ) {
             Text(stringResource(R.string.settings_flower_clear))
         }
+    }
+}
+
+/** 蘑菇點：靠近提醒的半徑與重生時間；改重生時間時重新排定還在倒數的提醒。 */
+@Composable
+private fun MushroomCard(settings: SettingsStore) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var radiusText by remember { mutableStateOf(settings.mushroomRadiusMeters.toString()) }
+    var respawnText by remember { mutableStateOf(settings.mushroomRespawnMinutes.toString()) }
+    SettingsCard(Icons.Filled.NotificationsActive, R.string.settings_mushroom) {
+        Text(stringResource(R.string.settings_mushroom_desc), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(
+            value = radiusText,
+            onValueChange = {
+                radiusText = it
+                it.trim().toIntOrNull()?.let { meters -> settings.mushroomRadiusMeters = meters }
+            },
+            label = { Text(stringResource(R.string.settings_mushroom_radius)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = respawnText,
+            onValueChange = {
+                respawnText = it
+                val minutes = it.trim().toIntOrNull() ?: return@OutlinedTextField
+                settings.mushroomRespawnMinutes = minutes
+                scope.launch(Dispatchers.IO) { MushroomAlarms.rescheduleAll(context.applicationContext) }
+            },
+            label = { Text(stringResource(R.string.settings_mushroom_respawn)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

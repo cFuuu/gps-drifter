@@ -33,8 +33,11 @@ import androidx.compose.ui.unit.dp
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.library.FavoritePlace
 import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
+import io.github.cfuuu.gpsdrifter.data.library.MushroomSpot
 import io.github.cfuuu.gpsdrifter.data.library.RecentItem
 import io.github.cfuuu.gpsdrifter.data.library.SavedRoute
+import io.github.cfuuu.gpsdrifter.data.library.addMushroom
+import io.github.cfuuu.gpsdrifter.data.library.renameMushroom
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.ui.NameDialog
 import kotlinx.coroutines.launch
@@ -42,6 +45,7 @@ import kotlinx.coroutines.launch
 private const val TAB_PLACES = 0
 private const val TAB_ROUTES = 1
 private const val TAB_RECENTS = 2
+private const val TAB_MUSHROOMS = 3
 
 /** 讓 Snackbar 不被右下角 FAB 擋住的底部間距。 */
 private val FAB_CLEARANCE = 88.dp
@@ -50,6 +54,7 @@ private sealed interface Dialog {
     data class RenamePlace(val item: FavoritePlace) : Dialog
     data class RenameRoute(val item: SavedRoute) : Dialog
     data class Promote(val item: RecentItem) : Dialog
+    data class RenameMushroom(val item: MushroomSpot) : Dialog
 }
 
 internal class MenuAction(val labelRes: Int, val danger: Boolean = false, val onClick: () -> Unit)
@@ -85,10 +90,14 @@ fun FavoritesScreen(
                         GpxImportBar(gpx.importGpx)
                         RoutesList(store, undo, onLoadRoute, { dialog = Dialog.RenameRoute(it) }, gpx.exportRoute)
                     }
-                    else -> RecentsList(store, undo, onLoadRecent) { dialog = Dialog.Promote(it) }
+                    TAB_RECENTS -> RecentsList(store, undo, onLoadRecent) { dialog = Dialog.Promote(it) }
+                    else -> {
+                        MushroomImportBar(store, snackbar)
+                        MushroomsList(store, undo, onLoadPlace) { dialog = Dialog.RenameMushroom(it) }
+                    }
                 }
             }
-            if (tab == TAB_PLACES) {
+            if (hasFab(tab)) {
                 FloatingActionButton(
                     onClick = { adding = true },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
@@ -97,7 +106,7 @@ fun FavoritesScreen(
             SnackbarHost(
                 hostState = snackbar,
                 modifier = Modifier.align(Alignment.BottomCenter)
-                    .padding(bottom = if (tab == TAB_PLACES) FAB_CLEARANCE else 0.dp)
+                    .padding(bottom = if (hasFab(tab)) FAB_CLEARANCE else 0.dp)
             )
         }
     }
@@ -108,14 +117,18 @@ fun FavoritesScreen(
     if (adding) {
         AddPlaceDialog(
             defaultPoint = defaultPoint(),
+            title = if (tab == TAB_MUSHROOMS) R.string.add_mushroom else R.string.add_place,
             onConfirm = { name, point ->
-                store.addPlace(name, point)
+                if (tab == TAB_MUSHROOMS) store.addMushroom(name, point) else store.addPlace(name, point)
                 adding = false
             },
             onDismiss = { adding = false }
         )
     }
 }
+
+/** 有新增按鈕的分頁：地點與蘑菇。 */
+private fun hasFab(tab: Int) = tab == TAB_PLACES || tab == TAB_MUSHROOMS
 
 /** 顯示「已刪除」Snackbar；按下「復原」時呼叫 [onUndo]。 */
 internal fun interface UndoNotifier {
@@ -160,6 +173,11 @@ private fun FavoritesTabs(store: LibraryStore, tab: Int, onSelect: (Int) -> Unit
             onClick = { onSelect(TAB_RECENTS) },
             text = { Text(stringResource(R.string.recent_items, library.recents.size)) }
         )
+        Tab(
+            selected = tab == TAB_MUSHROOMS,
+            onClick = { onSelect(TAB_MUSHROOMS) },
+            text = { Text(stringResource(R.string.mushroom_tab, library.mushrooms.size)) }
+        )
     }
 }
 
@@ -169,6 +187,7 @@ private fun FavoritesNameDialog(store: LibraryStore, target: Dialog, onClose: ()
     val initial = when (target) {
         is Dialog.RenamePlace -> target.item.name
         is Dialog.RenameRoute -> target.item.name
+        is Dialog.RenameMushroom -> target.item.name
         is Dialog.Promote -> ""
     }
     NameDialog(
@@ -178,6 +197,7 @@ private fun FavoritesNameDialog(store: LibraryStore, target: Dialog, onClose: ()
             when (target) {
                 is Dialog.RenamePlace -> store.renamePlace(target.item.id, name)
                 is Dialog.RenameRoute -> store.renameRoute(target.item.id, name)
+                is Dialog.RenameMushroom -> store.renameMushroom(target.item.id, name)
                 is Dialog.Promote -> promote(store, target.item, name)
             }
             onClose()

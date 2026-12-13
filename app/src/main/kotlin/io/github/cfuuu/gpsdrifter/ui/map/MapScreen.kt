@@ -298,7 +298,9 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                 path = vm.roadPath,
                 livePoint = running?.point,
                 closedRoute = vm.mode == DriftMode.ROUTE_LOOP,
-                coverage = coverage?.visits
+                coverage = coverage?.visits,
+                mushrooms = mushroomMarkers(library, settings.mushroomRespawnMinutes),
+                mushroomRadiusMeters = settings.mushroomRadiusMeters.toDouble()
             ),
             camera = MapCamera(
                 initialCenter = running?.point ?: vm.center ?: vm.anchors.firstOrNull()

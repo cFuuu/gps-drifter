@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mushroom_tab">蘑菇 (%1$d)</string>
+    <string name="empty_mushrooms">尚無蘑菇點\n按右下角新增，或匯入文字／CSV 檔（一行一點：名稱,緯度,經度）</string>
+    <string name="add_mushroom">新增蘑菇點</string>
+    <string name="mushroom_import">匯入文字／CSV</string>
+    <plurals name="mushroom_imported">
+        <item quantity="other">已匯入 %1$d 個蘑菇點</item>
+    </plurals>
+    <string name="mushroom_default_name">蘑菇 %1$d</string>
+    <string name="mushroom_ready">可打</string>
+    <string name="mushroom_respawn_in">%1$s 後重生</string>
+    <string name="mushroom_mark_cleared">標記已打</string>
+    <string name="mushroom_unmark">取消標記</string>
+    <string name="mushroom_channel_name">蘑菇提醒</string>
+    <string name="mushroom_nearby_title">接近蘑菇點：%1$s</string>
+    <string name="mushroom_respawn_title">蘑菇已重生：%1$s</string>
+    <string name="mushroom_respawn_text">設定的重生倒數已結束。</string>
+    <string name="settings_mushroom">蘑菇提醒</string>
+    <string name="settings_mushroom_desc">模擬中靠近收藏的蘑菇點時提醒；標記已打後，倒數結束時提醒重生。蘑菇點只來自你自己輸入或匯入的座標。</string>
+    <string name="settings_mushroom_radius">提醒半徑（公尺，10–600）</string>
+    <string name="settings_mushroom_respawn">重生時間（分鐘，1–1440）</string>
+</resources>

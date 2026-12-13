@@ -74,6 +74,9 @@ class MockLocationService : Service() {
     /** 抵達各點與跑完全程的通知。 */
     private val routeNotifier by lazy { RouteNotifier(notifications) }
 
+    /** 靠近蘑菇點的提醒。 */
+    private val mushroomNotifier by lazy { MushroomNotifier(this) }
+
     // 通知上的「停止」：位置會跳回時先請使用者再按一次確認
     private val stopRequests by lazy {
         StopRequestHandler(this, handler) { text -> notifications.showRunning(engine?.isPaused == true, text) }
@@ -107,6 +110,7 @@ class MockLocationService : Service() {
                 tracker.recordFix(sample.point, now)
                 val route = current.moving as? RoutePatrolDrift
                 route?.let { routeNotifier.update(it, current.isPaused) }
+                mushroomNotifier.update(sample.point, System.currentTimeMillis())
                 val status = MockLocationStatus.Running(
                     sample.point,
                     current.isPaused,
@@ -125,6 +129,7 @@ class MockLocationService : Service() {
                 flushSteps()
                 // 軌跡在背景寫入，和步數同一個節奏。
                 trackLog.flushIn(ioScope)
+                mushroomNotifier.reload(ioScope)
             }
             handler.postDelayed(this, PUSH_INTERVAL_MS)
         }
@@ -201,6 +206,8 @@ class MockLocationService : Service() {
         overlaySpeedKmh = null
         showOverlay = intent.getBooleanExtra(EXTRA_OVERLAY, false) && overlay.show()
         routeNotifier.reset()
+        mushroomNotifier.reset()
+        mushroomNotifier.reload(ioScope)
         notifications.cancelArrival()
         val initialProgress = tracker.start(spec)
         lastTickMs = SystemClock.elapsedRealtime()

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mushroom_tab">Mushrooms (%1$d)</string>
+    <string name="empty_mushrooms">No mushroom spots yet\nTap + to add one, or import a text/CSV file (one spot per line: name,lat,lon)</string>
+    <string name="add_mushroom">Add mushroom spot</string>
+    <string name="mushroom_import">Import text/CSV</string>
+    <plurals name="mushroom_imported">
+        <item quantity="one">Imported %1$d mushroom spot</item>
+        <item quantity="other">Imported %1$d mushroom spots</item>
+    </plurals>
+    <string name="mushroom_default_name">Mushroom %1$d</string>
+    <string name="mushroom_ready">Ready</string>
+    <string name="mushroom_respawn_in">Respawns in %1$s</string>
+    <string name="mushroom_mark_cleared">Mark as cleared</string>
+    <string name="mushroom_unmark">Clear mark</string>
+    <string name="mushroom_channel_name">Mushroom reminders</string>
+    <string name="mushroom_nearby_title">Near mushroom: %1$s</string>
+    <string name="mushroom_respawn_title">Mushroom respawned: %1$s</string>
+    <string name="mushroom_respawn_text">The respawn countdown you set has finished.</string>
+    <string name="settings_mushroom">Mushroom reminders</string>
+    <string name="settings_mushroom_desc">While simulating, you get a reminder when you come near a mushroom spot you saved. After you mark one as cleared, you get a reminder when it respawns. Spots are only what you enter or import.</string>
+    <string name="settings_mushroom_radius">Reminder radius (m, 10–600)</string>
+    <string name="settings_mushroom_respawn">Respawn time (min, 1–1440)</string>
+</resources>

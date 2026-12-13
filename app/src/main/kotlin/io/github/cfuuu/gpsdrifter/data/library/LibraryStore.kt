@@ -10,7 +10,7 @@ import java.io.File
 
 /** Persists the [Library] as one JSON file in app-private storage (excluded from backups). */
 class LibraryStore(context: Context) {
-    private val file = File(context.filesDir, "library.json")
+    private val file = File(context.filesDir, FILE_NAME)
 
     var library by mutableStateOf(load())
         private set
@@ -45,9 +45,18 @@ class LibraryStore(context: Context) {
         }
     }
 
-    private fun load(): Library = try {
-        if (file.exists()) LibraryCodec.decode(file.readText()) else Library()
-    } catch (_: java.io.IOException) {
-        Library()
+    private fun load(): Library = read(file)
+
+    companion object {
+        private const val FILE_NAME = "library.json"
+
+        /** 不建立 Compose 狀態、直接讀出目前存的內容（給服務與廣播接收器使用）。 */
+        fun read(context: Context): Library = read(File(context.filesDir, FILE_NAME))
+
+        private fun read(file: File): Library = try {
+            if (file.exists()) LibraryCodec.decode(file.readText()) else Library()
+        } catch (_: java.io.IOException) {
+            Library()
+        }
     }
 }

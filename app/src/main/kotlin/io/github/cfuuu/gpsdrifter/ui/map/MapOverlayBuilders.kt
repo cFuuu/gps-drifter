@@ -31,6 +31,12 @@ private const val COVERAGE_MANY = 0xC8EC407A.toInt()
 private val COVERAGE_COLORS = intArrayOf(COVERAGE_ONCE, COVERAGE_TWICE, COVERAGE_MANY)
 private const val COVERAGE_MIN_ZOOM = 16.0
 
+// 蘑菇點：可打（橘）、重生倒數中（灰）。
+private const val MUSHROOM_READY_FILL = 0x40FF9800
+private const val MUSHROOM_READY_STROKE = 0xD0FF9800.toInt()
+private const val MUSHROOM_WAIT_FILL = 0x309E9E9E
+private const val MUSHROOM_WAIT_STROKE = 0xA09E9E9E.toInt()
+
 internal fun applyStyle(map: MapView, style: MapStyle) {
     if (map.tag != style.layer) {
         map.setTileSource(style.layer.tileSource())
@@ -77,6 +83,19 @@ private class CoverageOverlay(private val visits: Map<FlowerCell, Int>) : Overla
                 maxOf(sw.y, ne.y).toFloat(),
                 paint
             )
+        }
+    }
+}
+
+/** 蘑菇點：畫出提醒半徑的圓，可打的是橘色，重生倒數中是灰色。 */
+internal fun addMushrooms(map: MapView, overlays: MapOverlays) {
+    overlays.mushrooms.forEach { marker ->
+        map.overlays += Polygon(map).apply {
+            points = Polygon.pointsAsCircle(marker.point.toOsm(), overlays.mushroomRadiusMeters)
+            fillPaint.color = if (marker.ready) MUSHROOM_READY_FILL else MUSHROOM_WAIT_FILL
+            outlinePaint.color = if (marker.ready) MUSHROOM_READY_STROKE else MUSHROOM_WAIT_STROKE
+            outlinePaint.strokeWidth = CENTER_STROKE_WIDTH
+            setOnClickListener { _, _, _ -> false }
         }
     }
 }
