@@ -14,7 +14,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -57,7 +56,6 @@ internal fun ControlCard(
     val running = status as? MockLocationStatus.Running
     val editable = running == null
     SheetAutoLevel(actions.sheet, running != null, message != null || status.isProblem())
-    SideEffect { actions.sheet.peekHeight = if (running != null) RUNNING_PEEK_HEIGHT else IDLE_PEEK_HEIGHT }
 
     val context = LocalContext.current
     val store = remember { CooldownStore(context) }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -48,9 +50,8 @@ import kotlinx.coroutines.launch
 /** 底部面板的三個停靠高度。 */
 enum class SheetLevel { PEEK, HALF, FULL }
 
-/** 收合時的高度：閒置只放圖示、摘要與按鈕；模擬中還要多放幾行狀態。 */
-internal val IDLE_PEEK_HEIGHT = 208.dp
-internal val RUNNING_PEEK_HEIGHT = 256.dp
+/** 還沒量到標題與底部高度前暫用的收合高度。 */
+private val FALLBACK_PEEK_HEIGHT = 208.dp
 private val TOP_RESERVE = 80.dp
 private val FLOATING_GAP = 8.dp
 private val BODY_GAP = 8.dp
@@ -79,8 +80,11 @@ data class SheetHeights(val peek: Float, val half: Float, val full: Float) {
 /** 面板狀態：可拖曳的高度與目前停靠層級；拖曳放開時吸附到最近層級。 */
 @Stable
 class SheetState(initial: SheetLevel) {
-    /** 收合層級的高度，依是否正在模擬由外部設定。 */
-    var peekHeight by mutableStateOf(IDLE_PEEK_HEIGHT)
+    /** 握把加標題列的實際高度（px）。 */
+    var headerPx by mutableFloatStateOf(0f)
+
+    /** 底部狀態與按鈕的實際高度（px）；收合高度 = 標題 + 底部，內容多一行也不會被切掉。 */
+    var footerPx by mutableFloatStateOf(0f)
 
     /** 面板內容（不含固定的標題與按鈕）的實際高度，用來讓展開高度貼合內容。 */
     var bodyContentPx by mutableFloatStateOf(0f)
@@ -92,11 +96,18 @@ class SheetState(initial: SheetLevel) {
     private var heights = SheetHeights(0f, 0f, 0f)
     private var job: Job? = null
 
-    /** 容器尺寸改變時呼叫：重算各層高度並直接貼齊目前層級。 */
+    /** 收合層級的高度（px）。 */
+    val peekPx get() = heights.peek
+
+    /** 容器或內容尺寸改變時呼叫：重算各層高度；目前層級的高度變了就中止動畫並直接貼齊，免得動畫拿舊目標覆寫回去。 */
     fun updateHeights(newHeights: SheetHeights) {
         if (newHeights == heights) return
+        val targetChanged = newHeights.of(level) != heights.of(level)
         heights = newHeights
-        heightPx = newHeights.of(level)
+        if (targetChanged || job?.isActive != true) {
+            job?.cancel()
+            heightPx = newHeights.of(level)
+        }
     }
 
     fun dragBy(deltaPx: Float) {
@@ -154,7 +165,8 @@ fun DriftSheet(
     val statusTop = WindowInsets.statusBars.getTop(density)
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val containerPx = with(density) { maxHeight.toPx() }
-        val peek = with(density) { state.peekHeight.toPx() }
+        val measured = state.headerPx > 0f && state.footerPx > 0f
+        val peek = if (measured) state.headerPx + state.footerPx else with(density) { FALLBACK_PEEK_HEIGHT.toPx() }
         val full = (containerPx - statusTop - with(density) { TOP_RESERVE.toPx() }).coerceAtLeast(peek)
         // 展開高度貼合內容：半開最高 80%，全開最高到頂；內容放得下時兩者相同，不會多出空白。
         val fit = peek + state.bodyContentPx + with(density) { BODY_GAP.toPx() }
@@ -183,9 +195,8 @@ private fun SheetSurface(
     body: @Composable ColumnScope.() -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
     // 收合時只看得到圖示、摘要與按鈕。
-    val showBody = state.heightPx > with(density) { state.peekHeight.toPx() } + 1f
+    val showBody = state.heightPx > state.peekPx + 1f
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
@@ -193,8 +204,11 @@ private fun SheetSurface(
         shadowElevation = SHEET_ELEVATION
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            // 量測時不受面板目前高度限制（unbounded），才量得到完整高度，不會因面板太矮而越量越小。
             Column(
                 modifier = Modifier
+                    .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                    .onSizeChanged { state.headerPx = it.height.toFloat() }
                     .draggable(
                         state = rememberDraggableState { state.dragBy(it) },
                         orientation = Orientation.Vertical,
@@ -207,7 +221,11 @@ private fun SheetSurface(
             }
             // 收合時內容仍然排版（才量得到高度）但完全透明，不會露出一半。
             Column(modifier = Modifier.weight(1f).alpha(if (showBody) 1f else 0f)) { body() }
-            footer()
+            Box(
+                modifier = Modifier
+                    .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                    .onSizeChanged { state.footerPx = it.height.toFloat() }
+            ) { footer() }
         }
     }
 }
