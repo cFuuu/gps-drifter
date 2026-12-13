@@ -57,6 +57,7 @@ import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
 import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
+import io.github.cfuuu.gpsdrifter.data.settings.RoutePlanning
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.service.MockLocationService
 import io.github.cfuuu.gpsdrifter.service.MockLocationState
@@ -104,6 +105,17 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
 
     // A road planned in one style is not valid in another.
     LaunchedEffect(settings.routePlanning) { vm.discardRoad() }
+
+    // 設定頁改回「自動」時，依目前速度選規劃方式；略過啟動時的現值，模擬中不換以免畫面上的路線被重算。
+    LaunchedEffect(Unit) {
+        snapshotFlow { settings.routePlanningAuto && settings.routePlanning != RoutePlanning.STRAIGHT }
+            .drop(1)
+            .collect { auto ->
+                if (auto && MockLocationState.status !is MockLocationStatus.Running) {
+                    settings.updateRoutePlanning(planningForSpeed(vm.speedKmh))
+                }
+            }
+    }
 
     // 路徑點有變動就自動沿道路規劃。
     LaunchedEffect(vm.anchors, vm.mode, settings.routePlanning) {

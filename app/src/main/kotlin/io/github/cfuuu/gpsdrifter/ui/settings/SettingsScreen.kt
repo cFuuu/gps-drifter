@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
@@ -42,8 +43,11 @@ import androidx.health.connect.client.PermissionController
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
+import io.github.cfuuu.gpsdrifter.data.settings.RoutePlanning
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.data.settings.ThemeMode
+import io.github.cfuuu.gpsdrifter.service.MockLocationState
+import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
 
 @Composable
@@ -88,6 +92,8 @@ fun SettingsScreen(settings: SettingsStore) {
                     settings.updateMapLayer(MapLayer.OPEN_STREET_MAP)
                 }
             }
+
+            RoutePlanningCard(settings)
 
             SettingsCard(Icons.Filled.Timer, R.string.settings_cooldown) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -146,6 +152,36 @@ fun SettingsScreen(settings: SettingsStore) {
     }
 }
 
+/**
+ * 多點路線的規劃方式：自動（依交通方式）或固定一種；與路線面板的直線開關共用同一個設定值。
+ * 模擬中停用，避免正在走的路線在地圖上被丟棄重算。
+ */
+@Composable
+private fun RoutePlanningCard(settings: SettingsStore) {
+    val enabled = MockLocationState.status !is MockLocationStatus.Running
+    val planning = settings.routePlanning
+    val auto = settings.routePlanningAuto && planning != RoutePlanning.STRAIGHT
+    SettingsCard(Icons.Filled.Route, R.string.settings_route_planning) {
+        Text(stringResource(R.string.settings_route_planning_desc), style = MaterialTheme.typography.bodySmall)
+        Radio(R.string.route_planning_auto, auto, enabled) {
+            settings.routePlanningAuto = true
+            // 從直線改回自動：先放一個道路規劃方式，地圖頁會再依目前速度修正。
+            if (planning == RoutePlanning.STRAIGHT) settings.updateRoutePlanning(RoutePlanning.FOOT)
+        }
+        for ((value, label) in listOf(
+            RoutePlanning.FOOT to R.string.route_planning_foot,
+            RoutePlanning.BIKE to R.string.route_planning_bike,
+            RoutePlanning.CAR to R.string.route_planning_car,
+            RoutePlanning.STRAIGHT to R.string.route_planning_straight
+        )) {
+            Radio(label, !auto && planning == value, enabled) {
+                settings.routePlanningAuto = false
+                settings.updateRoutePlanning(value)
+            }
+        }
+    }
+}
+
 @Composable
 private fun SettingsCard(icon: ImageVector, title: Int, content: @Composable () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -160,17 +196,18 @@ private fun SettingsCard(icon: ImageVector, title: Int, content: @Composable () 
 }
 
 @Composable
-private fun Radio(label: Int, selected: Boolean, onSelect: () -> Unit) {
+private fun Radio(label: Int, selected: Boolean, enabled: Boolean = true, onSelect: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().selectable(
             selected = selected,
+            enabled = enabled,
             onClick = onSelect,
             role = Role.RadioButton
         ).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        RadioButton(selected = selected, onClick = null)
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
         Text(stringResource(label))
     }
 }

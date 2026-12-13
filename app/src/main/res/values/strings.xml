@@ -73,6 +73,13 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="settings_map_source">Map source</string>
+    <string name="settings_route_planning">Route planning</string>
+    <string name="settings_route_planning_desc">How multi-point routes connect the points. With a fixed choice, the transport buttons only change the speed.</string>
+    <string name="route_planning_auto">Auto (by transport)</string>
+    <string name="route_planning_foot">Walk (incl. hiking trails)</string>
+    <string name="route_planning_bike">Bike</string>
+    <string name="route_planning_car">Car</string>
+    <string name="route_planning_straight">Straight lines only</string>
     <string name="settings_drift">Drift strength</string>
     <string name="drift_off">Off (exact)</string>
     <string name="drift_low">Low</string>
