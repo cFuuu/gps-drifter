@@ -91,6 +91,7 @@
     <string name="overlay_stop">停止</string>
     <string name="overlay_stop_confirm">確定</string>
     <string name="overlay_collapse">收合</string>
+    <string name="overlay_expand">展開</string>
     <string name="settings_drift">漂移強度</string>
     <string name="drift_off">關閉（精確）</string>
     <string name="drift_low">低</string>

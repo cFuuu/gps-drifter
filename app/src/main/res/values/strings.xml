@@ -91,6 +91,7 @@
     <string name="overlay_stop">Stop</string>
     <string name="overlay_stop_confirm">Sure?</string>
     <string name="overlay_collapse">Hide</string>
+    <string name="overlay_expand">Expand</string>
     <string name="overlay_slower" translatable="false">−</string>
     <string name="overlay_faster" translatable="false">+</string>
     <string name="overlay_speed" translatable="false">%.0f km/h</string>
