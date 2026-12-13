@@ -20,6 +20,15 @@ class SettingsStore(context: Context) {
         private set
     var routePlanning by mutableStateOf(enumPref("route_planning", RoutePlanning.FOOT))
         private set
+    private var planningAutoState by mutableStateOf(prefs.getBoolean("route_planning_auto", true))
+
+    /** 路徑規劃是否跟著交通方式自動切換（預設開）；在設定頁選定固定方式後，點交通方式只改速度。 */
+    var routePlanningAuto: Boolean
+        get() = planningAutoState
+        set(value) {
+            planningAutoState = value
+            prefs.edit { putBoolean("route_planning_auto", value) }
+        }
     var themeMode by mutableStateOf(enumPref("theme_mode", ThemeMode.SYSTEM))
         private set
 

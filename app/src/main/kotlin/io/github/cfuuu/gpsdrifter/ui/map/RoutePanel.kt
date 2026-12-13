@@ -169,7 +169,7 @@ private fun ChoiceRow(
     }
 }
 
-/** 直線連接各路徑點，不查道路；關掉時依目前速度選人行、單車或汽車道路。 */
+/** 直線連接各路徑點，不查道路；關掉時回到自動規劃，依目前速度選人行、單車或汽車道路。與設定頁的規劃方式共用同一個設定值。 */
 @Composable
 private fun StraightToggle(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
     val straight = settings.routePlanning == RoutePlanning.STRAIGHT
@@ -179,6 +179,7 @@ private fun StraightToggle(vm: DriftViewModel, settings: SettingsStore, editable
             selected = straight,
             enabled = editable,
             onClick = {
+                if (straight) settings.routePlanningAuto = true
                 settings.updateRoutePlanning(if (straight) planningForSpeed(vm.speedKmh) else RoutePlanning.STRAIGHT)
             },
             label = { Icon(Icons.Filled.Timeline, contentDescription = label) }
