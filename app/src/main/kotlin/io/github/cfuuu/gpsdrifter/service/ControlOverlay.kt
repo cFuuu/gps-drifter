@@ -24,8 +24,8 @@ private const val ICON_DP = 44
 private const val ICON_PADDING_DP = 10
 
 // 展開時的暫停／繼續鈕：放大並加圓形底，比較好按。
-private const val BIG_TOGGLE_DP = 56
-private const val BIG_TOGGLE_PADDING_DP = 12
+private const val BIG_TOGGLE_DP = 48
+private const val BIG_TOGGLE_PADDING_DP = 10
 private const val BIG_TOGGLE_MARGIN_DP = 6
 private const val PILL_CORNER_DP = 22f
 private const val PANEL_CORNER_DP = 16f
@@ -190,20 +190,25 @@ internal class ControlOverlay(private val context: Context, private val actions:
 
 /**
  * 控制窗的版面：第一列是暫停／繼續與展開／收合。收合時兩鈕相鄰成膠囊鈕；
- * 展開時第一列成為標題列（暫停在左、收合在右），下方多出狀態、調速與停止。
+ * 展開時第一列成為標題列（暫停置中、收合在右），下方多出狀態、調速與停止。
  */
 private class OverlayViews(private val context: Context) {
     private val density = context.resources.displayMetrics.density
     val toggle = icon()
     val expand = icon()
 
-    // 只在展開時顯示，把收合鈕推到右邊；收合時必須 GONE，否則會把膠囊撐到整個螢幕寬。
-    private val spacer = View(context)
+    // 以下三個只在展開時出現，讓暫停鈕在面板正中央：左側隱形占位與收合鈕等寬互相抵銷，
+    // 兩側空白等寬。收合時都必須 GONE，否則會把膠囊撐到整個螢幕寬。
+    private val balance = View(context)
+    private val leftSpace = View(context)
+    private val rightSpace = View(context)
     private val bar = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        addView(balance, LinearLayout.LayoutParams(px(ICON_DP), 0))
+        addView(leftSpace, LinearLayout.LayoutParams(0, 0, 1f))
         addView(toggle)
-        addView(spacer, LinearLayout.LayoutParams(0, 0, 1f))
+        addView(rightSpace, LinearLayout.LayoutParams(0, 0, 1f))
         addView(expand)
     }
     val info = text(TEXT_SP)
@@ -270,10 +275,12 @@ private class OverlayViews(private val context: Context) {
         stop.background = rounded(if (stopArmed) STOP_ARMED_COLOR else CHIP_COLOR, CHIP_CORNER_DP * density)
     }
 
-    // 展開時第一列填滿面板寬度並顯示中間空白、暫停／繼續鈕放大；收合時只包住兩個一般大小的鈕。
+    // 展開時第一列填滿面板寬度、暫停／繼續鈕放大並置中；收合時只包住兩個一般大小的鈕。
     private fun layoutBar(expanded: Boolean) {
         val width = if (expanded) LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT
-        spacer.visibility = if (expanded) View.VISIBLE else View.GONE
+        balance.visibility = if (expanded) View.INVISIBLE else View.GONE
+        leftSpace.visibility = if (expanded) View.VISIBLE else View.GONE
+        rightSpace.visibility = leftSpace.visibility
         if (bar.layoutParams.width != width) {
             bar.layoutParams = bar.layoutParams.apply { this.width = width }
         }
@@ -282,7 +289,7 @@ private class OverlayViews(private val context: Context) {
             val pad = px(if (expanded) BIG_TOGGLE_PADDING_DP else ICON_PADDING_DP)
             val margin = if (expanded) px(BIG_TOGGLE_MARGIN_DP) else 0
             toggle.setPadding(pad, pad, pad, pad)
-            toggle.layoutParams = LinearLayout.LayoutParams(size, size).apply { setMargins(margin, margin, 0, margin) }
+            toggle.layoutParams = LinearLayout.LayoutParams(size, size).apply { setMargins(0, margin, 0, margin) }
             toggle.background = if (expanded) rounded(CHIP_COLOR, size / 2f) else null
         }
     }
