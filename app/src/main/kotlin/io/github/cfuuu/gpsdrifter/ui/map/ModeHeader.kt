@@ -81,7 +81,7 @@ private fun summaryText(vm: DriftViewModel): String {
         DriftMode.AROUND -> stringResource(R.string.radius_value, vm.radiusMeters.toInt()) +
             if (vm.radiusMeters > 0) " · $speed" else ""
         DriftMode.ROUTE_LOOP, DriftMode.ROUTE_PING_PONG ->
-            stringResource(R.string.points_count, (vm.roadPath ?: vm.anchors).size) + " · $speed"
+            stringResource(R.string.points_count, vm.anchors.size) + " · $speed"
         DriftMode.JOYSTICK -> speed
     }
     return "$name · $detail"

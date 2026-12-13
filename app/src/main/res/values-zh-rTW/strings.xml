@@ -37,6 +37,9 @@
     <string name="route_undo">復原</string>
     <string name="route_clear">清除</string>
     <string name="route_planning">規劃中…</string>
+    <string name="plan_status_straight">以直線連接各點</string>
+    <string name="plan_status_planning">正在沿%1$s道路規劃…</string>
+    <string name="plan_status_road">已沿%1$s道路規劃</string>
     <string name="route_plan_failed">無法規劃道路路線，請檢查網路，或把路徑點移到靠近道路的位置。</string>
     <string name="needs_center">請先長按地圖設定中心點。</string>
     <string name="needs_two_points">請至少新增 2 個不同的路徑點。</string>

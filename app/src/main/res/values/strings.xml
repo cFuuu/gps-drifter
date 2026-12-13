@@ -37,6 +37,9 @@
     <string name="route_undo">Undo</string>
     <string name="route_clear">Clear</string>
     <string name="route_planning">Planning…</string>
+    <string name="plan_status_straight">Points joined by straight lines</string>
+    <string name="plan_status_planning">Planning roads (%1$s)…</string>
+    <string name="plan_status_road">Following roads (%1$s)</string>
     <string name="route_plan_failed">Could not plan a road route. Check your connection or move the points closer to roads.</string>
     <string name="needs_center">Long-press the map to choose a center point first.</string>
     <string name="needs_two_points">Add at least 2 different waypoints.</string>
