@@ -6,7 +6,7 @@ internal object OverlayDimming {
     const val IDLE_MS = 3_000L
 
     /** 淡出後整個視窗的不透明度。 */
-    const val DIMMED_ALPHA = 0.5f
+    const val DIMMED_ALPHA = 0.7f
 
     const val FULL_ALPHA = 1f
 

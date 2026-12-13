@@ -33,8 +33,8 @@ private const val START_X_DP = 16
 private const val START_Y_DP = 96
 private const val TEXT_SP = 14f
 
-// 背景約 60% 不透明，文字與圖示維持不透明以保持可讀。
-private const val PANEL_COLOR = 0x99202124.toInt()
+// 背景約 88% 不透明（閒置淡出時再乘上 OverlayDimming.DIMMED_ALPHA），文字與圖示維持不透明。
+private const val PANEL_COLOR = 0xE0202124.toInt()
 private const val CHIP_COLOR = 0x33FFFFFF
 private const val STOP_ARMED_COLOR = 0xFFD93025.toInt()
 private const val TEXT_COLOR = 0xFFFFFFFF.toInt()
@@ -212,7 +212,11 @@ private class OverlayViews(private val context: Context) {
         orientation = LinearLayout.VERTICAL
         // 第一列只包住兩個按鈕的寬度（收合時就是膠囊鈕），不要撐滿整個螢幕寬。
         addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, px(ICON_DP)))
-        addView(details)
+        // 寬度依內容決定；若用預設的填滿父層，不會參與計算視窗寬度，會被第一列的寬度限制住。
+        addView(
+            details,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        )
     }
     private var targetAlpha = 1f
 
