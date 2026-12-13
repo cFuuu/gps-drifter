@@ -2,13 +2,17 @@ package io.github.cfuuu.gpsdrifter.ui.library
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -17,6 +21,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.cfuuu.gpsdrifter.R
@@ -77,22 +83,27 @@ fun FavoritesScreen(
     Surface(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-                FavoritesTabs(store, tab) { tab = it }
+                FavoritesTabs(tab) { tab = it }
+                val library = store.library
                 when (tab) {
-                    TAB_PLACES -> PlacesList(
-                        store,
-                        undo,
-                        onLoadPlace,
-                        { dialog = Dialog.RenamePlace(it) },
-                        gpx.exportPlace
-                    )
+                    TAB_PLACES -> {
+                        ListHeader(R.plurals.count_places, library.places.size)
+                        PlacesList(store, undo, onLoadPlace, { dialog = Dialog.RenamePlace(it) }, gpx.exportPlace)
+                    }
                     TAB_ROUTES -> {
-                        GpxImportBar(gpx.importGpx)
+                        ListHeader(R.plurals.count_routes, library.routes.size) {
+                            TextButton(onClick = gpx.importGpx) { Text(stringResource(R.string.gpx_import)) }
+                        }
                         RoutesList(store, undo, onLoadRoute, { dialog = Dialog.RenameRoute(it) }, gpx.exportRoute)
                     }
-                    TAB_RECENTS -> RecentsList(store, undo, onLoadRecent) { dialog = Dialog.Promote(it) }
+                    TAB_RECENTS -> {
+                        ListHeader(R.plurals.count_recents, library.recents.size)
+                        RecentsList(store, undo, onLoadRecent) { dialog = Dialog.Promote(it) }
+                    }
                     else -> {
-                        MushroomImportBar(store, snackbar)
+                        ListHeader(R.plurals.count_mushrooms, library.mushrooms.size) {
+                            MushroomImportButton(store, snackbar)
+                        }
                         MushroomsList(store, undo, onLoadPlace) { dialog = Dialog.RenameMushroom(it) }
                     }
                 }
@@ -114,17 +125,22 @@ fun FavoritesScreen(
     dialog?.let { target ->
         FavoritesNameDialog(store, target) { dialog = null }
     }
-    if (adding) {
-        AddPlaceDialog(
-            defaultPoint = defaultPoint(),
-            title = if (tab == TAB_MUSHROOMS) R.string.add_mushroom else R.string.add_place,
-            onConfirm = { name, point ->
-                if (tab == TAB_MUSHROOMS) store.addMushroom(name, point) else store.addPlace(name, point)
-                adding = false
-            },
-            onDismiss = { adding = false }
-        )
-    }
+    if (adding) AddEntryDialog(store, tab, defaultPoint()) { adding = false }
+}
+
+/** 右下角新增按鈕的對話框：地點分頁新增地點，蘑菇分頁新增蘑菇點。 */
+@Composable
+private fun AddEntryDialog(store: LibraryStore, tab: Int, defaultPoint: GeoPoint?, onClose: () -> Unit) {
+    val mushroom = tab == TAB_MUSHROOMS
+    AddPlaceDialog(
+        defaultPoint = defaultPoint,
+        title = if (mushroom) R.string.add_mushroom else R.string.add_place,
+        onConfirm = { name, point ->
+            if (mushroom) store.addMushroom(name, point) else store.addPlace(name, point)
+            onClose()
+        },
+        onDismiss = onClose
+    )
 }
 
 /** 有新增按鈕的分頁：地點與蘑菇。 */
@@ -154,30 +170,36 @@ private fun rememberUndoNotifier(snackbar: SnackbarHostState): UndoNotifier {
     }
 }
 
+/** 分頁只顯示名稱；各分頁的數量顯示在清單上方的 [ListHeader]。 */
 @Composable
-private fun FavoritesTabs(store: LibraryStore, tab: Int, onSelect: (Int) -> Unit) {
-    val library = store.library
+private fun FavoritesTabs(tab: Int, onSelect: (Int) -> Unit) {
     PrimaryTabRow(selectedTabIndex = tab) {
-        Tab(
-            selected = tab == TAB_PLACES,
-            onClick = { onSelect(TAB_PLACES) },
-            text = { Text(stringResource(R.string.favorite_places, library.places.size)) }
+        for ((index, label) in listOf(
+            TAB_PLACES to R.string.favorite_places,
+            TAB_ROUTES to R.string.saved_routes,
+            TAB_RECENTS to R.string.recent_items,
+            TAB_MUSHROOMS to R.string.mushroom_tab
+        )) {
+            Tab(selected = tab == index, onClick = { onSelect(index) }, text = { Text(stringResource(label)) })
+        }
+    }
+}
+
+/** 清單上方的一列：左邊小字顯示數量（清單為空時不顯示），右邊放這個分頁的動作按鈕。 */
+@Composable
+private fun ListHeader(countRes: Int, count: Int, action: (@Composable () -> Unit)? = null) {
+    if (count == 0 && action == null) return
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = if (count > 0) pluralStringResource(countRes, count, count) else "",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
         )
-        Tab(
-            selected = tab == TAB_ROUTES,
-            onClick = { onSelect(TAB_ROUTES) },
-            text = { Text(stringResource(R.string.saved_routes, library.routes.size)) }
-        )
-        Tab(
-            selected = tab == TAB_RECENTS,
-            onClick = { onSelect(TAB_RECENTS) },
-            text = { Text(stringResource(R.string.recent_items, library.recents.size)) }
-        )
-        Tab(
-            selected = tab == TAB_MUSHROOMS,
-            onClick = { onSelect(TAB_MUSHROOMS) },
-            text = { Text(stringResource(R.string.mushroom_tab, library.mushrooms.size)) }
-        )
+        action?.invoke()
     }
 }
 

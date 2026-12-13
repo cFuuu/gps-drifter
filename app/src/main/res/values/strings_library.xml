@@ -1,6 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="recent_items">Recent (%1$d)</string>
+    <string name="recent_items">Recent</string>
+    <plurals name="count_places">
+        <item quantity="one">%1$d place</item>
+        <item quantity="other">%1$d places</item>
+    </plurals>
+    <plurals name="count_routes">
+        <item quantity="one">%1$d route</item>
+        <item quantity="other">%1$d routes</item>
+    </plurals>
+    <plurals name="count_recents">
+        <item quantity="one">%1$d recent item</item>
+        <item quantity="other">%1$d recent items</item>
+    </plurals>
+    <plurals name="count_mushrooms">
+        <item quantity="one">%1$d mushroom spot</item>
+        <item quantity="other">%1$d mushroom spots</item>
+    </plurals>
     <string name="empty_recents">No recent items yet\nPlaces and routes you start will show up here</string>
     <string name="recent_route_loop">Points: %1$d · Loop</string>
     <string name="recent_route_ping_pong">Points: %1$d · Back and forth</string>

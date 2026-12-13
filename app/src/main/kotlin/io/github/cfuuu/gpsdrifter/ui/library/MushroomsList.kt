@@ -4,10 +4,6 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -16,11 +12,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.library.FavoritePlace
 import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
@@ -108,9 +102,9 @@ private fun formatCountdown(ms: Long): String {
     return String.format(Locale.US, "%d:%02d", seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE)
 }
 
-/** 蘑菇分頁頂端的匯入列：選一個文字或 CSV 檔，一行一個點。 */
+/** 蘑菇分頁的匯入按鈕：選一個文字或 CSV 檔，一行一個點。 */
 @Composable
-internal fun MushroomImportBar(store: LibraryStore, snackbar: SnackbarHostState) {
+internal fun MushroomImportButton(store: LibraryStore, snackbar: SnackbarHostState) {
     val resolver = LocalContext.current.contentResolver
     val res = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -125,10 +119,8 @@ internal fun MushroomImportBar(store: LibraryStore, snackbar: SnackbarHostState)
             }
         }
     }
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = { launcher.launch(IMPORT_MIME_TYPES) }) {
-            Text(stringResource(R.string.mushroom_import))
-        }
+    TextButton(onClick = { launcher.launch(IMPORT_MIME_TYPES) }) {
+        Text(stringResource(R.string.mushroom_import))
     }
 }
 
