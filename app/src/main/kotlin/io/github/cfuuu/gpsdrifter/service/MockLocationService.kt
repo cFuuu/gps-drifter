@@ -25,6 +25,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
+private const val KMH_PER_MPS = 3.6
+
 /** Foreground service that pushes a mock location each second from a drift engine until stopped. */
 class MockLocationService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -38,6 +40,31 @@ class MockLocationService : Service() {
     private val joystick by lazy { JoystickOverlay(this) }
 
     private val notifications by lazy { ServiceNotifications(this) }
+
+    // 懸浮控制窗：開始時依設定與權限決定要不要顯示。
+    private val overlay by lazy { ControlOverlay(this, overlayActions) }
+    private var showOverlay = false
+
+    /** 目前設定的速度（km/h）；原地停留時為 null。 */
+    private var targetKmh: Double? = null
+
+    /** 最後一次從懸浮窗調的速度，App 回到前景時用來同步速度滑桿。 */
+    private var overlaySpeedKmh: Double? = null
+
+    private val overlayActions = object : OverlayActions {
+        override fun togglePause() = this@MockLocationService.togglePause()
+        override fun continueRoute() = this@MockLocationService.continueRoute()
+        override fun stop() = stopSelf()
+        override fun stepSpeed(faster: Boolean) {
+            val current = targetKmh ?: return
+            val step = if (current >= FAST_STEP_FROM_KMH) FAST_SPEED_STEP_KMH else SPEED_STEP_KMH
+            val next = (current + if (faster) step else -step).coerceIn(MIN_KMH, MAX_KMH)
+            if (engine?.setSpeed(next / KMH_PER_MPS) == true) {
+                targetKmh = next
+                overlaySpeedKmh = next
+            }
+        }
+    }
 
     /** 已經通知過的抵達次數，和路線引擎的 arrivals 比對有沒有新抵達。 */
     private var notifiedArrivals = 0
@@ -75,13 +102,16 @@ class MockLocationService : Service() {
                     notifiedArrivals = route.arrivals
                     notifications.showArrival(route.lastArrivedIndex + 1, route.isWaiting)
                 }
-                MockLocationState.status = MockLocationStatus.Running(
+                val status = MockLocationStatus.Running(
                     sample.point,
                     current.isPaused,
                     stepsWritten,
                     progress,
-                    waiting = route?.isWaiting == true
+                    waiting = route?.isWaiting == true,
+                    overlaySpeedKmh = overlaySpeedKmh
                 )
+                MockLocationState.status = status
+                if (showOverlay) overlay.update(status, targetKmh, AppVisibility.foreground)
             } catch (e: SecurityException) {
                 fail(MockLocationStatus.NeedsMockApp, e)
                 return
@@ -101,12 +131,9 @@ class MockLocationService : Service() {
             // 模擬中改速度；原地停留的引擎不會移動，PausableDrift 會直接忽略。
             ACTION_SET_SPEED -> intent.getDoubleExtra(EXTRA_SPEED_MPS, 0.0)
                 .takeIf { it > 0.0 && it.isFinite() }
-                ?.let { engine?.setSpeed(it) }
+                ?.let { mps -> if (engine?.setSpeed(mps) == true) targetKmh = mps * KMH_PER_MPS }
             // 抵達路徑點後停下等待時，從通知或畫面按「繼續」。
-            ACTION_CONTINUE -> {
-                (engine?.moving as? RoutePatrolDrift)?.continueFromStop()
-                notifications.cancelArrival()
-            }
+            ACTION_CONTINUE -> continueRoute()
             else -> stopSelf()
         }
         return START_NOT_STICKY
@@ -159,6 +186,9 @@ class MockLocationService : Service() {
             return
         }
         setupSteps(intent, spec)
+        targetKmh = spec.speedKmh()
+        overlaySpeedKmh = null
+        showOverlay = intent.getBooleanExtra(EXTRA_OVERLAY, false) && overlay.show()
         notifiedArrivals = 0
         notifications.cancelArrival()
         val initialProgress = tracker.start(spec)
@@ -179,6 +209,11 @@ class MockLocationService : Service() {
             MockLocationState.status = status.copy(paused = current.isPaused)
         }
         notifications.showRunning(current.isPaused)
+    }
+
+    private fun continueRoute() {
+        (engine?.moving as? RoutePatrolDrift)?.continueFromStop()
+        notifications.cancelArrival()
     }
 
     private fun setupSteps(intent: Intent, spec: DriftSpec) {
@@ -244,6 +279,7 @@ class MockLocationService : Service() {
         flushSteps()
         stopRequests.cancel()
         joystick.hide()
+        overlay.hide()
         notifications.cancelArrival()
         tracker.recordStop()
         controller?.stop()
@@ -261,6 +297,11 @@ class MockLocationService : Service() {
         private const val PUSH_INTERVAL_MS = 1_000L
         private const val STEP_FLUSH_INTERVAL_MS = 30_000L
         private const val HOLD_SIGMA_METERS = 1.0
+        private const val SPEED_STEP_KMH = 1.0
+        private const val FAST_SPEED_STEP_KMH = 5.0
+        private const val FAST_STEP_FROM_KMH = 20.0
+        private const val MIN_KMH = 1.0
+        private const val MAX_KMH = 80.0
 
         internal const val ACTION_START = "io.github.cfuuu.gpsdrifter.action.START"
         internal const val ACTION_STOP = "io.github.cfuuu.gpsdrifter.action.STOP"
@@ -270,18 +311,22 @@ class MockLocationService : Service() {
         private const val EXTRA_SPEED_MPS = "speed_mps"
         private const val EXTRA_STEP_SYNC = "step_sync"
         private const val EXTRA_STRIDE = "stride"
+        private const val EXTRA_OVERLAY = "overlay"
 
         /** Must be called while the app is visible (Android restricts starting foreground services from the background). */
         fun start(
             context: Context,
             spec: DriftSpec,
             stepSync: Boolean = false,
-            strideMeters: Double = StepCounter.DEFAULT_STRIDE_METERS
+            strideMeters: Double = StepCounter.DEFAULT_STRIDE_METERS,
+            overlay: Boolean = false
         ) {
             val intent = DriftSpecIntent.write(
                 Intent(context, MockLocationService::class.java).setAction(ACTION_START),
                 spec
-            ).putExtra(EXTRA_STEP_SYNC, stepSync).putExtra(EXTRA_STRIDE, strideMeters)
+            ).putExtra(EXTRA_STEP_SYNC, stepSync)
+                .putExtra(EXTRA_STRIDE, strideMeters)
+                .putExtra(EXTRA_OVERLAY, overlay)
             context.startForegroundService(intent)
         }
 
@@ -307,4 +352,12 @@ class MockLocationService : Service() {
             context.stopService(Intent(context, MockLocationService::class.java))
         }
     }
+}
+
+/** 設定的移動速度（km/h）；原地停留不移動，回傳 null。 */
+private fun DriftSpec.speedKmh(): Double? = when (this) {
+    is DriftSpec.Stationary -> null
+    is DriftSpec.Wander -> speedMetersPerSecond * KMH_PER_MPS
+    is DriftSpec.Route -> speedMetersPerSecond * KMH_PER_MPS
+    is DriftSpec.Joystick -> maxSpeedMetersPerSecond * KMH_PER_MPS
 }

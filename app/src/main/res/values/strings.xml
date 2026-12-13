@@ -80,6 +80,15 @@
     <string name="route_planning_bike">Bike</string>
     <string name="route_planning_car">Car</string>
     <string name="route_planning_straight">Straight lines only</string>
+    <string name="settings_floating">Floating controls</string>
+    <string name="settings_floating_desc">While simulating, show a small window over other apps with status, pause, stop and speed controls.</string>
+    <string name="settings_floating_grant">Allow display over other apps</string>
+    <string name="overlay_stop">Stop</string>
+    <string name="overlay_stop_confirm">Sure?</string>
+    <string name="overlay_collapse">Hide</string>
+    <string name="overlay_slower" translatable="false">−</string>
+    <string name="overlay_faster" translatable="false">+</string>
+    <string name="overlay_speed" translatable="false">%.0f km/h</string>
     <string name="settings_drift">Drift strength</string>
     <string name="drift_off">Off (exact)</string>
     <string name="drift_low">Low</string>

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
@@ -27,6 +28,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +51,8 @@ import io.github.cfuuu.gpsdrifter.data.settings.ThemeMode
 import io.github.cfuuu.gpsdrifter.service.MockLocationState
 import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
+import io.github.cfuuu.gpsdrifter.ui.map.openOverlaySettings
+import io.github.cfuuu.gpsdrifter.ui.map.rememberCanDrawOverlays
 
 @Composable
 fun SettingsScreen(settings: SettingsStore) {
@@ -94,6 +98,7 @@ fun SettingsScreen(settings: SettingsStore) {
             }
 
             RoutePlanningCard(settings)
+            FloatingControlsCard(settings)
 
             SettingsCard(Icons.Filled.Timer, R.string.settings_cooldown) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -177,6 +182,28 @@ private fun RoutePlanningCard(settings: SettingsStore) {
             Radio(label, !auto && planning == value, enabled) {
                 settings.routePlanningAuto = false
                 settings.updateRoutePlanning(value)
+            }
+        }
+    }
+}
+
+/** 懸浮控制窗開關；開啟但還沒有權限時提供前往授權的按鈕。 */
+@Composable
+private fun FloatingControlsCard(settings: SettingsStore) {
+    val context = LocalContext.current
+    val allowed = rememberCanDrawOverlays()
+    SettingsCard(Icons.Filled.PictureInPicture, R.string.settings_floating) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.settings_floating_desc),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f)
+            )
+            Switch(checked = settings.floatingControls, onCheckedChange = { settings.floatingControls = it })
+        }
+        if (settings.floatingControls && !allowed) {
+            TextButton(onClick = { openOverlaySettings(context) }) {
+                Text(stringResource(R.string.settings_floating_grant))
             }
         }
     }

@@ -56,7 +56,8 @@ internal fun JoystickSection(vm: DriftViewModel) {
     }
 }
 
-private fun openOverlaySettings(context: Context) {
+/** 開啟本 App 的「顯示在其他應用程式上層」權限設定頁（搖桿與懸浮控制窗共用）。 */
+internal fun openOverlaySettings(context: Context) {
     val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri())
     try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

@@ -54,6 +54,16 @@ class SettingsStore(context: Context) {
         }
     }
 
+    private var floatingControlsState by mutableStateOf(prefs.getBoolean("floating_controls", true))
+
+    /** 模擬中切到其他 App 時顯示懸浮控制窗（需要「顯示在其他應用程式上層」權限）；預設開啟。 */
+    var floatingControls: Boolean
+        get() = floatingControlsState
+        set(value) {
+            floatingControlsState = value
+            prefs.edit { putBoolean("floating_controls", value) }
+        }
+
     /** 移動冷卻提醒：預設開啟。 */
     var cooldownEnabled by mutableStateOf(prefs.getBoolean("cooldown", true))
         private set
