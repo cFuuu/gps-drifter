@@ -50,7 +50,8 @@ internal fun RouteSection(vm: DriftViewModel, settings: SettingsStore, editable:
             Text(stringResource(R.string.route_plan_failed), color = MaterialTheme.colorScheme.error)
         }
         RouteSummary(vm)
-        RouteOptionsSection(vm, editable, optionsOpen)
+        // 進階選項在模擬中也可以改，會即時送給執行中的模擬。
+        RouteOptionsSection(vm, enabled = true, open = optionsOpen)
     }
 }
 
@@ -123,7 +124,7 @@ private val DWELL_CHOICES = listOf(0, 5, 10, 30, 60)
 
 /** 進階選項：循環次數、速度浮動範圍、每個路徑點的停留時間。 */
 @Composable
-private fun RouteOptionsSection(vm: DriftViewModel, editable: Boolean, open: Boolean) {
+private fun RouteOptionsSection(vm: DriftViewModel, enabled: Boolean, open: Boolean) {
     if (!open) return
     val unlimited = stringResource(R.string.option_unlimited)
     val fixed = stringResource(R.string.option_fixed)
@@ -133,27 +134,27 @@ private fun RouteOptionsSection(vm: DriftViewModel, editable: Boolean, open: Boo
             R.string.option_laps,
             LAP_CHOICES.map { (if (it == 0) unlimited else "$it") to it },
             vm.routeLaps,
-            editable
+            enabled
         ) { vm.routeLaps = it }
         ChoiceRow(
             R.string.option_variation,
             VARIATION_CHOICES.map { (if (it == 0) fixed else "±$it%") to it },
             vm.speedVariationPercent,
-            editable
+            enabled
         ) { vm.speedVariationPercent = it }
         // 抵達路徑點：停留秒數後自動繼續，或停下等「繼續」（等待時不需要停留秒數）。
         ChoiceRow(
             R.string.option_arrival,
             listOf(stringResource(R.string.arrival_mode_dwell) to 0, stringResource(R.string.arrival_mode_wait) to 1),
             if (vm.waitAtStops) 1 else 0,
-            editable
+            enabled
         ) { vm.waitAtStops = it == 1 }
         if (!vm.waitAtStops) {
             ChoiceRow(
                 R.string.option_dwell,
                 DWELL_CHOICES.map { (if (it == 0) none else "$it") to it },
                 vm.dwellSeconds,
-                editable
+                enabled
             ) { vm.dwellSeconds = it }
         }
     }

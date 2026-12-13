@@ -43,9 +43,12 @@ class RoutePatrolDrift(
     speedMetersPerSecond: Double = 1.4,
     lateralSigmaMeters: Double = 1.5,
     private val random: Random = Random.Default,
-    private val options: RouteOptions = RouteOptions()
+    initialOptions: RouteOptions = RouteOptions()
 ) : DriftEngine,
     SpeedAdjustable {
+    // 目前生效的選項；模擬中可由 [updateOptions] 替換（停留點除外）。
+    private var options: RouteOptions = initialOptions
+
     // 循環：沿道路規劃的路線已經接回起點時就不再補一段，否則用直線接回起點。
     private val path: List<GeoPoint> = when {
         mode == PatrolMode.PING_PONG -> waypoints.toList()
@@ -68,22 +71,28 @@ class RoutePatrolDrift(
     val lapLengthMeters: Double = if (mode == PatrolMode.LOOP) routeLength else 2 * routeLength
 
     // 速度浮動：有設定範圍時，用較慢、較大的變化，並限制在範圍內。
+    private var baseSpeed = speedMetersPerSecond
     private var minSpeed = speedMetersPerSecond * (1 - options.speedVariation)
     private var maxSpeed = speedMetersPerSecond * (1 + options.speedVariation)
-    private val speedNoise = if (options.speedVariation > 0.0) {
-        MeanRevertingNoise(random, speedMetersPerSecond, speedSigma(speedMetersPerSecond), VARIED_TAU)
-    } else {
-        MeanRevertingNoise(random, speedMetersPerSecond, speedSigma(speedMetersPerSecond), 15.0)
-    }
+    private val speedNoise =
+        MeanRevertingNoise(random, speedMetersPerSecond, speedSigma(speedMetersPerSecond), speedTau)
 
     private fun speedSigma(speed: Double) =
         if (options.speedVariation > 0.0) speed * options.speedVariation / 2 else speed * DEFAULT_SPREAD
 
+    private val speedTau get() = if (options.speedVariation > 0.0) VARIED_TAU else DEFAULT_TAU
+
     override fun setSpeed(metersPerSecond: Double) {
         requireValidSpeed(metersPerSecond)
-        minSpeed = metersPerSecond * (1 - options.speedVariation)
-        maxSpeed = metersPerSecond * (1 + options.speedVariation)
-        speedNoise.retarget(metersPerSecond, speedSigma(metersPerSecond))
+        baseSpeed = metersPerSecond
+        applySpeedRange()
+    }
+
+    /** 依 [baseSpeed] 與目前的浮動比例更新速度範圍；目前速度平滑接續，不會瞬間跳動。 */
+    private fun applySpeedRange() {
+        minSpeed = baseSpeed * (1 - options.speedVariation)
+        maxSpeed = baseSpeed * (1 + options.speedVariation)
+        speedNoise.retarget(baseSpeed, speedSigma(baseSpeed), speedTau)
     }
     private val lateral = MeanRevertingNoise(random, 0.0, lateralSigmaMeters, 10.0)
     private val accuracy = AccuracyModel(random)
@@ -101,7 +110,7 @@ class RoutePatrolDrift(
     }
 
     /** 抵達停留點時要不要停下（停留秒數或等待繼續）；都沒有時只記錄抵達、不停。 */
-    private val holdsAtStops = options.waitAtStops || options.dwellSeconds > 0.0
+    private val holdsAtStops get() = options.waitAtStops || options.dwellSeconds > 0.0
     private var dwellLeft = 0.0
     private var lastPoint: GeoPoint? = null
     private var lastBearing = 0.0
@@ -123,16 +132,37 @@ class RoutePatrolDrift(
         isWaiting = false
     }
 
+    /** 實際生效的圈數上限（0 = 不限）；模擬中調低時不會少於正在跑的這一圈。 */
+    var maxLaps: Int = options.maxLaps
+        private set
+
     /** 已完成的圈數。 */
     val lapsCompleted: Int
         get() {
             val laps = (traveled / lapLengthMeters + EPS).toInt()
-            return if (options.maxLaps > 0) laps.coerceAtMost(options.maxLaps) else laps
+            return if (maxLaps > 0) laps.coerceAtMost(maxLaps) else laps
         }
 
     /** 設定了圈數且已跑完。 */
     val isFinished: Boolean
-        get() = options.maxLaps > 0 && traveled >= options.maxLaps * lapLengthMeters - EPS
+        get() = maxLaps > 0 && traveled >= maxLaps * lapLengthMeters - EPS
+
+    /**
+     * 模擬中換成新的選項；停留點維持開始時的設定。
+     * - 速度浮動：立刻套用，目前速度平滑接續
+     * - 停留中：剩餘秒數取較小值（改成 0 立刻出發）；等待中關掉「停下等待」就直接繼續
+     * - 圈數：比正在跑的這圈少時，跑完這圈就停；已跑完後調高則繼續走
+     */
+    fun updateOptions(newOptions: RouteOptions) {
+        val wasFinished = isFinished
+        options = newOptions.copy(stops = options.stops)
+        applySpeedRange()
+        if (isWaiting && !options.waitAtStops) isWaiting = false
+        if (dwellLeft > 0.0 && !options.waitAtStops) dwellLeft = dwellLeft.coerceAtMost(options.dwellSeconds)
+        val done = (traveled / lapLengthMeters + EPS).toInt()
+        val lapFloor = if (wasFinished) done else done + 1
+        maxLaps = if (options.maxLaps > 0) maxOf(options.maxLaps, lapFloor) else 0
+    }
 
     /** 目前是否停在停留點上。 */
     val isDwelling: Boolean get() = dwellLeft > 0.0
@@ -159,7 +189,7 @@ class RoutePatrolDrift(
 
     /** 往前走到 [wanted]：不超過設定的圈數；途中經過停留點就記錄抵達，需要停下時停在該點。 */
     private fun advanceTo(wanted: Double): Double {
-        var target = if (options.maxLaps > 0) wanted.coerceAtMost(options.maxLaps * lapLengthMeters) else wanted
+        var target = if (maxLaps > 0) wanted.coerceAtMost(maxLaps * lapLengthMeters) else wanted
         nextStopAfter(traveled)?.takeIf { it.offset <= target }?.let { stop ->
             arrivals++
             lastArrivedIndex = stop.index
@@ -244,6 +274,7 @@ class RoutePatrolDrift(
 
 private const val MAX_VARIATION = 0.9
 private const val VARIED_TAU = 40.0
+private const val DEFAULT_TAU = 15.0
 private const val DEFAULT_SPREAD = 0.15
 
 /** 停留點對應頂點時，比最近的頂點遠多少以內都算「夠近」（雙向分隔道路兩側車道的寬度量級）。 */

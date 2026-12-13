@@ -23,7 +23,7 @@ internal class MeanRevertingNoise(
     private val random: Random,
     private var mean: Double,
     private var sigma: Double,
-    private val tauSeconds: Double,
+    private var tauSeconds: Double,
 ) {
     init {
         require(sigma >= 0.0) { "sigma must be >= 0" }
@@ -33,13 +33,15 @@ internal class MeanRevertingNoise(
     var value: Double = mean + sigma * random.nextGaussian()
         private set
 
-    /** 換成新的平均值與標準差；目前值跟著平移，偏離量依比例縮放，所以不會瞬間跳到別處。 */
-    fun retarget(newMean: Double, newSigma: Double) {
+    /** 換成新的平均值與標準差（可一併換時間常數）；目前值跟著平移，偏離量依比例縮放，所以不會瞬間跳到別處。 */
+    fun retarget(newMean: Double, newSigma: Double, newTauSeconds: Double = tauSeconds) {
         require(newSigma >= 0.0) { "sigma must be >= 0" }
+        require(newTauSeconds > 0.0) { "tauSeconds must be > 0" }
         val offset = value - mean
         value = newMean + if (sigma > 0.0) offset * newSigma / sigma else 0.0
         mean = newMean
         sigma = newSigma
+        tauSeconds = newTauSeconds
     }
 
     fun step(dtSeconds: Double): Double {

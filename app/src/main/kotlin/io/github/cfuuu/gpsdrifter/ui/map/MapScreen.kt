@@ -138,6 +138,15 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         }
     }
 
+    // 模擬中調整路線選項（速度浮動、停留、圈數）：同樣略過開始時的現值，停手後才送出。
+    LaunchedEffect(running != null) {
+        if (running == null) return@LaunchedEffect
+        snapshotFlow { vm.routeOptions() }.drop(1).collectLatest { options ->
+            delay(SPEED_SEND_DELAY_MS)
+            MockLocationService.setRouteOptions(context, options)
+        }
+    }
+
     // 在懸浮控制窗調過速度，回到 App 時讓速度滑桿跟上。
     LaunchedEffect(running?.overlaySpeedKmh) { running?.overlaySpeedKmh?.let { vm.speedKmh = it } }
 
