@@ -135,6 +135,9 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         }
     }
 
+    // 在懸浮控制窗調過速度，回到 App 時讓速度滑桿跟上。
+    LaunchedEffect(running?.overlaySpeedKmh) { running?.overlaySpeedKmh?.let { vm.speedKmh = it } }
+
     // 沒在模擬時記下真實位置，作為冷卻時間的起點，以及停止模擬後位置回到的地方。
     LaunchedEffect(running == null, settings.cooldownEnabled) {
         if (running == null && settings.cooldownEnabled && hasLocationPermission(context)) {
@@ -144,7 +147,13 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
     }
 
     fun startService(spec: DriftSpec, steps: Boolean) {
-        MockLocationService.start(context, spec, stepSync = steps, strideMeters = settings.strideMeters)
+        MockLocationService.start(
+            context,
+            spec,
+            stepSync = steps,
+            strideMeters = settings.strideMeters,
+            overlay = settings.floatingControls
+        )
     }
 
     val healthPermission = rememberLauncherForActivityResult(

@@ -80,6 +80,12 @@
     <string name="route_planning_bike">自行車</string>
     <string name="route_planning_car">汽車</string>
     <string name="route_planning_straight">僅直線穿越</string>
+    <string name="settings_floating">懸浮控制窗</string>
+    <string name="settings_floating_desc">模擬中切到其他 App 時，在畫面上方顯示狀態、暫停、停止與調速度的小視窗。</string>
+    <string name="settings_floating_grant">允許顯示在其他應用程式上層</string>
+    <string name="overlay_stop">停止</string>
+    <string name="overlay_stop_confirm">確定</string>
+    <string name="overlay_collapse">收合</string>
     <string name="settings_drift">漂移強度</string>
     <string name="drift_off">關閉（精確）</string>
     <string name="drift_low">低</string>

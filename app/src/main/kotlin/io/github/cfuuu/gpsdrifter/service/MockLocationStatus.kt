@@ -14,7 +14,9 @@ sealed interface MockLocationStatus {
         val stepsWritten: Long = 0,
         val progress: Progress = Progress(),
         /** 停在路徑點上等使用者按「繼續」。 */
-        val waiting: Boolean = false
+        val waiting: Boolean = false,
+        /** 最後一次在懸浮控制窗調整的速度（km/h），App 用來同步速度滑桿；沒調過為 null。 */
+        val overlaySpeedKmh: Double? = null
     ) : MockLocationStatus
 
     /** 這次模擬的進度，給畫面顯示用。 */
@@ -40,6 +42,12 @@ sealed interface MockLocationStatus {
  * Process-wide status shared between the service (writer) and the UI (reader).
  * Always written from the main thread; Compose observes it directly.
  */
+/** App 畫面是否在前景；懸浮控制窗在前景時隱藏。由 MainActivity 的 onStart／onStop 更新。 */
+object AppVisibility {
+    @Volatile
+    var foreground = false
+}
+
 object MockLocationState {
     var status: MockLocationStatus by mutableStateOf(MockLocationStatus.Stopped)
         internal set
