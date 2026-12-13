@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -38,11 +39,9 @@ internal fun RouteSection(vm: DriftViewModel, settings: SettingsStore, editable:
     var optionsOpen by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (vm.anchors.isNotEmpty()) {
-            Text(
-                stringResource(R.string.points_count, (vm.roadPath ?: vm.anchors).size),
-                style = MaterialTheme.typography.bodySmall
-            )
+            Text(stringResource(R.string.points_count, vm.anchors.size), style = MaterialTheme.typography.bodySmall)
         }
+        PlanStatus(vm, settings.routePlanning)
         if (vm.anchors.size >= 2) {
             Text(stringResource(R.string.hint_route_insert), style = MaterialTheme.typography.bodySmall)
         }
@@ -80,6 +79,24 @@ private fun RouteButtons(
             )
         }
     }
+}
+
+/** 目前怎麼連接各路徑點：直線、規劃中、或已沿哪種道路規劃；規劃失敗另有錯誤訊息。 */
+@Composable
+private fun PlanStatus(vm: DriftViewModel, planning: RoutePlanning) {
+    if (vm.anchors.size < 2 || vm.planFailed) return
+    val road = when (planning) {
+        RoutePlanning.FOOT -> R.string.plan_foot
+        RoutePlanning.BIKE -> R.string.plan_bike
+        RoutePlanning.CAR -> R.string.plan_car
+        RoutePlanning.STRAIGHT -> null
+    }
+    val text = when {
+        road == null -> stringResource(R.string.plan_status_straight)
+        vm.roadPath != null -> stringResource(R.string.plan_status_road, stringResource(road))
+        else -> stringResource(R.string.plan_status_planning, stringResource(road))
+    }
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
 }
 
 /** 一圈的長度與以目前速度走完要多久。 */
@@ -169,7 +186,7 @@ private fun ChoiceRow(
     }
 }
 
-/** 直線連接各路徑點，不查道路；關掉時回到自動規劃，依目前速度選人行、單車或汽車道路。與設定頁的規劃方式共用同一個設定值。 */
+/** 開關：直線連接各路徑點，不查道路（選取時用主色並寫出「直線」，免得被當成規劃按鈕）；關掉時回到自動規劃，依目前速度選人行、單車或汽車道路。與設定頁的規劃方式共用同一個設定值。 */
 @Composable
 private fun StraightToggle(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
     val straight = settings.routePlanning == RoutePlanning.STRAIGHT
@@ -182,7 +199,13 @@ private fun StraightToggle(vm: DriftViewModel, settings: SettingsStore, editable
                 if (straight) settings.routePlanningAuto = true
                 settings.updateRoutePlanning(if (straight) planningForSpeed(vm.speedKmh) else RoutePlanning.STRAIGHT)
             },
-            label = { Icon(Icons.Filled.Timeline, contentDescription = label) }
+            label = { Text(label) },
+            leadingIcon = { Icon(Icons.Filled.Timeline, contentDescription = null) },
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
+            )
         )
     }
 }
