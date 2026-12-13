@@ -24,4 +24,33 @@
     <string name="more_options">More options</string>
     <string name="deleted_item">Deleted \"%1$s\"</string>
     <string name="undo">Undo</string>
+    <string name="promoted_place_name">Place %1$s</string>
+    <string name="add_to_places">Add to places</string>
+    <string name="select_all">Select all</string>
+    <string name="cancel_selection">Cancel selection</string>
+    <plurals name="selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="deleted_count">
+        <item quantity="one">Deleted %1$d item</item>
+        <item quantity="other">Deleted %1$d items</item>
+    </plurals>
+    <plurals name="promoted_count">
+        <item quantity="one">Added %1$d item to favorites</item>
+        <item quantity="other">Added %1$d items to favorites</item>
+    </plurals>
+    <plurals name="added_places_count">
+        <item quantity="one">Added %1$d place</item>
+        <item quantity="other">Added %1$d places</item>
+    </plurals>
+    <string name="sort">Sort</string>
+    <string name="sort_newest">Newest first</string>
+    <string name="sort_oldest">Oldest first</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_distance">Distance from map center</string>
+    <string name="sort_points">Most points</string>
+    <string name="sort_time_newest">Most recent</string>
+    <string name="sort_time_oldest">Oldest</string>
+    <string name="sort_ready">Ready first</string>
 </resources>
