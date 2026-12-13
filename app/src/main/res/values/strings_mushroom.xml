@@ -3,6 +3,7 @@
     <string name="mushroom_tab">Mushrooms (%1$d)</string>
     <string name="empty_mushrooms">No mushroom spots yet\nTap + to add one, or import a text/CSV file (one spot per line: name,lat,lon)</string>
     <string name="add_mushroom">Add mushroom spot</string>
+    <string name="save_as_mushroom">Save as a mushroom spot</string>
     <string name="mushroom_import">Import text/CSV</string>
     <plurals name="mushroom_imported">
         <item quantity="one">Imported %1$d mushroom spot</item>
