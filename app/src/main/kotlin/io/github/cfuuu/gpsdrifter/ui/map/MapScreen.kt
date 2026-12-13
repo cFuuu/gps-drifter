@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GpsFixed
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.GpsNotFixed
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -41,12 +43,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import com.google.android.gms.location.LocationServices
@@ -56,6 +60,7 @@ import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
 import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
+import io.github.cfuuu.gpsdrifter.data.library.addMushroom
 import io.github.cfuuu.gpsdrifter.data.map.MapLayer
 import io.github.cfuuu.gpsdrifter.data.settings.RoutePlanning
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
@@ -369,30 +374,54 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         )
     }
 
-    saving?.let { target ->
-        NameDialog(
-            title = stringResource(if (target == SaveTarget.PLACE) R.string.save_place else R.string.save_route),
-            initial = "",
-            onConfirm = { name ->
-                when (target) {
-                    SaveTarget.PLACE -> vm.center?.let { library.addPlace(name, it) }
-                    // 只存標記的路徑點；載入時會再依目前的規劃方式沿道路重新規劃。
-                    SaveTarget.ROUTE -> vm.anchors.takeIf { it.size >= 2 }?.let {
-                        val pattern = if (vm.mode ==
-                            DriftMode.ROUTE_PING_PONG
-                        ) {
-                            PatrolMode.PING_PONG
-                        } else {
-                            PatrolMode.LOOP
-                        }
-                        library.addRoute(name, it, pattern)
-                    }
+    saving?.let { target -> SaveDialog(target, vm, library) { saving = null } }
+}
+
+/** 儲存地點或路線的命名對話框；儲存地點時可勾選改存成蘑菇點。 */
+@Composable
+private fun SaveDialog(target: SaveTarget, vm: DriftViewModel, library: LibraryStore, onClose: () -> Unit) {
+    var asMushroom by rememberSaveable { mutableStateOf(false) }
+    NameDialog(
+        title = stringResource(if (target == SaveTarget.PLACE) R.string.save_place else R.string.save_route),
+        initial = "",
+        onConfirm = { name ->
+            when (target) {
+                SaveTarget.PLACE -> vm.center?.let {
+                    if (asMushroom) library.addMushroom(name, it) else library.addPlace(name, it)
                 }
-                saving = null
-            },
-            onDismiss = { saving = null }
-        )
-    }
+                // 只存標記的路徑點；載入時會再依目前的規劃方式沿道路重新規劃。
+                SaveTarget.ROUTE -> vm.anchors.takeIf { it.size >= 2 }?.let {
+                    val pattern = if (vm.mode ==
+                        DriftMode.ROUTE_PING_PONG
+                    ) {
+                        PatrolMode.PING_PONG
+                    } else {
+                        PatrolMode.LOOP
+                    }
+                    library.addRoute(name, it, pattern)
+                }
+            }
+            onClose()
+        },
+        onDismiss = onClose,
+        extra = if (target == SaveTarget.PLACE) {
+            {
+                Row(
+                    modifier = Modifier.padding(top = 8.dp).toggleable(
+                        value = asMushroom,
+                        role = Role.Checkbox,
+                        onValueChange = { asMushroom = it }
+                    ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = asMushroom, onCheckedChange = null)
+                    Text(stringResource(R.string.save_as_mushroom))
+                }
+            }
+        } else {
+            null
+        }
+    )
 }
 
 @Composable
