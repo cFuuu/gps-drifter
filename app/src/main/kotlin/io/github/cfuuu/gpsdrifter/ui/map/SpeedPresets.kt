@@ -4,6 +4,6 @@ package io.github.cfuuu.gpsdrifter.ui.map
 internal object SpeedPresets {
     const val WALK = 5.0
     const val JOG = 10.0
-    const val BIKE = 18.0
+    const val BIKE = 17.0
     const val DRIVE = 40.0
 }
