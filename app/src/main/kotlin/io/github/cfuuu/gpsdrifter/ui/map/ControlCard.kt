@@ -164,10 +164,11 @@ private fun StatusArea(status: MockLocationStatus, message: Int?) {
     }
 }
 
-private fun openDeveloperOptions(context: Context) {
+/** 開啟系統的開發人員選項；地圖的錯誤提示與設定頁共用。 */
+internal fun openDeveloperOptions(context: Context) {
     try {
         context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
     } catch (_: ActivityNotFoundException) {
-        // Developer options not enabled on this device; the status text already explains the steps.
+        // 這台裝置沒有開發人員選項頁（多半是尚未開啟）；畫面上的文字已說明步驟。
     }
 }
