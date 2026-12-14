@@ -95,6 +95,7 @@
     <string name="overlay_collapse">收合</string>
     <string name="overlay_expand">展開</string>
     <string name="settings_drift">漂移強度</string>
+    <string name="settings_drift_desc">調整位置的晃動幅度，模擬 GPS 本身的誤差：原地停留時在定點附近微微抖動（低約 1 m、中約 2.5 m、高約 4.5 m），移動時左右偏離路線（低約 0.5 m、中約 1.5 m、高約 3 m）。所有模式都適用。\n\n路線面板的「速度浮動」則是調整移動速度的快慢起伏（例如 ±30%），只適用於多點路線。兩者可以同時使用。</string>
     <string name="drift_off">關閉（精確）</string>
     <string name="drift_low">低</string>
     <string name="drift_normal">中</string>

@@ -131,6 +131,8 @@ fun SettingsScreen(settings: SettingsStore) {
             MushroomCard(settings)
 
             SettingsCard(Icons.Filled.Tune, R.string.settings_drift) {
+                // 說明漂移強度只影響位置晃動，並與路線面板的速度浮動區分。
+                Text(stringResource(R.string.settings_drift_desc), style = MaterialTheme.typography.bodySmall)
                 for ((value, label) in listOf(
                     DriftStrength.OFF to R.string.drift_off,
                     DriftStrength.LOW to R.string.drift_low,
