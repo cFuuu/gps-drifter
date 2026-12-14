@@ -88,6 +88,8 @@
     <string name="settings_floating">Floating controls</string>
     <string name="settings_floating_desc">While simulating, show a small window over other apps with status, pause, stop and speed controls.</string>
     <string name="settings_floating_grant">Allow display over other apps</string>
+    <string name="settings_developer">Developer options</string>
+    <string name="settings_developer_desc">Open system developer options, e.g. to change the mock location app. If it does not open, tap the build number in About phone several times to enable it first.</string>
     <string name="overlay_stop">Stop</string>
     <string name="overlay_stop_confirm">Sure?</string>
     <string name="overlay_collapse">Hide</string>

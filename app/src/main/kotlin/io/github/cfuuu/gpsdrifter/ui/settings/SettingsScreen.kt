@@ -14,6 +14,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeveloperMode
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.MonitorHeart
@@ -60,6 +61,7 @@ import io.github.cfuuu.gpsdrifter.service.MockLocationState
 import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
 import io.github.cfuuu.gpsdrifter.service.MushroomAlarms
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
+import io.github.cfuuu.gpsdrifter.ui.map.openDeveloperOptions
 import io.github.cfuuu.gpsdrifter.ui.map.openOverlaySettings
 import io.github.cfuuu.gpsdrifter.ui.map.rememberCanDrawOverlays
 import io.github.cfuuu.gpsdrifter.ui.map.rememberFlowerCoverage
@@ -169,6 +171,7 @@ fun SettingsScreen(settings: SettingsStore) {
                 ManualStepsButton(settings)
             }
 
+            DeveloperOptionsCard()
             IconLegendCard()
             Text(stringResource(R.string.settings_note), style = MaterialTheme.typography.bodySmall)
         }
@@ -201,6 +204,18 @@ private fun RoutePlanningCard(settings: SettingsStore) {
                 settings.routePlanningAuto = false
                 settings.updateRoutePlanning(value)
             }
+        }
+    }
+}
+
+/** 開發人員選項入口：設定都完成後地圖上的準備狀態列會隱藏，這裡常駐一顆按鈕，方便之後切換模擬位置應用程式。 */
+@Composable
+private fun DeveloperOptionsCard() {
+    val context = LocalContext.current
+    SettingsCard(Icons.Filled.DeveloperMode, R.string.settings_developer) {
+        Text(stringResource(R.string.settings_developer_desc), style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { openDeveloperOptions(context) }) {
+            Text(stringResource(R.string.open_developer_options))
         }
     }
 }
