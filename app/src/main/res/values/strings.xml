@@ -98,6 +98,7 @@
     <string name="overlay_faster" translatable="false">+</string>
     <string name="overlay_speed" translatable="false">%.0f km/h</string>
     <string name="settings_drift">Drift strength</string>
+    <string name="settings_drift_desc">How much the position wobbles, mimicking real GPS error: when staying put it jitters around the spot (low ~1 m, normal ~2.5 m, high ~4.5 m); when moving it strays sideways from the route (low ~0.5 m, normal ~1.5 m, high ~3 m). Applies to every mode.\n\n&quot;Speed variation&quot; in the route panel instead changes how fast you move (e.g. ±30%), and only applies to multi-point routes. Both can be used together.</string>
     <string name="drift_off">Off (exact)</string>
     <string name="drift_low">Low</string>
     <string name="drift_normal">Normal</string>
