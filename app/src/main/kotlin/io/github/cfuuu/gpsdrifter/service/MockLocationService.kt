@@ -39,6 +39,18 @@ class MockLocationService : Service() {
     private var engine: PausableDrift? = null
     private var lastTickMs = 0L
 
+    // 停止模擬後停在最後的模擬點持續送出，直到使用者選擇回到真實位置。
+    private val hold by lazy {
+        LocationHold(
+            handler,
+            PUSH_INTERVAL_MS,
+            HOLD_SIGMA_METERS,
+            push = { sample -> controller?.push(sample) },
+            onFix = { point -> tracker.recordFix(point, SystemClock.elapsedRealtime()) },
+            onLost = { e -> fail(MockLocationStatus.NeedsMockApp, e) }
+        )
+    }
+
     // 畫面進度、冷卻時間用的最後位置紀錄，以及種花分析用的軌跡
     private val trackLog by lazy { TrackLog(this) }
     private val tracker by lazy { SessionTracker(CooldownStore(this), trackLog) }
@@ -58,8 +70,11 @@ class MockLocationService : Service() {
 
     private val overlayActions = object : OverlayActions {
         override fun togglePause() = this@MockLocationService.togglePause()
-        override fun continueRoute() = this@MockLocationService.continueRoute()
-        override fun stop() = stopSelf()
+        override fun continueRoute() {
+            (engine?.moving as? RoutePatrolDrift)?.continueFromStop()
+            notifications.cancelArrival()
+        }
+        override fun stop() = onStop()
         override fun stepSpeed(faster: Boolean) {
             val current = targetKmh ?: return
             val step = if (current >= FAST_STEP_FROM_KMH) FAST_SPEED_STEP_KMH else SPEED_STEP_KMH
@@ -77,9 +92,9 @@ class MockLocationService : Service() {
     /** 靠近蘑菇點的提醒。 */
     private val mushroomNotifier by lazy { MushroomNotifier(this) }
 
-    // 通知上的「停止」：位置會跳回時先請使用者再按一次確認
+    // 停留中通知上的「回到真實位置」：位置會跳回時先請使用者再按一次確認
     private val stopRequests by lazy {
-        StopRequestHandler(this, handler) { text -> notifications.showRunning(engine?.isPaused == true, text) }
+        StopRequestHandler(this, handler) { text -> notifications.showHolding(text) }
     }
 
     private var stepSync: StepSync? = null
@@ -139,15 +154,19 @@ class MockLocationService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> if (stopRequests.onStopRequested()) stopSelf()
-            ACTION_START -> handleStart(intent)
+            ACTION_STOP -> onStop()
+            // 停留中直接開始新的模擬：收掉停留，沿用同一個 controller，不先解除模擬。
+            ACTION_START -> {
+                hold.cancel()
+                handleStart(intent)
+            }
             ACTION_TOGGLE_PAUSE -> togglePause()
             // 模擬中改速度；原地停留的引擎不會移動，PausableDrift 會直接忽略。
             ACTION_SET_SPEED -> intent.getDoubleExtra(EXTRA_SPEED_MPS, 0.0)
                 .takeIf { it > 0.0 && it.isFinite() }
                 ?.let { mps -> if (engine?.setSpeed(mps) == true) targetKmh = mps * KMH_PER_MPS }
             // 抵達路徑點後停下等待時，從通知或畫面按「繼續」。
-            ACTION_CONTINUE -> continueRoute()
+            ACTION_CONTINUE -> overlayActions.continueRoute()
             // 模擬中換路線選項；不再等待時一併收掉抵達通知。
             ACTION_SET_ROUTE_OPTIONS -> if (applyRouteOptions(engine, intent)) notifications.cancelArrival()
             else -> stopSelf()
@@ -229,9 +248,37 @@ class MockLocationService : Service() {
         notifications.showRunning(current.isPaused)
     }
 
-    private fun continueRoute() {
-        (engine?.moving as? RoutePatrolDrift)?.continueFromStop()
+    /**
+     * 「停止」：模擬中先結束這次模擬但不解除定位模擬，位置停在最後的模擬點持續送出；
+     * 停留中再按才回到真實位置（會跳回時需再確認）。
+     */
+    private fun onStop() {
+        if (hold.point != null) {
+            if (stopRequests.onStopRequested()) stopSelf()
+            return
+        }
+        val point = (MockLocationState.status as? MockLocationStatus.Running)?.point
+        if (engine == null || point == null) {
+            stopSelf()
+            return
+        }
+        handler.removeCallbacks(pushTick)
+        flushSteps()
+        trackLog.flushIn(ioScope)
+        stepCounter = null
+        stepSync = null
+        countsSteps = false
+        engine = null
+        targetKmh = null
+        overlaySpeedKmh = null
+        joystick.hide()
+        overlay.hide()
+        showOverlay = false
         notifications.cancelArrival()
+        stopRequests.cancel()
+        MockLocationState.status = MockLocationStatus.Holding(point)
+        notifications.showHolding()
+        hold.start(point)
     }
 
     private fun setupSteps(intent: Intent, spec: DriftSpec) {
@@ -295,6 +342,7 @@ class MockLocationService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(pushTick)
+        hold.cancel()
         flushSteps()
         // 停止時直接寫入，畫面接著讀取時才看得到最後一段。
         trackLog.flush()
@@ -307,7 +355,8 @@ class MockLocationService : Service() {
         controller = null
         engine = null
         // Keep an error visible to the UI; only a clean run goes back to Stopped.
-        if (MockLocationState.status is MockLocationStatus.Running) {
+        val status = MockLocationState.status
+        if (status is MockLocationStatus.Running || status is MockLocationStatus.Holding) {
             MockLocationState.status = MockLocationStatus.Stopped
         }
         super.onDestroy()
@@ -381,7 +430,14 @@ class MockLocationService : Service() {
             context.startService(Intent(context, MockLocationService::class.java).setAction(ACTION_CONTINUE))
         }
 
+        /** 停止這次模擬：位置停在最後的模擬點，不跳回真實位置（見 [release]）。 */
         fun stop(context: Context) {
+            if (MockLocationState.status !is MockLocationStatus.Running) return
+            context.startService(Intent(context, MockLocationService::class.java).setAction(ACTION_STOP))
+        }
+
+        /** 完全解除定位模擬，位置回到真實位置。 */
+        fun release(context: Context) {
             context.stopService(Intent(context, MockLocationService::class.java))
         }
     }

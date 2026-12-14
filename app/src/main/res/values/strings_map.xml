@@ -18,9 +18,11 @@
     <string name="cooldown_early_body">The last position is %1$s away and %2$s of cooldown is left. Starting now can look like an abnormal jump. Start anyway?</string>
     <string name="cooldown_early_confirm">Start anyway</string>
     <string name="start_cooling">Cooling down %1$s</string>
-    <string name="stop_warn_title">Position will jump back</string>
-    <string name="stop_warn_body">Stopping puts your position back to the real location, %1$s away. Wait at least %2$s before using other location-based services.</string>
-    <string name="stop_warn_confirm">Stop anyway</string>
+    <string name="stop_warn_title">Back to real location?</string>
+    <string name="stop_warn_body">Your position will jump from the simulated spot back to the real location, %1$s away. Wait at least %2$s before using other location-based services.</string>
+    <string name="release_body">Stop holding at the simulated spot and return to your real location.</string>
+    <string name="holding_hint">Simulation stopped; your position is held at the last spot. Tap My location to return to your real location.</string>
+    <string name="stop_warn_confirm">Go back</string>
     <string name="settings_cooldown">Movement cooldown</string>
     <string name="settings_cooldown_desc">Shows how long to wait after a big jump (by distance), and warns before stopping. It only makes movement look more natural and does not guarantee you will not be detected.</string>
     <string name="settings_flower">Flower planting heatmap</string>
@@ -75,5 +77,6 @@
 
     <!-- Quick Settings tile -->
     <string name="tile_stop">Stop simulation</string>
+    <string name="tile_release">Back to real location</string>
     <string name="tile_open">Tap to open</string>
 </resources>

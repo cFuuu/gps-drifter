@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Two-step stop (notification and Quick Settings tile) -->
-    <string name="stop_confirm_notification">Your position will jump back %1$s. Tap Stop again within %2$s s to confirm.</string>
-    <string name="tile_stop_confirm">Tap again to stop (jumps back %1$s)</string>
+    <!-- Two-step return to real location (notification and Quick Settings tile) -->
+    <string name="stop_confirm_notification">Your position will jump back %1$s. Tap again within %2$s s to confirm.</string>
+    <string name="tile_stop_confirm">Tap again to go back (jumps %1$s)</string>
 
     <!-- Home-screen widget -->
     <string name="widget_description">Teleport to a favourite place with one tap</string>

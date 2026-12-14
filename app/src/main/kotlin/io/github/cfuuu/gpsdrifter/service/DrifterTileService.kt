@@ -13,8 +13,8 @@ import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.ui.map.Formatting
 
 /**
- * 快速設定磁貼：模擬中點一下就停止，沒在模擬時點一下開啟 App。
- * 停止後位置會跳回真實位置時，改成兩段式：第一次點只顯示提醒，時限內再點一次才停止。
+ * 快速設定磁貼：模擬中點一下就停止（位置停在最後的模擬點），停留中點一下回到真實位置，其他時候點一下開啟 App。
+ * 回到真實位置會讓位置跳回時，改成兩段式：第一次點只顯示提醒，時限內再點一次才解除。
  * Android 限制從背景啟動前景服務，所以磁貼不直接開始模擬。
  */
 class DrifterTileService : TileService() {
@@ -33,32 +33,40 @@ class DrifterTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        if (MockLocationState.status is MockLocationStatus.Running) {
-            val needsConfirm = StopGuard.pendingJump(applicationContext) != null
-            if (StopGuard.gate.request(needsConfirm)) {
-                handler.removeCallbacks(restore)
+        when (val status = MockLocationState.status) {
+            is MockLocationStatus.Running -> {
                 MockLocationService.stop(applicationContext)
-                refresh(running = false)
-            } else {
-                // 時限到了自動回到一般顯示
-                handler.removeCallbacks(restore)
-                handler.postDelayed(restore, StopConfirmGate.DEFAULT_WINDOW_MS)
-                refresh()
+                // 服務稍後才會切換狀態，先依預期的停留狀態顯示。
+                refresh(MockLocationStatus.Holding(status.point))
             }
-        } else {
-            openApp()
+            is MockLocationStatus.Holding -> {
+                val needsConfirm = StopGuard.pendingJump(applicationContext) != null
+                handler.removeCallbacks(restore)
+                if (StopGuard.gate.request(needsConfirm)) {
+                    MockLocationService.release(applicationContext)
+                    refresh(MockLocationStatus.Stopped)
+                } else {
+                    // 時限到了自動回到一般顯示
+                    handler.postDelayed(restore, StopConfirmGate.DEFAULT_WINDOW_MS)
+                    refresh()
+                }
+            }
+            else -> openApp()
         }
     }
 
-    private fun refresh(running: Boolean = MockLocationState.status is MockLocationStatus.Running) {
+    private fun refresh(status: MockLocationStatus = MockLocationState.status) {
         val tile = qsTile ?: return
-        val jump = if (running && StopGuard.gate.isArmed()) StopGuard.pendingJump(applicationContext) else null
-        val subtitle = if (jump != null) {
-            getString(R.string.tile_stop_confirm, Formatting.distance(jump.first))
-        } else {
-            getString(if (running) R.string.tile_stop else R.string.tile_open)
+        val holding = status is MockLocationStatus.Holding
+        val active = holding || status is MockLocationStatus.Running
+        val jump = if (holding && StopGuard.gate.isArmed()) StopGuard.pendingJump(applicationContext) else null
+        val subtitle = when {
+            jump != null -> getString(R.string.tile_stop_confirm, Formatting.distance(jump.first))
+            holding -> getString(R.string.tile_release)
+            active -> getString(R.string.tile_stop)
+            else -> getString(R.string.tile_open)
         }
-        tile.state = if (running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        tile.state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.label = getString(R.string.app_name)
             tile.subtitle = subtitle

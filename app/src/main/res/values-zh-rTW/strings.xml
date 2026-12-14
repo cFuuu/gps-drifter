@@ -121,4 +121,6 @@
     <string name="notification_running">正在模擬定位</string>
     <string name="notification_paused">已暫停</string>
     <string name="notification_stop">停止</string>
+    <string name="notification_holding">停留在模擬終點</string>
+    <string name="notification_release">回到真實位置</string>
 </resources>

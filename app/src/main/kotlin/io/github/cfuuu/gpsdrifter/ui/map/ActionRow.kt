@@ -24,24 +24,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.cfuuu.gpsdrifter.R
-import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
 import io.github.cfuuu.gpsdrifter.service.MockLocationService
 import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
 import io.github.cfuuu.gpsdrifter.simulation.CooldownCheck
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 
-/** 開始、儲存，或模擬中的暫停與停止；冷卻未結束與停止後跳回真實位置都會先確認。 */
+/** 開始、儲存，或模擬中的暫停與停止；冷卻未結束時會先確認。停止後位置停在最後的模擬點，不會跳回。 */
 @Composable
 internal fun ActionRow(
     vm: DriftViewModel,
     running: MockLocationStatus.Running?,
     check: CooldownCheck?,
-    store: CooldownStore?,
     actions: ControlActions
 ) {
     AutoStartEffect(vm, check, actions)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        if (running == null) IdleButtons(vm, check, actions) else RunningButtons(running, store)
+        if (running == null) IdleButtons(vm, check, actions) else RunningButtons(running)
     }
 }
 
@@ -86,9 +84,8 @@ private fun RowScope.IdleButtons(vm: DriftViewModel, check: CooldownCheck?, acti
 }
 
 @Composable
-private fun RowScope.RunningButtons(running: MockLocationStatus.Running, store: CooldownStore?) {
+private fun RowScope.RunningButtons(running: MockLocationStatus.Running) {
     val context = LocalContext.current
-    var pendingStop by remember { mutableStateOf<Pair<Double, Long>?>(null) }
     // 停在路徑點等待時，這顆按鈕改成「繼續」往下一點走。
     val showsResume = running.paused || running.waiting
     OutlinedButton(
@@ -105,25 +102,11 @@ private fun RowScope.RunningButtons(running: MockLocationStatus.Running, store: 
         Text(stringResource(if (showsResume) R.string.resume else R.string.pause), maxLines = 1)
     }
     Button(
-        onClick = {
-            val jump = store?.let { stopJump(it, running.point) }
-            if (jump != null) pendingStop = jump else MockLocationService.stop(context)
-        },
+        onClick = { MockLocationService.stop(context) },
         modifier = Modifier.weight(1f)
     ) {
         Icon(Icons.Filled.Stop, contentDescription = null)
         Text(stringResource(R.string.stop_simulation), maxLines = 1)
-    }
-    pendingStop?.let { (meters, seconds) ->
-        StopWarningDialog(
-            distanceMeters = meters,
-            seconds = seconds,
-            onConfirm = {
-                pendingStop = null
-                MockLocationService.stop(context)
-            },
-            onDismiss = { pendingStop = null }
-        )
     }
 }
 
