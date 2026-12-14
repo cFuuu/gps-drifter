@@ -100,19 +100,20 @@ internal fun EarlyStartDialog(check: CooldownCheck, onConfirm: () -> Unit, onDis
     )
 }
 
-/** 停止模擬會讓位置跳回真實位置，先提醒距離與建議等待時間。 */
+/** 從停留狀態回到真實位置前先確認；[jump] 為跳回的距離與建議等待秒數，不需提醒冷卻時為 null。 */
 @Composable
-internal fun StopWarningDialog(distanceMeters: Double, seconds: Long, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun ReleaseDialog(jump: Pair<Double, Long>?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.stop_warn_title)) },
         text = {
             Text(
-                stringResource(
-                    R.string.stop_warn_body,
-                    Formatting.distance(distanceMeters),
-                    Formatting.duration(seconds)
-                )
+                if (jump != null) {
+                    val (meters, seconds) = jump
+                    stringResource(R.string.stop_warn_body, Formatting.distance(meters), Formatting.duration(seconds))
+                } else {
+                    stringResource(R.string.release_body)
+                }
             )
         },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.stop_warn_confirm)) } },

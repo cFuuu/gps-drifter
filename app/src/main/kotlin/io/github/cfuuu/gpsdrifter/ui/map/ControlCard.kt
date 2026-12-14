@@ -69,7 +69,7 @@ internal fun ControlCard(
         footer = {
             Column(modifier = Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusArea(status = status, message = message)
-                ActionRow(vm, running, check, if (settings.cooldownEnabled) store else null, actions)
+                ActionRow(vm, running, check, actions)
             }
         },
         body = {
@@ -146,6 +146,10 @@ private fun StatusArea(status: MockLocationStatus, message: Int?) {
     message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
     when (status) {
         is MockLocationStatus.Running -> RunningInfo(status)
+        is MockLocationStatus.Holding -> Text(
+            stringResource(R.string.holding_hint),
+            style = MaterialTheme.typography.bodySmall
+        )
         MockLocationStatus.NeedsMockApp -> Column {
             Text(stringResource(R.string.error_need_mock_app), color = MaterialTheme.colorScheme.error)
             OutlinedButton(onClick = { openDeveloperOptions(context) }) {

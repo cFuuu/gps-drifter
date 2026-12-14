@@ -33,6 +33,9 @@ sealed interface MockLocationStatus {
         val finished: Boolean = false
     )
 
+    /** 已停止模擬，但位置停留在最後的模擬點持續送出，直到使用者選擇回到真實位置。 */
+    data class Holding(val point: GeoPoint) : MockLocationStatus
+
     /** This app is not selected under Developer options > "Select mock location app". */
     data object NeedsMockApp : MockLocationStatus
     data class Failed(val message: String?) : MockLocationStatus

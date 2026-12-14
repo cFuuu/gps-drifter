@@ -42,6 +42,19 @@ internal class ServiceNotifications(private val context: Context) {
         manager.notify(RUNNING_ID, running(paused, warning))
     }
 
+    /** 停止模擬後停在最後位置：常駐通知改成停留中，只留「回到真實位置」；[warning] 為跳回前的確認文字。 */
+    fun showHolding(warning: String? = null) {
+        val notification = Notification.Builder(context, RUNNING_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notification_title))
+            .setContentText(warning ?: context.getString(R.string.notification_holding))
+            .setContentIntent(openApp())
+            .setOngoing(true)
+            .addAction(action(REQUEST_STOP, MockLocationService.ACTION_STOP, R.string.notification_release))
+            .build()
+        manager.notify(RUNNING_ID, notification)
+    }
+
     /** 抵達第 [number] 個路徑點（從 1 起算）；[waiting] 時附「繼續」按鈕。 */
     fun showArrival(number: Int, waiting: Boolean) {
         createArrivalChannel()

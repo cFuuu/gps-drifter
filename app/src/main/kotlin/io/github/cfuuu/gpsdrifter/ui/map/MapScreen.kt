@@ -99,6 +99,8 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
     val scope = rememberCoroutineScope()
     val status = MockLocationState.status
     val running = status as? MockLocationStatus.Running
+    // 停止模擬後位置仍停在最後的模擬點（定位模擬尚未解除）。
+    val holding = status as? MockLocationStatus.Holding
     val savedCamera = remember { settings.savedCamera() }
     val cooldownStore = remember { CooldownStore(context) }
     val coverage = rememberFlowerCoverage(settings.flowerHeatmap, settings.squadSize, running != null)
@@ -108,6 +110,10 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
     var pendingSpec by remember { mutableStateOf<DriftSpec?>(null) }
     var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
     var anchorToRemove by remember { mutableStateOf<Int?>(null) }
+
+    // 停留中按「目前位置」：先確認，解除模擬後再定位真實位置。
+    var confirmRelease by remember { mutableStateOf(false) }
+    var locateAfterRelease by remember { mutableStateOf(false) }
 
     // 按開始時道路還在規劃中，規劃好後要自動開始。
     var startWhenPlanned by remember { mutableStateOf(false) }
@@ -156,9 +162,10 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
     // 在懸浮控制窗調過速度，回到 App 時讓速度滑桿跟上。
     LaunchedEffect(running?.overlaySpeedKmh) { running?.overlaySpeedKmh?.let { vm.speedKmh = it } }
 
-    // 沒在模擬時記下真實位置，作為冷卻時間的起點，以及停止模擬後位置回到的地方。
-    LaunchedEffect(running == null, settings.cooldownEnabled) {
-        if (running == null && settings.cooldownEnabled && hasLocationPermission(context)) {
+    // 沒在模擬（也沒停留）時記下真實位置，作為冷卻時間的起點，以及回到真實位置後的地方。
+    val mockActive = running != null || holding != null
+    LaunchedEffect(mockActive, settings.cooldownEnabled) {
+        if (!mockActive && settings.cooldownEnabled && hasLocationPermission(context)) {
             delay(REAL_LOCATION_DELAY_MS)
             fetchWithTimeout(context) { point -> point?.let { rememberRealLocation(cooldownStore, it) } }
         }
@@ -213,7 +220,8 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
 
     /** 開始前先量一次真實位置（模擬中量到的會是模擬位置），再正式開始。 */
     fun startAfterRealLocation(spec: DriftSpec) {
-        if (!settings.cooldownEnabled) {
+        // 停留中量到的會是模擬位置，沿用之前記下的真實位置。
+        if (!settings.cooldownEnabled || MockLocationState.status is MockLocationStatus.Holding) {
             beginStart(spec)
             return
         }
@@ -279,6 +287,10 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
 
     // 室內常常要等很久才定位得到（最長約 30 秒），先用系統記得的上一個真實位置立刻移過去，再用新定位修正。
     fun onMyLocationClicked() {
+        if (MockLocationState.status is MockLocationStatus.Holding) {
+            confirmRelease = true
+            return
+        }
         withLocationPermission {
             val last = lastRealLocation(context)
             val startPlaced = last?.let { showMyLocation(it, startPlaced = false) } ?: false
@@ -288,6 +300,14 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                     last == null -> message = R.string.location_unavailable
                 }
             }
+        }
+    }
+
+    // 確認回到真實位置後，等服務結束（模擬解除）再定位。
+    LaunchedEffect(status, locateAfterRelease) {
+        if (locateAfterRelease && status !is MockLocationStatus.Holding) {
+            locateAfterRelease = false
+            if (status == MockLocationStatus.Stopped) onMyLocationClicked()
         }
     }
 
@@ -301,14 +321,14 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                 radiusMeters = if (vm.mode == DriftMode.AROUND && vm.radiusMeters > 0) vm.radiusMeters else null,
                 anchors = vm.anchors,
                 path = vm.roadPath,
-                livePoint = running?.point,
+                livePoint = running?.point ?: holding?.point,
                 closedRoute = vm.mode == DriftMode.ROUTE_LOOP,
                 coverage = coverage?.visits,
                 mushrooms = mushroomMarkers(library, settings.mushroomRespawnMinutes),
                 mushroomRadiusMeters = settings.mushroomRadiusMeters.toDouble()
             ),
             camera = MapCamera(
-                initialCenter = running?.point ?: vm.center ?: vm.anchors.firstOrNull()
+                initialCenter = running?.point ?: holding?.point ?: vm.center ?: vm.anchors.firstOrNull()
                     ?: savedCamera?.first ?: TAIPEI,
                 initialZoom = savedCamera?.second ?: DEFAULT_ZOOM,
                 jump = vm.jump,
@@ -355,6 +375,19 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             settings = settings,
             onRequestPermissions = { locationPermission.launch(requiredPermissions()) },
             modifier = Modifier.align(Alignment.TopCenter)
+        )
+    }
+
+    if (confirmRelease && holding != null) {
+        val jump = if (settings.cooldownEnabled) stopJump(cooldownStore, holding.point) else null
+        ReleaseDialog(
+            jump = jump,
+            onConfirm = {
+                confirmRelease = false
+                locateAfterRelease = true
+                MockLocationService.release(context)
+            },
+            onDismiss = { confirmRelease = false }
         )
     }
 
