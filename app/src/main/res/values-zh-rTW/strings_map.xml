@@ -65,6 +65,11 @@
     <string name="status_returning">沿原路返回起點中。</string>
     <string name="return_to_start">原路返回</string>
     <string name="return_cancel">取消返回</string>
+    <string name="route_apply">套用路線</string>
+    <string name="route_revert">還原路線變更</string>
+    <string name="route_edit_hint">暫停中，可在地圖上新增、拖曳或刪除路徑點。</string>
+    <string name="route_edit_pending">路線已變更：按「套用路線」換上新路線，或還原後再繼續。</string>
+    <string name="route_apply_wait">道路規劃完成後再套用。</string>
     <string name="option_unlimited">不限</string>
     <string name="option_custom">自訂</string>
     <string name="option_custom_laps">自訂 %1$d</string>

@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.UTurnLeft
 import androidx.compose.material.icons.filled.UTurnRight
@@ -41,7 +43,11 @@ internal fun ActionRow(
 ) {
     AutoStartEffect(vm, check, actions)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        if (running == null) IdleButtons(vm, check, actions) else RunningButtons(running)
+        when {
+            running == null -> IdleButtons(vm, check, actions)
+            running.hasRouteEdit(vm) -> RouteEditButtons(vm, running, actions)
+            else -> RunningButtons(running)
+        }
     }
 }
 
@@ -117,6 +123,31 @@ private fun RowScope.RunningButtons(running: MockLocationStatus.Running) {
             icon = if (running.returning) Icons.Filled.UTurnRight else Icons.Filled.UTurnLeft,
             enabled = running.returning || running.canReturn,
             onClick = { MockLocationService.toggleReturn(context) }
+        )
+    }
+}
+
+/** 暫停中改過路徑點：先「套用路線」或「還原」才能繼續，所以這時不顯示繼續鍵。 */
+@Composable
+private fun RowScope.RouteEditButtons(
+    vm: DriftViewModel,
+    running: MockLocationStatus.Running,
+    actions: ControlActions
+) {
+    val context = LocalContext.current
+    Button(onClick = actions.onApplyRoute, enabled = !vm.planning, modifier = Modifier.weight(1f)) {
+        Icon(Icons.Filled.Check, contentDescription = null)
+        Text(stringResource(R.string.route_apply), maxLines = 1)
+    }
+    OutlinedButton(onClick = { MockLocationService.stop(context) }, modifier = Modifier.weight(1f)) {
+        Icon(Icons.Filled.Stop, contentDescription = null)
+        Text(stringResource(R.string.stop_simulation), maxLines = 1)
+    }
+    running.route?.let { live ->
+        HintedIconButton(
+            label = stringResource(R.string.route_revert),
+            icon = Icons.Filled.Restore,
+            onClick = { vm.restoreRoute(live.anchors, live.pingPong) }
         )
     }
 }

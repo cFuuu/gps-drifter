@@ -159,6 +159,8 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         }
     }
 
+    SyncLiveRoute(vm, running)
+
     // 在懸浮控制窗調過速度，回到 App 時讓速度滑桿跟上。
     LaunchedEffect(running?.overlaySpeedKmh) { running?.overlaySpeedKmh?.let { vm.speedKmh = it } }
 
@@ -337,7 +339,8 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             ),
             editing = MapEditing(
                 input = when {
-                    running != null -> EditInput.NONE
+                    // 暫停中的路線可以編輯路徑點，按「套用路線」後才生效。
+                    running != null && !(running.paused && vm.mode.isRoute) -> EditInput.NONE
                     vm.mode.isRoute -> EditInput.TAP
                     else -> EditInput.LONG_PRESS
                 },
@@ -358,6 +361,7 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             actions = ControlActions(
                 onStart = ::onStartClicked,
                 onSave = { saving = it },
+                onApplyRoute = { running?.let { message = applyRouteEdit(context, scope, vm, settings, it) } },
                 sheet = sheet,
                 floating = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

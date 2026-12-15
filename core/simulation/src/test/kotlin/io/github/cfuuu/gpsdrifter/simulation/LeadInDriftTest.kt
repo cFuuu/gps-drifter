@@ -50,6 +50,23 @@ class LeadInDriftTest {
     }
 
     @Test
+    fun swappingTheEngineWhilePausedKeepsThePause() {
+        val pausable = PausableDrift(route(), holdSigmaMeters = 0.0, random = Random(3))
+        repeat(5) { pausable.next(1.0) }
+        pausable.pause()
+        val held = pausable.next(1.0).point
+        // 暫停中仍記得停下前往東走。
+        assertEquals(90.0, pausable.movingBearingDegrees, 5.0)
+        pausable.moving = LeadInDrift(listOf(held, here), route(), 10.0)
+        assertTrue(pausable.isPaused)
+        assertTrue(GeoMath.distanceMeters(pausable.next(1.0).point, held) < 1.0)
+        pausable.resume()
+        // 停在 a 東方約 50 m，here 在 a 南方 50 m：繼續後先沿連接路往西南走。
+        val bearing = pausable.next(1.0).bearingDegrees
+        assertTrue("bearing=$bearing", bearing in 215.0..235.0)
+    }
+
+    @Test
     fun routeEngineLooksThroughTheLeadIn() {
         val route = route()
         assertSame(route, route.routeEngine)
