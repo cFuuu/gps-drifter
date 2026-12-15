@@ -148,7 +148,8 @@ private fun RowScope.RouteEditButtons(
         contentPadding = CompactPadding
     ) {
         Icon(Icons.Filled.Check, contentDescription = null)
-        Text(stringResource(R.string.route_apply), maxLines = 1)
+        // 道路規劃中不能套用，按鈕直接寫出原因。
+        Text(stringResource(if (vm.planning) R.string.route_planning else R.string.route_apply), maxLines = 1)
     }
     OutlinedButton(
         onClick = { MockLocationService.stop(context) },
