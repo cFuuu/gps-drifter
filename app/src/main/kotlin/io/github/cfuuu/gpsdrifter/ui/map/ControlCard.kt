@@ -34,6 +34,8 @@ internal enum class SaveTarget { PLACE, ROUTE }
 internal class ControlActions(
     val onStart: () -> Unit,
     val onSave: (SaveTarget) -> Unit,
+    /** 暫停中編輯路徑點後按「套用路線」。 */
+    val onApplyRoute: () -> Unit,
     val sheet: SheetState,
     val floating: @Composable () -> Unit
 )
@@ -55,6 +57,9 @@ internal fun ControlCard(
 ) {
     val running = status as? MockLocationStatus.Running
     val editable = running == null
+
+    // 路徑點在暫停中也可以編輯（模式與規劃方式仍鎖住），按「套用路線」後才換到執行中的模擬。
+    val pointsEditable = editable || running?.paused == true
     SheetAutoLevel(actions.sheet, running != null, message != null || status.isProblem())
 
     val context = LocalContext.current
@@ -65,10 +70,11 @@ internal fun ControlCard(
     DriftSheet(
         state = actions.sheet,
         floating = actions.floating,
-        header = { CardHeader(vm, editable, actions.sheet) },
+        header = { CardHeader(vm, editable, pointsEditable, actions.sheet) },
         footer = {
             Column(modifier = Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusArea(status = status, message = message)
+                RouteEditHint(vm, running)
                 ActionRow(vm, running, check, actions)
             }
         },
@@ -87,7 +93,7 @@ internal fun ControlCard(
                     when (vm.mode) {
                         DriftMode.AROUND -> AroundSection(vm, editable)
                         DriftMode.JOYSTICK -> JoystickSection(vm)
-                        else -> RouteSection(vm, settings, editable)
+                        else -> RouteSection(vm, settings, pointsEditable)
                     }
                     if (check != null) CooldownInfo(check, vm.autoStartAfterCooldown) { vm.autoStartAfterCooldown = it }
                 }

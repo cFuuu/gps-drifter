@@ -7,14 +7,18 @@ import kotlin.random.Random
  * jitter) where it stopped, and the wrapped engine's own clock does not advance.
  */
 class PausableDrift(
-    val moving: DriftEngine,
+    /** 內層的移動引擎；中途換路線時可換掉，暫停狀態與停住的位置保留。 */
+    var moving: DriftEngine,
     private val holdSigmaMeters: Double,
-    private val random: Random = Random.Default,
+    private val random: Random = Random.Default
 ) : DriftEngine {
     private var last: LocationSample? = null
     private var hold: DriftEngine? = null
 
     val isPaused: Boolean get() = hold != null
+
+    /** 最後移動時的行進方向（暫停中是停下前的方向，不受原地晃動影響）；還沒動過為 0。 */
+    val movingBearingDegrees: Double get() = last?.bearingDegrees ?: 0.0
 
     fun pause() {
         val at = last ?: return

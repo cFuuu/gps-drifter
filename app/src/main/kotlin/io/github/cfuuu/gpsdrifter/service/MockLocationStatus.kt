@@ -20,8 +20,15 @@ sealed interface MockLocationStatus {
         /** 現在可以按「原路返回」（路線模式、不在起點、不在停留或回程中）。 */
         val canReturn: Boolean = false,
         /** 最後一次在懸浮控制窗調整的速度（km/h），App 用來同步速度滑桿；沒調過為 null。 */
-        val overlaySpeedKmh: Double? = null
+        val overlaySpeedKmh: Double? = null,
+        /** 目前的行進方向（度），中途換路線時用來判斷要接在去程或回程。 */
+        val bearingDegrees: Double = 0.0,
+        /** 執行中的路線；不是路線模式時為 null。 */
+        val route: LiveRoute? = null
     ) : MockLocationStatus
+
+    /** 執行中路線的路徑點（使用者點選的點，不含沿道路規劃出來的點）與巡邏方式；App 被回收重開後用來還原編輯。 */
+    data class LiveRoute(val anchors: List<GeoPoint>, val pingPong: Boolean)
 
     /** 這次模擬的進度，給畫面顯示用。 */
     data class Progress(

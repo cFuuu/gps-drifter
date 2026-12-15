@@ -87,11 +87,11 @@ internal object DriftSpecIntent {
         is DriftSpec.Joystick -> spec.start
     }
 
-    private fun flatten(points: List<GeoPoint>) = DoubleArray(points.size * 2) {
+    fun flatten(points: List<GeoPoint>) = DoubleArray(points.size * 2) {
         if (it % 2 == 0) points[it / 2].latitude else points[it / 2].longitude
     }
 
-    private fun unflatten(flat: DoubleArray): List<GeoPoint> {
+    fun unflatten(flat: DoubleArray): List<GeoPoint> {
         require(flat.size % 2 == 0) { "odd coordinate array" }
         return List(flat.size / 2) { GeoPoint(flat[it * 2], flat[it * 2 + 1]) }
     }

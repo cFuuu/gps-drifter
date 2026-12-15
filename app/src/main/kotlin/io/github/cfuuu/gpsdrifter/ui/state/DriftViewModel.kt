@@ -128,6 +128,13 @@ class DriftViewModel : ViewModel() {
         jumpTo(points.first())
     }
 
+    /** 換回執行中的路線（還原暫停中的編輯，或 App 重開後取回）；不移動鏡頭，道路由自動規劃重算。 */
+    fun restoreRoute(points: List<GeoPoint>, pingPong: Boolean) {
+        mode = if (pingPong) DriftMode.ROUTE_PING_PONG else DriftMode.ROUTE_LOOP
+        anchors = points
+        discardRoad()
+    }
+
     fun loadPlace(point: GeoPoint) {
         mode = DriftMode.AROUND
         center = point
