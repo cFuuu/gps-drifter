@@ -9,6 +9,8 @@ import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.UTurnLeft
+import androidx.compose.material.icons.filled.UTurnRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -107,6 +109,15 @@ private fun RowScope.RunningButtons(running: MockLocationStatus.Running) {
     ) {
         Icon(Icons.Filled.Stop, contentDescription = null)
         Text(stringResource(R.string.stop_simulation), maxLines = 1)
+    }
+    // 路線模式（有圈數）才有原路返回；返回中改成「取消返回」。
+    if (running.progress.lap > 0) {
+        HintedIconButton(
+            label = stringResource(if (running.returning) R.string.return_cancel else R.string.return_to_start),
+            icon = if (running.returning) Icons.Filled.UTurnRight else Icons.Filled.UTurnLeft,
+            enabled = running.returning || running.canReturn,
+            onClick = { MockLocationService.toggleReturn(context) }
+        )
     }
 }
 

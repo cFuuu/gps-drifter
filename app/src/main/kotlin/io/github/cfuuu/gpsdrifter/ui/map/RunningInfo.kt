@@ -57,6 +57,13 @@ internal fun RunningInfo(running: MockLocationStatus.Running) {
             style = MaterialTheme.typography.bodySmall
         )
         lapText(progress)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (running.returning) {
+            Text(
+                stringResource(R.string.status_returning),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
         if (running.waiting) {
             Text(
                 stringResource(R.string.status_waiting),

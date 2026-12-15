@@ -132,6 +132,8 @@ class MockLocationService : Service() {
                     stepsWritten,
                     progress,
                     waiting = route?.isWaiting == true,
+                    returning = route?.isReturning == true,
+                    canReturn = route?.canReturn == true,
                     overlaySpeedKmh = overlaySpeedKmh
                 )
                 MockLocationState.status = status
@@ -167,6 +169,7 @@ class MockLocationService : Service() {
                 ?.let { mps -> if (engine?.setSpeed(mps) == true) targetKmh = mps * KMH_PER_MPS }
             // 抵達路徑點後停下等待時，從通知或畫面按「繼續」。
             ACTION_CONTINUE -> overlayActions.continueRoute()
+            ACTION_TOGGLE_RETURN -> toggleReturn(engine)
             // 模擬中換路線選項；不再等待時一併收掉抵達通知。
             ACTION_SET_ROUTE_OPTIONS -> if (applyRouteOptions(engine, intent)) notifications.cancelArrival()
             else -> stopSelf()
@@ -377,6 +380,7 @@ class MockLocationService : Service() {
         internal const val ACTION_STOP = "io.github.cfuuu.gpsdrifter.action.STOP"
         internal const val ACTION_TOGGLE_PAUSE = "io.github.cfuuu.gpsdrifter.action.TOGGLE_PAUSE"
         internal const val ACTION_CONTINUE = "io.github.cfuuu.gpsdrifter.action.CONTINUE"
+        private const val ACTION_TOGGLE_RETURN = "io.github.cfuuu.gpsdrifter.action.TOGGLE_RETURN"
         private const val ACTION_SET_SPEED = "io.github.cfuuu.gpsdrifter.action.SET_SPEED"
         private const val ACTION_SET_ROUTE_OPTIONS = "io.github.cfuuu.gpsdrifter.action.SET_ROUTE_OPTIONS"
         private const val EXTRA_SPEED_MPS = "speed_mps"
@@ -430,6 +434,12 @@ class MockLocationService : Service() {
             context.startService(Intent(context, MockLocationService::class.java).setAction(ACTION_CONTINUE))
         }
 
+        /** 路線模擬中沿原路返回起點；返回中再呼叫則取消。 */
+        fun toggleReturn(context: Context) {
+            if (MockLocationState.status !is MockLocationStatus.Running) return
+            context.startService(Intent(context, MockLocationService::class.java).setAction(ACTION_TOGGLE_RETURN))
+        }
+
         /** 停止這次模擬：位置停在最後的模擬點，不跳回真實位置（見 [release]）。 */
         fun stop(context: Context) {
             if (MockLocationState.status !is MockLocationStatus.Running) return
@@ -449,6 +459,16 @@ private fun DriftSpec.speedKmh(): Double? = when (this) {
     is DriftSpec.Wander -> speedMetersPerSecond * KMH_PER_MPS
     is DriftSpec.Route -> speedMetersPerSecond * KMH_PER_MPS
     is DriftSpec.Joystick -> maxSpeedMetersPerSecond * KMH_PER_MPS
+}
+
+/** 原路返回起點，返回中再按則取消；畫面狀態立刻更新，不等下一次推送位置。 */
+private fun toggleReturn(engine: PausableDrift?) {
+    val route = engine?.moving as? RoutePatrolDrift ?: return
+    route.isReturning = !route.isReturning
+    val status = MockLocationState.status
+    if (status is MockLocationStatus.Running) {
+        MockLocationState.status = status.copy(returning = route.isReturning, canReturn = route.canReturn)
+    }
 }
 
 /** 把 Intent 裡的新路線選項套到執行中的路線引擎；回傳是否因此結束了「停下等待」。 */
