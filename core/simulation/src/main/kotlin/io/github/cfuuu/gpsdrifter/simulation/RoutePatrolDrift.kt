@@ -24,12 +24,22 @@ data class RouteOptions(
     /** 停留點；空的就用路線本身的路徑點（沿道路規劃時應傳入使用者點選的點）。 */
     val stops: List<GeoPoint> = emptyList(),
     /** 抵達停留點時停下，直到呼叫 [RoutePatrolDrift.continueFromStop]；開啟時不看 [dwellSeconds]。 */
-    val waitAtStops: Boolean = false
+    val waitAtStops: Boolean = false,
+    /** 從中途接上時的起始位置；只在建立引擎時生效，模擬中 [RoutePatrolDrift.updateOptions] 不會改它。 */
+    val resume: RouteResume = RouteResume()
 ) {
     init {
         require(maxLaps >= 0) { "maxLaps must be >= 0" }
         require(speedVariation in 0.0..MAX_VARIATION) { "speedVariation must be in 0..$MAX_VARIATION" }
         require(dwellSeconds >= 0.0 && dwellSeconds.isFinite()) { "dwellSeconds must be >= 0" }
+    }
+}
+
+/** 中途換路線時，新路線從哪裡開始：已完成的圈數，以及這一圈裡從起點量起的距離（見 [RouteJoin]）。 */
+data class RouteResume(val lapsCompleted: Int = 0, val offsetMeters: Double = 0.0) {
+    init {
+        require(lapsCompleted >= 0) { "lapsCompleted must be >= 0" }
+        require(offsetMeters >= 0.0 && offsetMeters.isFinite()) { "offsetMeters must be >= 0" }
     }
 }
 
@@ -49,12 +59,7 @@ class RoutePatrolDrift(
     // 目前生效的選項；模擬中可由 [updateOptions] 替換（停留點除外）。
     private var options: RouteOptions = initialOptions
 
-    // 循環：沿道路規劃的路線已經接回起點時就不再補一段，否則用直線接回起點。
-    private val path: List<GeoPoint> = when {
-        mode == PatrolMode.PING_PONG -> waypoints.toList()
-        isClosed(waypoints) -> waypoints.toList()
-        else -> waypoints + waypoints.first()
-    }
+    private val path: List<GeoPoint> = patrolPath(waypoints, mode)
     private val segmentLengths: DoubleArray
     private val routeLength: Double
 
@@ -96,7 +101,10 @@ class RoutePatrolDrift(
     }
     private val lateral = MeanRevertingNoise(random, 0.0, lateralSigmaMeters, 10.0)
     private val accuracy = AccuracyModel(random)
-    private var traveled = 0.0
+
+    // 從中途接上時，已完成的圈數也算進累計距離，圈數與上限的計算就不用另外處理。
+    private var traveled = options.resume.lapsCompleted * lapLengthMeters +
+        options.resume.offsetMeters.coerceAtMost(lapLengthMeters * (1 - EPS))
 
     /** 停留點：在一個週期（[lapLengthMeters]）內的位置，以及它是第幾個路徑點（從 0 起算）。 */
     private class Stop(val offset: Double, val index: Int)
@@ -316,6 +324,13 @@ private const val EPS = 1e-6
 
 /** 終點離起點這麼近就當作已經閉合的環線。 */
 private const val CLOSED_LOOP_METERS = 1.0
+
+/** 引擎實際走的路徑。循環：沿道路規劃的路線已經接回起點時就不再補一段，否則用直線接回起點。 */
+internal fun patrolPath(waypoints: List<GeoPoint>, mode: PatrolMode): List<GeoPoint> = when {
+    mode == PatrolMode.PING_PONG -> waypoints.toList()
+    isClosed(waypoints) -> waypoints.toList()
+    else -> waypoints + waypoints.first()
+}
 
 private fun isClosed(points: List<GeoPoint>) =
     points.size > 2 && GeoMath.distanceMeters(points.first(), points.last()) < CLOSED_LOOP_METERS
