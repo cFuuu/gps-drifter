@@ -1,6 +1,7 @@
 package io.github.cfuuu.gpsdrifter.ui.map
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,9 @@ import io.github.cfuuu.gpsdrifter.service.MockLocationService
 import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
 import io.github.cfuuu.gpsdrifter.simulation.CooldownCheck
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
+
+/** 模擬中兩顆文字鈕旁還有圖示鈕，縮小左右內距，字型放大時文字才不會被截斷。 */
+private val CompactPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 
 /** 開始、儲存，或模擬中的暫停與停止；冷卻未結束時會先確認。停止後位置停在最後的模擬點，不會跳回。 */
 @Composable
@@ -104,14 +108,16 @@ private fun RowScope.RunningButtons(running: MockLocationStatus.Running) {
                 MockLocationService.togglePause(context)
             }
         },
-        modifier = Modifier.weight(1f)
+        modifier = Modifier.weight(1f),
+        contentPadding = CompactPadding
     ) {
         Icon(if (showsResume) Icons.Filled.PlayArrow else Icons.Filled.Pause, contentDescription = null)
         Text(stringResource(if (showsResume) R.string.resume else R.string.pause), maxLines = 1)
     }
     Button(
         onClick = { MockLocationService.stop(context) },
-        modifier = Modifier.weight(1f)
+        modifier = Modifier.weight(1f),
+        contentPadding = CompactPadding
     ) {
         Icon(Icons.Filled.Stop, contentDescription = null)
         Text(stringResource(R.string.stop_simulation), maxLines = 1)
@@ -135,11 +141,20 @@ private fun RowScope.RouteEditButtons(
     actions: ControlActions
 ) {
     val context = LocalContext.current
-    Button(onClick = actions.onApplyRoute, enabled = !vm.planning, modifier = Modifier.weight(1f)) {
+    Button(
+        onClick = actions.onApplyRoute,
+        enabled = !vm.planning,
+        modifier = Modifier.weight(1f),
+        contentPadding = CompactPadding
+    ) {
         Icon(Icons.Filled.Check, contentDescription = null)
         Text(stringResource(R.string.route_apply), maxLines = 1)
     }
-    OutlinedButton(onClick = { MockLocationService.stop(context) }, modifier = Modifier.weight(1f)) {
+    OutlinedButton(
+        onClick = { MockLocationService.stop(context) },
+        modifier = Modifier.weight(1f),
+        contentPadding = CompactPadding
+    ) {
         Icon(Icons.Filled.Stop, contentDescription = null)
         Text(stringResource(R.string.stop_simulation), maxLines = 1)
     }
