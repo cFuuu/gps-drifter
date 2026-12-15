@@ -15,6 +15,10 @@ sealed interface MockLocationStatus {
         val progress: Progress = Progress(),
         /** 停在路徑點上等使用者按「繼續」。 */
         val waiting: Boolean = false,
+        /** 正在沿原路返回路線起點。 */
+        val returning: Boolean = false,
+        /** 現在可以按「原路返回」（路線模式、不在起點、不在停留或回程中）。 */
+        val canReturn: Boolean = false,
         /** 最後一次在懸浮控制窗調整的速度（km/h），App 用來同步速度滑桿；沒調過為 null。 */
         val overlaySpeedKmh: Double? = null
     ) : MockLocationStatus

@@ -63,6 +63,9 @@
     <string name="finished_title">Trip finished</string>
     <string name="finished_text">All laps done (%1$d), stopped at the end. Tap Stop to return to your real location.</string>
     <string name="status_waiting">Waiting at a waypoint. Tap Resume to go on.</string>
+    <string name="status_returning">Heading back to the start along the route.</string>
+    <string name="return_to_start">Return to start</string>
+    <string name="return_cancel">Cancel return</string>
     <string name="option_unlimited">Unlimited</string>
     <string name="option_custom">Custom</string>
     <string name="option_custom_laps">Custom %1$d</string>

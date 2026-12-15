@@ -164,6 +164,31 @@ class RoutePatrolDrift(
         maxLaps = if (options.maxLaps > 0) maxOf(options.maxLaps, lapFloor) else 0
     }
 
+    // 原路返回：往回走到這一圈的起點（[returnFloor]）後恢復往前。
+    private var returnFloor = 0.0
+
+    /**
+     * 正在沿原路返回起點。設為 true：從目前位置掉頭，走回這一圈的起點後照原本的模式繼續
+     * （[canReturn] 為 false 時不生效）；設為 false：取消返回，從目前位置改回往前走。
+     */
+    var isReturning: Boolean = false
+        set(value) {
+            if (value && !canReturn) return
+            if (value) returnFloor = lapStart
+            field = value
+        }
+
+    /** 現在可以開始原路返回：不在停留或等待中、沒跑完、不在起點上；來回模式只限去程半段。 */
+    val canReturn: Boolean
+        get() {
+            if (isReturning || isHolding) return false
+            val intoLap = traveled - lapStart
+            return intoLap > EPS && (mode == PatrolMode.LOOP || intoLap <= routeLength + EPS)
+        }
+
+    /** 目前這一圈起點的累計距離。 */
+    private val lapStart: Double get() = floor(traveled / lapLengthMeters + EPS) * lapLengthMeters
+
     /** 目前是否停在停留點上。 */
     val isDwelling: Boolean get() = dwellLeft > 0.0
 
@@ -183,8 +208,16 @@ class RoutePatrolDrift(
 
         val raw = speedNoise.step(dtSeconds)
         val speed = if (options.speedVariation > 0.0) raw.coerceIn(minSpeed, maxSpeed) else raw.coerceAtLeast(0.1)
-        traveled = advanceTo(traveled + speed * dtSeconds)
-        return sampleAt(dtSeconds, speed)
+        val returning = isReturning
+        traveled = if (returning) {
+            // 返回中往回走：途中不停留、不算抵達；到這一圈的起點就結束返回。
+            val back = traveled - speed * dtSeconds
+            if (back <= returnFloor) isReturning = false
+            back.coerceAtLeast(returnFloor)
+        } else {
+            advanceTo(traveled + speed * dtSeconds)
+        }
+        return sampleAt(dtSeconds, speed, returning)
     }
 
     /** 往前走到 [wanted]：不超過設定的圈數；途中經過停留點就記錄抵達，需要停下時停在該點。 */
@@ -202,8 +235,8 @@ class RoutePatrolDrift(
         return target
     }
 
-    /** 依目前累計距離 [traveled] 算出路線上的位置（含左右晃動）與行進方向。 */
-    private fun sampleAt(dtSeconds: Double, speed: Double): LocationSample {
+    /** 依目前累計距離 [traveled] 算出路線上的位置（含左右晃動）與行進方向；[returning] 時方向反過來。 */
+    private fun sampleAt(dtSeconds: Double, speed: Double, returning: Boolean): LocationSample {
         val reversed: Boolean
         val s: Double
         when (mode) {
@@ -239,7 +272,7 @@ class RoutePatrolDrift(
             GeoMath.offset(onRoute, -wobble, (side + 180.0) % 360.0)
         }
 
-        val travelBearing = if (reversed) (forwardBearing + 180.0) % 360.0 else forwardBearing
+        val travelBearing = if (reversed != returning) (forwardBearing + 180.0) % 360.0 else forwardBearing
         lastPoint = point
         lastBearing = travelBearing
         return LocationSample(point, accuracy.next(dtSeconds), travelBearing, speed)
