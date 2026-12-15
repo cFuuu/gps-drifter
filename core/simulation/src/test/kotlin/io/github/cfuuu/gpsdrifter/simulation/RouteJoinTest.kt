@@ -47,6 +47,23 @@ class RouteJoinTest {
     }
 
     @Test
+    fun joiningAtTheStartIsTheStartNotTheEndOfTheLap() {
+        // 在起點外側、沿最後一段的方向前進：最後一段的終點與第一段的起點是同一點，要接在 0 而不是跑完一圈。
+        val closing = GeoMath.bearingDegrees(c, a)
+        val beyond = GeoMath.offset(a, 10.0, closing)
+        val join = RouteJoin.find(listOf(a, b, c), PatrolMode.LOOP, beyond, bearingDegrees = closing)
+        assertEquals(0.0, join.offsetMeters, 0.0)
+        assertEquals(10.0, join.distanceMeters, 0.5)
+    }
+
+    @Test
+    fun pingPongJoiningAtTheStartOnTheWayBackIsTheStart() {
+        val behind = GeoMath.offset(a, 10.0, 270.0)
+        val join = RouteJoin.find(listOf(a, b), PatrolMode.PING_PONG, behind, bearingDegrees = 270.0)
+        assertEquals(0.0, join.offsetMeters, 0.0)
+    }
+
+    @Test
     fun resumedEngineStartsAtTheJoinAndKeepsLaps() {
         val on = GeoMath.offset(a, 120.0, 90.0)
         val join = RouteJoin.find(listOf(a, b, c), PatrolMode.LOOP, on)
