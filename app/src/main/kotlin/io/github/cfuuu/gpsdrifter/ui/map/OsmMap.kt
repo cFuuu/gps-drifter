@@ -231,17 +231,20 @@ private fun longPressOverlay(map: MapView, editing: () -> MapEditing, overlays: 
 /** 地圖元件與它最近處理過的鏡頭跳轉編號（同一個跳轉只執行一次）。 */
 private class MapHolder(val view: MapView) {
     var handledJump = -1
+    val drag = PinDrag()
 }
 
 /** 依目前的狀態重畫圖層與標記，並處理鏡頭跳轉與跟隨。 */
 private fun refresh(holder: MapHolder, style: MapStyle, overlays: MapOverlays, camera: MapCamera, editing: MapEditing) {
+    // 暫停中狀態每秒更新；拖曳標記時先不重畫，放開後會因路徑點改變再重畫。
+    if (holder.drag.active) return
     val map = holder.view
     applyStyle(map, style)
     map.overlays.removeAll { it !is MapEventsOverlay }
     overlays.coverage?.let { addCoverage(map, it) }
     addMushrooms(map, overlays)
     addShapes(map, overlays)
-    addPins(map, overlays, editing)
+    addPins(map, overlays, editing, holder.drag)
     overlays.livePoint?.let { addLivePin(map, it) }
 
     val jump = camera.jump

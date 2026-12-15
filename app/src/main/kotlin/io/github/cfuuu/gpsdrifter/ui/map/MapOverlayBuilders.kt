@@ -126,12 +126,12 @@ internal fun addShapes(map: MapView, overlays: MapOverlays) {
     }
 }
 
-/** 中心點或路徑點：沒有模擬進行時可以長按拖曳，路徑點可以點一下刪除。 */
-internal fun addPins(map: MapView, overlays: MapOverlays, editing: MapEditing) {
+/** 中心點或路徑點：沒有模擬進行或路線暫停時可以長按拖曳，路徑點可以點一下刪除。 */
+internal fun addPins(map: MapView, overlays: MapOverlays, editing: MapEditing, drag: PinDrag) {
     val center = overlays.center
     if (center != null) {
         map.overlays += pin(map, center, centerDotIcon(map.resources)).apply {
-            if (editing.enabled) onDragEnd { editing.onCenterMoved(it) }
+            if (editing.enabled) onDragEnd(drag) { editing.onCenterMoved(it) }
         }
         return
     }
@@ -142,7 +142,7 @@ internal fun addPins(map: MapView, overlays: MapOverlays, editing: MapEditing) {
         map.overlays += pin(map, point, icon.drawable, Marker.ANCHOR_BOTTOM).apply {
             setAnchor(icon.anchorU, Marker.ANCHOR_BOTTOM)
             if (editing.enabled) {
-                onDragEnd { editing.onAnchorMoved(index, it) }
+                onDragEnd(drag) { editing.onAnchorMoved(index, it) }
                 setOnMarkerClickListener { _, _ ->
                     editing.onAnchorClick(index)
                     true
@@ -156,17 +156,25 @@ internal fun addLivePin(map: MapView, point: GeoPoint) {
     map.overlays += pin(map, point, liveDotIcon(map.resources))
 }
 
-private fun Marker.onDragEnd(onMoved: (GeoPoint) -> Unit) {
+/** 是否正在拖曳標記；拖曳中重建標記會讓 osmdroid 失去拖曳中的那一個。 */
+internal class PinDrag {
+    var active = false
+}
+
+private fun Marker.onDragEnd(drag: PinDrag, onMoved: (GeoPoint) -> Unit) {
     isDraggable = true
     setOnMarkerDragListener(
         object : Marker.OnMarkerDragListener {
             override fun onMarkerDrag(marker: Marker?) = Unit
 
             override fun onMarkerDragEnd(marker: Marker?) {
+                drag.active = false
                 marker?.let { onMoved(it.position.toApp()) }
             }
 
-            override fun onMarkerDragStart(marker: Marker?) = Unit
+            override fun onMarkerDragStart(marker: Marker?) {
+                drag.active = true
+            }
         }
     )
 }
