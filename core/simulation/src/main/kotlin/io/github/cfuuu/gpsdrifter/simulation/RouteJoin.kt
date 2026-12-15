@@ -16,6 +16,9 @@ object RouteJoin {
     private const val HALF_CIRCLE = 180.0
     private const val FULL_CIRCLE = 360.0
 
+    /** 接上點離一圈終點在這距離內就視為起點；只用來吸收浮點誤差。 */
+    private const val LAP_END_EPSILON_METERS = 1e-6
+
     private class Candidate(val offset: Double, val point: GeoPoint, val distance: Double, val bearing: Double)
 
     /**
@@ -55,7 +58,10 @@ object RouteJoin {
         } else {
             close.minWith(compareBy<Candidate> { angleBetween(it.bearing, bearingDegrees) }.thenBy { it.distance })
         }
-        return Result(best.offset, best.point, best.distance)
+        // 一圈的終點就是起點：接在這裡要從 0 開始，否則引擎會立刻算完一圈。
+        val lapLength = if (mode == PatrolMode.PING_PONG) 2 * oneWay else oneWay
+        val offset = if (lapLength - best.offset < LAP_END_EPSILON_METERS) 0.0 else best.offset
+        return Result(offset, best.point, best.distance)
     }
 
     /** [p] 投影到線段 [a]→[b] 的位置比例（0..1）；距離只有數百公尺，用平面近似即可。 */
