@@ -113,6 +113,16 @@ class SettingsStore(context: Context) {
             prefs.edit { putInt("mushroom_respawn", value) }
         }
 
+    private var mushroomAutoCaptureState by mutableStateOf(prefs.getBoolean("mushroom_auto_capture", false))
+
+    /** 懸浮窗的記錄蘑菇改成持續辨識畫面（自動記錄）；預設關閉。 */
+    var mushroomAutoCapture: Boolean
+        get() = mushroomAutoCaptureState
+        set(value) {
+            mushroomAutoCaptureState = value
+            prefs.edit { putBoolean("mushroom_auto_capture", value) }
+        }
+
     private var mushroomLeadState by mutableIntStateOf(prefs.getInt("mushroom_lead", 0))
 
     /** 戰鬥結束與重生前幾分鐘提醒，0 為關閉（預設）；超出範圍的值忽略。 */

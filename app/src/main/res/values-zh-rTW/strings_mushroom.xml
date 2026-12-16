@@ -35,4 +35,20 @@
     <string name="settings_mushroom_radius">提醒半徑（公尺，10–600）</string>
     <string name="settings_mushroom_respawn">重生時間（分鐘，1–1440）</string>
     <string name="settings_mushroom_lead">戰鬥結束與重生前幾分鐘提醒（0 為關閉，0–10）</string>
+    <string name="settings_mushroom_auto">從遊戲畫面自動記錄</string>
+    <string name="settings_mushroom_auto_desc">懸浮窗的記錄按鈕改成持續讀取畫面：在遊戲裡逐一點開蘑菇詳細頁，就會記下剩餘時間。只讀畫面，不會點擊遊戲。</string>
+    <string name="overlay_record_mushroom">記錄蘑菇</string>
+    <string name="overlay_auto_record">自動記錄蘑菇</string>
+    <string name="overlay_stop_auto_record">停止自動記錄</string>
+    <string name="capture_need_consent">請允許擷取畫面，才能讀取剩餘時間。</string>
+    <string name="capture_denied">沒有取得擷取畫面的權限。</string>
+    <string name="capture_failed">讀取畫面失敗，請再試一次，或到 App 裡手動輸入。</string>
+    <string name="capture_no_timer">沒讀到剩餘時間：請打開蘑菇詳細頁，或到 App 裡手動輸入。</string>
+    <string name="capture_auto_on">自動記錄中：在遊戲裡逐一點開蘑菇詳細頁。</string>
+    <string name="capture_recorded">已記錄 %1$s（戰鬥 %2$s 後結束）</string>
+    <string name="capture_unknown">沒有名為 %1$s 的蘑菇點（戰鬥 %2$s 後結束），要新增在目前位置嗎？</string>
+    <string name="capture_add_here">新增在這裡</string>
+    <string name="capture_skip">略過</string>
+    <string name="capture_added">已新增並記錄 %1$s</string>
+    <string name="capture_no_position">沒有模擬位置，無法新增蘑菇點。</string>
 </resources>

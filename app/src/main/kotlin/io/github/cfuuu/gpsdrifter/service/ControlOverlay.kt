@@ -3,6 +3,7 @@ package io.github.cfuuu.gpsdrifter.service
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.SystemClock
 import android.provider.Settings
@@ -39,6 +40,7 @@ private const val GAP_DP = 6
 private const val START_X_DP = 16
 private const val START_Y_DP = 96
 private const val TEXT_SP = 14f
+private const val NOTICE_MAX_WIDTH_DP = 220
 
 // 背景約 88% 不透明（閒置淡出時再乘上 OverlayDimming.DIMMED_ALPHA），文字與圖示維持不透明。
 private const val PANEL_COLOR = 0xE0202124.toInt()
@@ -64,6 +66,12 @@ internal interface OverlayActions {
 
     /** 設定速度往上（[faster] 為 true）或往下調一格。 */
     fun stepSpeed(faster: Boolean)
+
+    /** 記錄蘑菇（擷取畫面辨識剩餘時間），自動模式下切換開始／停止。 */
+    fun recordMushroom()
+
+    /** 比對不到蘑菇點時：新增在目前位置（[add] 為 true）或略過。 */
+    fun resolveMushroom(add: Boolean)
 }
 
 /**
@@ -82,6 +90,7 @@ internal class ControlOverlay(private val context: Context, private val actions:
     private var lastTouchMs = 0L
     private var last: Pair<MockLocationStatus.Running, Double?>? = null
     private var mushroom: MushroomCountdown? = null
+    private var capture: CaptureUi? = null
 
     fun show(): Boolean = views != null || (Settings.canDrawOverlays(context) && attach())
 
@@ -116,6 +125,9 @@ internal class ControlOverlay(private val context: Context, private val actions:
         built.stop.onTap { onStopTapped() }
         built.slower.onTap { actions.stepSpeed(faster = false) }
         built.faster.onTap { actions.stepSpeed(faster = true) }
+        built.record.onTap { actions.recordMushroom() }
+        built.addHere.onTap { actions.resolveMushroom(add = true) }
+        built.skip.onTap { actions.resolveMushroom(add = false) }
         return try {
             windowManager.addView(built.root, params)
             views = built
@@ -128,15 +140,20 @@ internal class ControlOverlay(private val context: Context, private val actions:
         }
     }
 
-    /** 每秒由服務呼叫；[speedKmh] 為 null 代表原地停留，不顯示調速；[countdown] 是最快到期的蘑菇倒數。 */
+    /**
+     * 每秒由服務呼叫；[speedKmh] 為 null 代表原地停留，不顯示調速；[countdown] 是最快到期的蘑菇倒數；
+     * [captureUi] 是記錄蘑菇的按鈕與提示，null 代表不顯示記錄按鈕。
+     */
     fun update(
         status: MockLocationStatus.Running,
         speedKmh: Double?,
         appVisible: Boolean,
-        countdown: MushroomCountdown? = null
+        countdown: MushroomCountdown? = null,
+        captureUi: CaptureUi? = null
     ) {
         last = status to speedKmh
         mushroom = countdown
+        capture = captureUi
         val current = views ?: return
         current.root.visibility = if (appVisible) View.GONE else View.VISIBLE
         if (!appVisible) render(current)
@@ -146,7 +163,7 @@ internal class ControlOverlay(private val context: Context, private val actions:
         val (status, speedKmh) = last ?: return
         val now = SystemClock.elapsedRealtime()
         val stopArmed = now < stopArmedUntil
-        current.render(OverlayState(status, speedKmh, mushroom), expanded, stopArmed)
+        current.render(OverlayState(status, speedKmh, mushroom, capture), expanded, stopArmed)
         val keepOpaque = OverlayDimming.keepOpaque(expanded, status.paused, status.waiting, stopArmed)
         current.fadeTo(OverlayDimming.alpha(now, lastTouchMs, keepOpaque))
     }
@@ -183,6 +200,14 @@ internal class ControlOverlay(private val context: Context, private val actions:
             stopArmedUntil = now + STOP_CONFIRM_MS
             views?.let { render(it) }
         }
+    }
+
+    /** 控制窗在螢幕上的範圍；沒顯示時為 null。 */
+    fun bounds(): Rect? {
+        val root = views?.root?.takeIf { it.isShown } ?: return null
+        val at = IntArray(2)
+        root.getLocationOnScreen(at)
+        return Rect(at[0], at[1], at[0] + root.width, at[1] + root.height)
     }
 
     fun hide() {
@@ -243,12 +268,28 @@ private class OverlayViews(private val context: Context) {
         )
         addView(faster, LinearLayout.LayoutParams(wrap, wrap))
     }
+    val record = chip(context.getString(R.string.overlay_record_mushroom))
+    // 提示可能很長，限制寬度讓它換行，免得把控制窗撐得太寬。
+    private val notice = text(TEXT_SP).apply { maxWidth = px(NOTICE_MAX_WIDTH_DP) }
+    val addHere = chip(context.getString(R.string.capture_add_here))
+    val skip = chip(context.getString(R.string.capture_skip))
+
+    // 比對不到蘑菇點時的兩個選項，左右各占一半。
+    private val choiceRow = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
+        addView(addHere, LinearLayout.LayoutParams(0, wrap, 1f).apply { marginEnd = px(GAP_DP) })
+        addView(skip, LinearLayout.LayoutParams(0, wrap, 1f))
+    }
     val stop = chip(context.getString(R.string.overlay_stop))
     private val details = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(px(PADDING_DP), 0, px(PADDING_DP), px(PADDING_DP))
         addView(info)
         addView(speedRow, spaced())
+        addView(record, spaced())
+        addView(notice, spaced())
+        addView(choiceRow, spaced())
         addView(stop, spaced())
     }
     val root = LinearLayout(context).apply {
@@ -267,7 +308,7 @@ private class OverlayViews(private val context: Context) {
     private var targetAlpha = 1f
 
     fun render(state: OverlayState, expanded: Boolean, stopArmed: Boolean) {
-        val (status, speedKmh, mushroom) = state
+        val (status, speedKmh, mushroom, capture) = state
         val resume = status.paused || status.waiting
         toggle.setImageResource(if (resume) R.drawable.ic_overlay_play else R.drawable.ic_overlay_pause)
         toggle.contentDescription = context.getString(if (resume) R.string.resume else R.string.pause)
@@ -283,6 +324,11 @@ private class OverlayViews(private val context: Context) {
         speedKmh?.let { speed.text = context.getString(R.string.overlay_speed, it) }
         stop.text = context.getString(if (stopArmed) R.string.overlay_stop_confirm else R.string.overlay_stop)
         stop.background = rounded(if (stopArmed) STOP_ARMED_COLOR else CHIP_COLOR, CHIP_CORNER_DP * density)
+        record.visibility = if (capture == null) View.GONE else View.VISIBLE
+        capture?.let { record.text = context.getString(it.buttonRes) }
+        notice.text = capture?.notice
+        notice.visibility = if (capture?.notice == null) View.GONE else View.VISIBLE
+        choiceRow.visibility = if (capture?.choosing == true) View.VISIBLE else View.GONE
     }
 
     // 展開時第一列填滿面板寬度、暫停／繼續鈕放大並置中；收合時只包住兩個一般大小的鈕。
@@ -378,7 +424,8 @@ private fun mushroomText(context: Context, countdown: MushroomCountdown): String
 private data class OverlayState(
     val status: MockLocationStatus.Running,
     val speedKmh: Double?,
-    val mushroom: MushroomCountdown?
+    val mushroom: MushroomCountdown?,
+    val capture: CaptureUi?
 )
 
 /** 圓角背景；[radiusPx] 已換算成像素。 */

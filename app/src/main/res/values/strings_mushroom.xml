@@ -39,4 +39,20 @@
     <string name="settings_mushroom_radius">Reminder radius (m, 10–600)</string>
     <string name="settings_mushroom_respawn">Respawn time (min, 1–1440)</string>
     <string name="settings_mushroom_lead">Remind before battle end and respawn (min, 0 = off, 0–10)</string>
+    <string name="settings_mushroom_auto">Auto-record from the game screen</string>
+    <string name="settings_mushroom_auto_desc">The Record button on the floating controls keeps reading the screen. Open each mushroom\'s details in the game and the time left is recorded. It only reads the screen and never taps the game.</string>
+    <string name="overlay_record_mushroom">Record mushroom</string>
+    <string name="overlay_auto_record">Auto-record mushrooms</string>
+    <string name="overlay_stop_auto_record">Stop auto-record</string>
+    <string name="capture_need_consent">Allow screen capture so the time left can be read.</string>
+    <string name="capture_denied">Screen capture was not allowed.</string>
+    <string name="capture_failed">Could not read the screen. Try again, or enter the time in the app.</string>
+    <string name="capture_no_timer">No time left found. Open the mushroom\'s details, or enter the time in the app.</string>
+    <string name="capture_auto_on">Auto-recording: open each mushroom\'s details in the game.</string>
+    <string name="capture_recorded">Recorded %1$s (battle ends in %2$s)</string>
+    <string name="capture_unknown">No saved spot named %1$s (battle ends in %2$s). Add it here?</string>
+    <string name="capture_add_here">Add here</string>
+    <string name="capture_skip">Skip</string>
+    <string name="capture_added">Added and recorded %1$s</string>
+    <string name="capture_no_position">No simulated position to add the spot at.</string>
 </resources>
