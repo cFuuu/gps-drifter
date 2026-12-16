@@ -14,12 +14,20 @@
     <string name="mushroom_respawn_in">Respawns in %1$s</string>
     <string name="mushroom_mark_cleared">Mark as cleared</string>
     <string name="mushroom_unmark">Clear mark</string>
+    <string name="mushroom_set_timer">Enter time left</string>
+    <string name="mushroom_timer_label">Battle time left</string>
+    <string name="mushroom_timer_hint">e.g. 12:34, 1:02:03 or 3m4s. The respawn countdown starts after the battle ends.</string>
+    <string name="mushroom_battle_left">Battle ends in %1$s</string>
+    <string name="mushroom_timer_channel_name">Mushroom countdowns</string>
+    <string name="mushroom_countdown_battle">Battle in progress</string>
+    <string name="mushroom_countdown_respawn">Waiting to respawn</string>
+    <string name="overlay_mushroom" translatable="false">🍄 %1$s · %2$s</string>
     <string name="mushroom_channel_name">Mushroom reminders</string>
     <string name="mushroom_nearby_title">Near mushroom: %1$s</string>
     <string name="mushroom_respawn_title">Mushroom respawned: %1$s</string>
     <string name="mushroom_respawn_text">The respawn countdown you set has finished.</string>
     <string name="settings_mushroom">Mushroom reminders</string>
-    <string name="settings_mushroom_desc">While simulating, you get a reminder when you come near a mushroom spot you saved. After you mark one as cleared, you get a reminder when it respawns. Spots are only what you enter or import.</string>
+    <string name="settings_mushroom_desc">While simulating, you get a reminder when you come near a mushroom spot you saved. After you mark one as cleared or enter the battle time left, a countdown shows in notifications and the floating controls, and you get a reminder when it respawns. Spots are only what you enter or import.</string>
     <string name="settings_mushroom_radius">Reminder radius (m, 10–600)</string>
     <string name="settings_mushroom_respawn">Respawn time (min, 1–1440)</string>
 </resources>

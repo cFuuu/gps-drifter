@@ -233,9 +233,13 @@ private fun MushroomsPage(store: LibraryStore, tools: PageTools, ctx: PageContex
         ) { MushroomImportButton(store, tools.snackbar) },
         ctx
     )
-    val config = MushroomListConfig(sorts.mushrooms, ctx.sorting.center, ctx.loaders.place) {
-        ctx.onDialog(Dialog.RenameMushroom(it))
-    }
+    val config = MushroomListConfig(
+        sorts.mushrooms,
+        ctx.sorting.center,
+        ctx.loaders.place,
+        onRename = { ctx.onDialog(Dialog.RenameMushroom(it)) },
+        onSetTimer = { ctx.onDialog(Dialog.MushroomTimer(it)) }
+    )
     MushroomsList(store, tools.undo, ctx.selection, config)
 }
 

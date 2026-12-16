@@ -49,7 +49,7 @@ fun LibraryStore.addMushroom(name: String, point: GeoPoint) = update {
 fun LibraryStore.importMushrooms(spots: List<ImportedSpot>, fallback: (Int) -> String) =
     update { it.withMushrooms(spots, fallback) }
 
-/** 標記已打（[atMs] 為 null 代表取消標記）。 */
+/** 設定戰鬥結束時刻（標記已打時是當下；[atMs] 為 null 代表取消標記）。 */
 fun LibraryStore.setMushroomCleared(id: Long, atMs: Long?) = update { lib ->
     lib.copy(mushrooms = lib.mushrooms.map { if (it.id == id) it.copy(clearedAtMs = atMs) else it })
 }

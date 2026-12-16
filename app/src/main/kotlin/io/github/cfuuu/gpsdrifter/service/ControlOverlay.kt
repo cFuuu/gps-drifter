@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.edit
 import io.github.cfuuu.gpsdrifter.R
+import io.github.cfuuu.gpsdrifter.simulation.MushroomEvent
 import io.github.cfuuu.gpsdrifter.ui.map.Formatting
 import kotlin.math.hypot
 
@@ -80,6 +81,7 @@ internal class ControlOverlay(private val context: Context, private val actions:
     private var stopArmedUntil = 0L
     private var lastTouchMs = 0L
     private var last: Pair<MockLocationStatus.Running, Double?>? = null
+    private var mushroom: MushroomCountdown? = null
 
     fun show(): Boolean = views != null || (Settings.canDrawOverlays(context) && attach())
 
@@ -126,9 +128,15 @@ internal class ControlOverlay(private val context: Context, private val actions:
         }
     }
 
-    /** 每秒由服務呼叫；[speedKmh] 為 null 代表原地停留，不顯示調速。 */
-    fun update(status: MockLocationStatus.Running, speedKmh: Double?, appVisible: Boolean) {
+    /** 每秒由服務呼叫；[speedKmh] 為 null 代表原地停留，不顯示調速；[countdown] 是最快到期的蘑菇倒數。 */
+    fun update(
+        status: MockLocationStatus.Running,
+        speedKmh: Double?,
+        appVisible: Boolean,
+        countdown: MushroomCountdown? = null
+    ) {
         last = status to speedKmh
+        mushroom = countdown
         val current = views ?: return
         current.root.visibility = if (appVisible) View.GONE else View.VISIBLE
         if (!appVisible) render(current)
@@ -138,7 +146,7 @@ internal class ControlOverlay(private val context: Context, private val actions:
         val (status, speedKmh) = last ?: return
         val now = SystemClock.elapsedRealtime()
         val stopArmed = now < stopArmedUntil
-        current.render(status, speedKmh, expanded, stopArmed)
+        current.render(OverlayState(status, speedKmh, mushroom), expanded, stopArmed)
         val keepOpaque = OverlayDimming.keepOpaque(expanded, status.paused, status.waiting, stopArmed)
         current.fadeTo(OverlayDimming.alpha(now, lastTouchMs, keepOpaque))
     }
@@ -258,7 +266,8 @@ private class OverlayViews(private val context: Context) {
     }
     private var targetAlpha = 1f
 
-    fun render(status: MockLocationStatus.Running, speedKmh: Double?, expanded: Boolean, stopArmed: Boolean) {
+    fun render(state: OverlayState, expanded: Boolean, stopArmed: Boolean) {
+        val (status, speedKmh, mushroom) = state
         val resume = status.paused || status.waiting
         toggle.setImageResource(if (resume) R.drawable.ic_overlay_play else R.drawable.ic_overlay_pause)
         toggle.contentDescription = context.getString(if (resume) R.string.resume else R.string.pause)
@@ -269,7 +278,7 @@ private class OverlayViews(private val context: Context) {
         root.background = rounded(PANEL_COLOR, (if (expanded) PANEL_CORNER_DP else PILL_CORNER_DP) * density)
         details.visibility = if (expanded) View.VISIBLE else View.GONE
         if (!expanded) return
-        info.text = statusText(status)
+        info.text = statusText(status, mushroom)
         speedRow.visibility = if (speedKmh == null) View.GONE else View.VISIBLE
         speedKmh?.let { speed.text = context.getString(R.string.overlay_speed, it) }
         stop.text = context.getString(if (stopArmed) R.string.overlay_stop_confirm else R.string.overlay_stop)
@@ -302,8 +311,8 @@ private class OverlayViews(private val context: Context) {
         root.animate().alpha(alpha).setDuration(FADE_MS).start()
     }
 
-    /** 經過時間、距離、速度，路線另加圈數與等待提示。 */
-    private fun statusText(status: MockLocationStatus.Running): String {
+    /** 經過時間、距離、速度，路線另加圈數與等待提示，最後是蘑菇倒數。 */
+    private fun statusText(status: MockLocationStatus.Running, mushroom: MushroomCountdown?): String {
         val progress = status.progress
         val elapsed = (System.currentTimeMillis() - progress.startedAtMs) / MS_PER_SECOND
         val lines = mutableListOf(
@@ -316,6 +325,7 @@ private class OverlayViews(private val context: Context) {
         )
         if (progress.lap > 0) lines += lapText(progress)
         if (status.waiting) lines += context.getString(R.string.status_waiting)
+        mushroom?.let { lines += mushroomText(context, it) }
         return lines.joinToString("\n")
     }
 
@@ -352,6 +362,24 @@ private class OverlayViews(private val context: Context) {
 
     private fun px(dp: Int) = (dp * density).toInt()
 }
+
+/** 蘑菇倒數：名稱與戰鬥剩多久或多久後重生（無條件進位到秒）。 */
+private fun mushroomText(context: Context, countdown: MushroomCountdown): String {
+    val left = Formatting.duration((countdown.remainingMs + MS_PER_SECOND - 1) / MS_PER_SECOND)
+    val res = if (countdown.event == MushroomEvent.BATTLE_END) {
+        R.string.mushroom_battle_left
+    } else {
+        R.string.mushroom_respawn_in
+    }
+    return context.getString(R.string.overlay_mushroom, countdown.name, context.getString(res, left))
+}
+
+/** 控制窗一次更新要顯示的內容。 */
+private data class OverlayState(
+    val status: MockLocationStatus.Running,
+    val speedKmh: Double?,
+    val mushroom: MushroomCountdown?
+)
 
 /** 圓角背景；[radiusPx] 已換算成像素。 */
 private fun rounded(color: Int, radiusPx: Float) = GradientDrawable().apply {

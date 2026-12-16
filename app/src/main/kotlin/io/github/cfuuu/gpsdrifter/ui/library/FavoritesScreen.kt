@@ -58,6 +58,7 @@ internal sealed interface Dialog {
     data class RenameRoute(val item: SavedRoute) : Dialog
     data class Promote(val item: RecentItem) : Dialog
     data class RenameMushroom(val item: MushroomSpot) : Dialog
+    data class MushroomTimer(val item: MushroomSpot) : Dialog
 }
 
 internal class MenuAction(val labelRes: Int, val danger: Boolean = false, val onClick: () -> Unit)
@@ -122,7 +123,11 @@ fun FavoritesScreen(
         }
     }
 
-    dialog?.let { target -> FavoritesNameDialog(store, target) { dialog = null } }
+    when (val target = dialog) {
+        null -> Unit
+        is Dialog.MushroomTimer -> MushroomTimerDialog(store, target.item) { dialog = null }
+        else -> FavoritesNameDialog(store, target) { dialog = null }
+    }
     if (adding) AddEntryDialog(store, tab, defaultPoint()) { adding = false }
 }
 
@@ -201,6 +206,7 @@ private fun FavoritesNameDialog(store: LibraryStore, target: Dialog, onClose: ()
         is Dialog.RenameRoute -> target.item.name
         is Dialog.RenameMushroom -> target.item.name
         is Dialog.Promote -> ""
+        is Dialog.MushroomTimer -> "" // 由 MushroomTimerDialog 處理，不會走到這裡
     }
     NameDialog(
         title = stringResource(title),
@@ -211,6 +217,7 @@ private fun FavoritesNameDialog(store: LibraryStore, target: Dialog, onClose: ()
                 is Dialog.RenameRoute -> store.renameRoute(target.item.id, name)
                 is Dialog.RenameMushroom -> store.renameMushroom(target.item.id, name)
                 is Dialog.Promote -> promote(store, target.item, name)
+                is Dialog.MushroomTimer -> Unit
             }
             onClose()
         },
