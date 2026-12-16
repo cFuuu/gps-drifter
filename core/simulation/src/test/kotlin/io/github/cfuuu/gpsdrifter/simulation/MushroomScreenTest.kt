@@ -83,5 +83,4 @@ class MushroomScreenTest {
         assertNull(PlaceNames.match("另一個公園", spots))
         assertNull(PlaceNames.match("  ", spots))
     }
-
 }
