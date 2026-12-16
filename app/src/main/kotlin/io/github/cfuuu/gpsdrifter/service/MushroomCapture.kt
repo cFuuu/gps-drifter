@@ -179,7 +179,7 @@ internal class MushroomCapture(
                     if (manual) show(context.getString(R.string.capture_failed))
                     return@withContext
                 }
-                if (debuggable) Log.d(TAG, "snapshot ${bitmap.width}x${bitmap.height}, manual=$manual")
+                if (debuggable) Log.d(TAG, "snapshot ${bitmap.width}x${bitmap.height} ${brightness(bitmap)}, manual=$manual")
                 recognizer.process(InputImage.fromBitmap(bitmap, 0))
                     .addOnSuccessListener { text -> onText(lines(text, exclude), capturedAt, manual) }
                     .addOnFailureListener { e ->
