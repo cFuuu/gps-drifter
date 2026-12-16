@@ -42,13 +42,13 @@
     <string name="settings_mushroom_screenshot_desc">模擬中在遊戲的蘑菇詳細頁截圖，就會記下剩餘時間。只讀取 60 秒內的新截圖，在手機上辨識，不上傳也不另外存檔。</string>
     <string name="settings_mushroom_screenshot_denied">沒有取得讀取相片的權限，請到系統設定允許「相片和影片」。</string>
     <string name="settings_mushroom_screenshot_open_settings">開啟 App 設定</string>
-    <string name="capture_failed">讀取截圖失敗，請再試一次，或到 App 裡手動輸入。</string>
-    <string name="capture_no_timer">截圖裡沒讀到剩餘時間：請在蘑菇詳細頁截圖，或到 App 裡手動輸入。</string>
-    <string name="capture_recorded">已記錄 %1$s（%2$s 後重生）</string>
-    <string name="capture_recorded_read">已記錄 %1$s（讀到「%2$s」，%3$s 後重生）</string>
-    <string name="capture_unknown">沒有名為 %1$s 的蘑菇點（%2$s 後重生），要新增在目前位置嗎？</string>
+    <string name="capture_failed">讀取截圖失敗</string>
+    <string name="capture_no_timer">沒讀到剩餘時間</string>
+    <string name="capture_recorded">✓ %1$s · %2$s 後重生</string>
+    <string name="capture_recorded_read">✓ %1$s（讀到 %2$s）· %3$s 後重生</string>
+    <string name="capture_unknown">找不到 %1$s · %2$s 後重生</string>
     <string name="capture_add_here">新增在這裡</string>
     <string name="capture_skip">略過</string>
-    <string name="capture_added">已新增並記錄 %1$s</string>
-    <string name="capture_no_position">沒有模擬位置，無法新增蘑菇點。</string>
+    <string name="capture_added">✓ 已新增 %1$s</string>
+    <string name="capture_no_position">沒有模擬位置，無法新增</string>
 </resources>

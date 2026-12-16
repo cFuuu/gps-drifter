@@ -44,13 +44,13 @@
     <string name="settings_mushroom_screenshot_desc">While simulating, take a screenshot of a mushroom\'s details in the game and the time left is recorded. Only screenshots taken in the last 60 seconds are read, on this phone; nothing is uploaded or saved.</string>
     <string name="settings_mushroom_screenshot_denied">Photo access was not allowed. Allow \"Photos and videos\" in the system settings to use this.</string>
     <string name="settings_mushroom_screenshot_open_settings">Open app settings</string>
-    <string name="capture_failed">Could not read the screenshot. Try again, or enter the time in the app.</string>
-    <string name="capture_no_timer">No time left found in the screenshot. Take it on the mushroom\'s details, or enter the time in the app.</string>
-    <string name="capture_recorded">Recorded %1$s (respawns in %2$s)</string>
-    <string name="capture_recorded_read">Recorded %1$s (read as “%2$s”, respawns in %3$s)</string>
-    <string name="capture_unknown">No saved spot named %1$s (respawns in %2$s). Add it here?</string>
+    <string name="capture_failed">Could not read the screenshot</string>
+    <string name="capture_no_timer">No time left found</string>
+    <string name="capture_recorded">✓ %1$s · respawns in %2$s</string>
+    <string name="capture_recorded_read">✓ %1$s (read as %2$s) · respawns in %3$s</string>
+    <string name="capture_unknown">No spot named %1$s · respawns in %2$s</string>
     <string name="capture_add_here">Add here</string>
     <string name="capture_skip">Skip</string>
-    <string name="capture_added">Added and recorded %1$s</string>
-    <string name="capture_no_position">No simulated position to add the spot at.</string>
+    <string name="capture_added">✓ Added %1$s</string>
+    <string name="capture_no_position">No simulated position to add at</string>
 </resources>

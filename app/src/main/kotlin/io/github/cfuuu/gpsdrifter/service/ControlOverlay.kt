@@ -7,6 +7,7 @@ import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.SystemClock
 import android.provider.Settings
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -41,6 +42,8 @@ private const val START_X_DP = 16
 private const val START_Y_DP = 96
 private const val TEXT_SP = 14f
 private const val NOTICE_MAX_WIDTH_DP = 220
+private const val NOTICE_SP = 12f
+private const val NOTICE_MAX_LINES = 2
 
 // 背景約 88% 不透明（閒置淡出時再乘上 OverlayDimming.DIMMED_ALPHA），文字與圖示維持不透明。
 private const val PANEL_COLOR = 0xE0202124.toInt()
@@ -265,8 +268,12 @@ private class OverlayViews(private val context: Context) {
         addView(faster, LinearLayout.LayoutParams(wrap, wrap))
     }
 
-    // 提示可能很長，限制寬度讓它換行，免得把控制窗撐得太寬。
-    val notice = text(TEXT_SP).apply { maxWidth = px(NOTICE_MAX_WIDTH_DP) }
+    // 提示用小字、限制寬度且最多兩行（過長的地點名稱以…截斷），免得把控制窗撐得太大。
+    val notice = text(NOTICE_SP).apply {
+        maxWidth = px(NOTICE_MAX_WIDTH_DP)
+        maxLines = NOTICE_MAX_LINES
+        ellipsize = TextUtils.TruncateAt.END
+    }
 
     val addHere = chip(context.getString(R.string.capture_add_here))
     val skip = chip(context.getString(R.string.capture_skip))
