@@ -113,14 +113,14 @@ class SettingsStore(context: Context) {
             prefs.edit { putInt("mushroom_respawn", value) }
         }
 
-    private var mushroomAutoCaptureState by mutableStateOf(prefs.getBoolean("mushroom_auto_capture", false))
+    private var mushroomScreenshotState by mutableStateOf(prefs.getBoolean("mushroom_screenshot", false))
 
-    /** 懸浮窗的記錄蘑菇改成持續辨識畫面（自動記錄）；預設關閉。 */
-    var mushroomAutoCapture: Boolean
-        get() = mushroomAutoCaptureState
+    /** 模擬中自動辨識新截圖裡的蘑菇剩餘時間（需要讀取相片權限）；預設關閉。 */
+    var mushroomScreenshotCapture: Boolean
+        get() = mushroomScreenshotState
         set(value) {
-            mushroomAutoCaptureState = value
-            prefs.edit { putBoolean("mushroom_auto_capture", value) }
+            mushroomScreenshotState = value
+            prefs.edit { putBoolean("mushroom_screenshot", value) }
         }
 
     // 舊版存的是分鐘（mushroom_lead），沒有新設定時換算成秒。

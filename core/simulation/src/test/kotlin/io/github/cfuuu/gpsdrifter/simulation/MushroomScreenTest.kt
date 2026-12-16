@@ -29,6 +29,24 @@ class MushroomScreenTest {
     }
 
     @Test
+    fun realLayoutWithHoursAndArrow() {
+        // 依實機畫面版面自製：狀態列、名稱膠囊（結尾有 >）、體力、剩餘時間與工作力同一列。
+        val lines = listOf(
+            "22:28",
+            "測試公園 >",
+            "2,355,058",
+            "13043",
+            "剩下5 小時 0 分 56 秒",
+            "大家的合計工作力",
+            "一般 電蘑菇"
+        )
+        val screen = MushroomScreenParser.parse(lines)!!
+        assertEquals(((5 * 60 + 0) * 60 + 56) * 1000L, screen.remainingMs)
+        assertEquals("測試公園", screen.place)
+        assertEquals("一般 電蘑菇", screen.kind)
+    }
+
+    @Test
     fun remainingSplitAcrossLines() {
         val screen = MushroomScreenParser.parse(listOf("測試公園", "剩下", "1小時2分", "參加"))!!
         assertEquals((62 * 60) * 1000L, screen.remainingMs)
@@ -66,16 +84,4 @@ class MushroomScreenTest {
         assertNull(PlaceNames.match("  ", spots))
     }
 
-    @Test
-    fun gateBlocksSameSpotWithinWindow() {
-        val gate = RecordGate(windowMs = 60_000L)
-        assertTrue(gate.allow("測試公園", 100_000L, 0L))
-        assertFalse(gate.allow("測試 公園", 100_500L, 1_500L))
-        assertTrue(gate.allow("車站前廣場", 200_000L, 3_000L))
-        assertTrue(gate.allow("車站前廣場", 200_000L, 64_000L))
-        // 沒有名稱：看戰鬥結束時刻是否接近。
-        assertTrue(gate.allow(null, 500_000L, 70_000L))
-        assertFalse(gate.allow(null, 502_000L, 71_500L))
-        assertTrue(gate.allow(null, 900_000L, 73_000L))
-    }
 }

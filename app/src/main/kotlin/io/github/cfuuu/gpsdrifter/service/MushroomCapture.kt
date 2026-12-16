@@ -1,15 +1,18 @@
 package io.github.cfuuu.gpsdrifter.service
 
+import android.Manifest
+import android.content.ContentUris
 import android.content.Context
-import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.graphics.Bitmap
-import android.graphics.Color
+import android.content.pm.PackageManager
+import android.database.ContentObserver
 import android.graphics.Rect
-import android.media.projection.MediaProjectionManager
+import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.MediaStore
 import android.util.Log
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
@@ -19,34 +22,32 @@ import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.MushroomScreenParser
-import io.github.cfuuu.gpsdrifter.simulation.RecordGate
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 懸浮窗上記錄蘑菇的狀態：按鈕文字、提示訊息，以及是否在等使用者選「新增／略過」。 */
-internal data class CaptureUi(val buttonRes: Int, val notice: String?, val choosing: Boolean)
+/** 懸浮窗上記錄蘑菇的狀態：提示訊息，以及是否在等使用者選「新增／略過」。 */
+internal data class CaptureUi(val notice: String?, val choosing: Boolean)
 
 /** [MushroomCapture] 需要服務提供的東西。 */
 internal interface CaptureHost {
     /** 目前的模擬位置；不在模擬中為 null。 */
     fun position(): GeoPoint?
 
-    /** 懸浮控制窗在螢幕上的範圍，辨識時略過那一塊；沒顯示時為 null。 */
+    /** 懸浮控制窗在螢幕上的範圍，辨識時略過那一塊（截圖裡也有懸浮窗）；沒顯示時為 null。 */
     fun overlayBounds(): Rect?
-
-    /** 開始或結束擷取畫面時切換前景服務類型；切換失敗回傳 false。 */
-    fun setCapturing(capturing: Boolean): Boolean
 
     /** 蘑菇點被修改後通知（重新載入靠近提醒用的清單）。 */
     fun onMushroomsChanged()
 }
 
 /**
- * 從遊戲的蘑菇詳細頁記錄戰鬥剩餘時間：擷取畫面 → 文字辨識 → 解析 → 寫入蘑菇點。
- * 只看畫面、不操作遊戲。單次模式每按一次擷取一張；自動模式每 [AUTO_INTERVAL_MS] 擷取一次，
- * 看到詳細頁（有「參加」）才記錄。所有方法都在主執行緒呼叫。
+ * 從遊戲蘑菇詳細頁的截圖記錄戰鬥剩餘時間：使用者自己截圖，這裡發現新截圖後辨識並寫入蘑菇點。
+ * 遊戲偵測到畫面分享（MediaProjection）時會把畫面藏起來，所以改讀一般截圖。
+ * 只在模擬進行中、設定開啟且有讀取相片權限時監看；只處理截圖資料夾裡 [RECENT_SECONDS] 秒內新增的圖片，
+ * 每張只處理一次。圖片在手機上離線辨識，不另外存檔、不上傳。所有方法都在主執行緒呼叫。
  */
 internal class MushroomCapture(
     private val context: Context,
@@ -55,75 +56,50 @@ internal class MushroomCapture(
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val recognizer by lazy { TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build()) }
-    private val gate = RecordGate()
-    private var capture: ScreenCapture? = null
-    private var auto = false
-    private var autoRequested = false
-    private var busy = false
-    private var notice: String? = null
-    private var noticeUntil = 0L
-    private var pending: Pending? = null
+    private val recorder = MushroomRecorder(context, scope) { host.onMushroomsChanged() }
 
     // debug 版把辨識到的文字寫進 logcat，方便實機調整解析規則（release 版不輸出）。
     private val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
-    private val recorder = MushroomRecorder(context, scope) { host.onMushroomsChanged() }
-
-    init {
-        // 同意畫面（[CaptureConsentActivity]）把結果交回來。
-        CaptureConsent.listener = ::onResult
-    }
+    private val seen = mutableSetOf<Long>()
+    private var notice: String? = null
+    private var noticeUntil = 0L
+    private var pending: Pending? = null
 
     /** 比對不到既有蘑菇點、等使用者決定的一筆。 */
     private class Pending(val name: String, val battleEndMs: Long)
 
-    private val autoTick = object : Runnable {
-        override fun run() {
-            if (!auto) return
-            if (pending == null) recognize(manual = false)
-            handler.postDelayed(this, AUTO_INTERVAL_MS)
+    // 截圖會先建立再寫入完成，連續收到好幾次通知；等一下再一起查。
+    private val scan = Runnable { scanRecent() }
+    private val observer = object : ContentObserver(handler) {
+        override fun onChange(selfChange: Boolean) {
+            handler.removeCallbacks(scan)
+            handler.postDelayed(scan, SETTLE_MS)
         }
     }
+    private var watching = false
 
-    /** 給懸浮窗每秒更新用。 */
-    fun ui(): CaptureUi {
+    /** 開始一次模擬時呼叫：設定開啟且有權限才監看。 */
+    fun start() {
+        if (watching || !SettingsStore(context).mushroomScreenshotCapture || !canReadImages(context)) return
+        context.contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
+        watching = true
+    }
+
+    /** 模擬停止或服務結束時呼叫。 */
+    fun stop() {
+        handler.removeCallbacksAndMessages(null)
+        pending = null
+        notice = null
+        if (!watching) return
+        context.contentResolver.unregisterContentObserver(observer)
+        watching = false
+    }
+
+    /** 給懸浮窗每秒更新用；沒有要顯示的東西時為 null。 */
+    fun ui(): CaptureUi? {
         if (SystemClock.elapsedRealtime() > noticeUntil && pending == null) notice = null
-        val button = when {
-            auto -> R.string.overlay_stop_auto_record
-            SettingsStore(context).mushroomAutoCapture -> R.string.overlay_auto_record
-            else -> R.string.overlay_record_mushroom
-        }
-        return CaptureUi(button, notice, pending != null)
-    }
-
-    /** 懸浮窗的記錄按鈕。 */
-    fun onRecordTapped() {
-        val wantAuto = SettingsStore(context).mushroomAutoCapture
-        when {
-            auto -> stop(keepForeground = true)
-            capture == null -> requestConsent(wantAuto)
-            wantAuto -> startAuto()
-            else -> recognize(manual = true)
-        }
-    }
-
-    /** 系統擷取同意的結果；[data] 為 null 代表使用者拒絕。 */
-    fun onResult(resultCode: Int, data: Intent?) {
-        val opened = data?.takeIf { host.setCapturing(true) }?.let { granted ->
-            openCapture(context, resultCode, granted) { handler.post { stop(keepForeground = true) } }
-        }
-        when {
-            opened != null -> {
-                capture = opened
-                // 等系統對話框關掉、遊戲畫面回來再擷取。
-                handler.postDelayed({ if (autoRequested) startAuto() else recognize(manual = true) }, AFTER_CONSENT_MS)
-            }
-            data == null -> show(context.getString(R.string.capture_denied))
-            else -> {
-                host.setCapturing(false)
-                show(context.getString(R.string.capture_failed))
-            }
-        }
+        return notice?.let { CaptureUi(it, pending != null) }
     }
 
     /** 比對不到既有點時，使用者選「新增在目前位置」（[add] 為 true）或「略過」。 */
@@ -138,76 +114,43 @@ internal class MushroomCapture(
         }
     }
 
-    /** 停止擷取畫面；[keepForeground] 為 false 表示服務正在結束，不必切換前景類型，也不再接收同意結果。 */
-    fun stop(keepForeground: Boolean) {
-        handler.removeCallbacksAndMessages(null)
-        if (!keepForeground) CaptureConsent.listener = null
-        auto = false
-        pending = null
-        val current = capture ?: return
-        capture = null
-        current.release()
-        if (keepForeground) host.setCapturing(false)
-    }
-
-    private fun requestConsent(wantAuto: Boolean) {
-        autoRequested = wantAuto
-        show(context.getString(R.string.capture_need_consent))
-        context.startActivity(
-            Intent(context, CaptureConsentActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-    }
-
-    private fun startAuto() {
-        auto = true
-        show(context.getString(R.string.capture_auto_on))
-        handler.removeCallbacks(autoTick)
-        handler.post(autoTick)
-    }
-
-    private fun recognize(manual: Boolean) {
-        val current = capture ?: return
-        if (busy) return
-        busy = true
-        val capturedAt = System.currentTimeMillis()
-        val exclude = host.overlayBounds()?.let { scaled(it, current.scale) }
-        scope.launch(Dispatchers.Default) {
-            val bitmap = current.snapshot()
+    // 找截圖資料夾裡最近新增、還沒處理過的圖片，在背景查詢、回主執行緒辨識。
+    private fun scanRecent() {
+        if (!watching) return
+        scope.launch(Dispatchers.IO) {
+            val found = recentScreenshots(context).filter { it.id !in seen }
             withContext(Dispatchers.Main) {
-                if (bitmap == null) {
-                    busy = false
-                    if (manual) show(context.getString(R.string.capture_failed))
-                    return@withContext
+                found.forEach { shot ->
+                    seen += shot.id
+                    recognize(shot.uri, shot.addedMs)
                 }
-                if (debuggable) {
-                    Log.d(TAG, "snapshot ${bitmap.width}x${bitmap.height} ${brightness(bitmap)}, manual=$manual")
-                }
-                recognizer.process(InputImage.fromBitmap(bitmap, 0))
-                    .addOnSuccessListener { text -> onText(lines(text, exclude), capturedAt, manual) }
-                    .addOnFailureListener { e ->
-                        Log.w(TAG, "text recognition failed", e)
-                        if (manual) show(context.getString(R.string.capture_failed))
-                    }
-                    .addOnCompleteListener { busy = false }
             }
         }
     }
 
-    private fun onText(lines: List<String>, capturedAt: Long, manual: Boolean) {
-        if (debuggable) Log.d(TAG, "OCR ${lines.size} lines: ${lines.joinToString(" | ")}")
-        val screen = MushroomScreenParser.parse(lines)
-        when {
-            screen == null -> if (manual) show(context.getString(R.string.capture_no_timer))
-            !manual && !screen.hasJoin -> Unit
-            else -> {
-                val battleEnd = capturedAt + screen.remainingMs
-                if (gate.allow(screen.place, battleEnd, capturedAt) || manual) {
-                    recorder.record(screen, battleEnd) { outcome ->
-                        if (outcome is RecordOutcome.Unknown) pending = Pending(outcome.name, outcome.battleEndMs)
-                        show(noticeFor(context, outcome))
-                    }
-                }
+    private fun recognize(uri: Uri, takenAtMs: Long) {
+        val image = try {
+            InputImage.fromFilePath(context, uri)
+        } catch (e: IOException) {
+            Log.w(TAG, "cannot open screenshot", e)
+            return show(context.getString(R.string.capture_failed))
+        }
+        val exclude = host.overlayBounds()
+        recognizer.process(image)
+            .addOnSuccessListener { text -> onText(lines(text, exclude), takenAtMs) }
+            .addOnFailureListener { e ->
+                Log.w(TAG, "text recognition failed", e)
+                show(context.getString(R.string.capture_failed))
             }
+    }
+
+    private fun onText(lines: List<String>, takenAtMs: Long) {
+        if (debuggable) Log.d(TAG, "OCR ${lines.size} lines: ${lines.joinToString(" | ")}")
+        val screen = MushroomScreenParser.parse(lines) ?: return show(context.getString(R.string.capture_no_timer))
+        // 剩餘時間是截圖當下的數字，從截圖時間往後算。
+        recorder.record(screen, takenAtMs + screen.remainingMs) { outcome ->
+            if (outcome is RecordOutcome.Unknown) pending = Pending(outcome.name, outcome.battleEndMs)
+            show(noticeFor(context, outcome))
         }
     }
 
@@ -218,16 +161,8 @@ internal class MushroomCapture(
 
     private companion object {
         const val TAG = "MushroomCapture"
-        const val AUTO_INTERVAL_MS = 1_500L
-        const val AFTER_CONSENT_MS = 800L
+        const val SETTLE_MS = 800L
         const val NOTICE_MS = 6_000L
-
-        fun scaled(rect: Rect, scale: Float) = Rect(
-            (rect.left * scale).toInt(),
-            (rect.top * scale).toInt(),
-            (rect.right * scale).toInt(),
-            (rect.bottom * scale).toInt()
-        )
 
         // 由上到下排好，並略過懸浮窗範圍內的文字（懸浮窗自己顯示的倒數不能被當成遊戲畫面）。
         fun lines(text: Text, exclude: Rect?): List<String> = text.textBlocks
@@ -241,22 +176,55 @@ internal class MushroomCapture(
     }
 }
 
-/** 用同意結果建立畫面擷取；系統拒絕（例如同一份結果被重複使用）時為 null。 */
-private fun openCapture(context: Context, resultCode: Int, data: Intent, onStopped: () -> Unit): ScreenCapture? {
-    val manager = context.getSystemService(MediaProjectionManager::class.java)
-    val projection = try {
-        manager.getMediaProjection(resultCode, data)
-    } catch (e: SecurityException) {
-        Log.w("MushroomCapture", "media projection refused", e)
-        null
-    } ?: return null
-    return try {
-        ScreenCapture(context, projection, onStopped)
-    } catch (e: SecurityException) {
-        Log.w("MushroomCapture", "virtual display refused", e)
-        projection.stop()
-        null
+/** 有沒有讀取相片的權限（Android 13 起是 READ_MEDIA_IMAGES，以前是 READ_EXTERNAL_STORAGE）。 */
+internal fun canReadImages(context: Context): Boolean =
+    context.checkSelfPermission(imagePermission()) == PackageManager.PERMISSION_GRANTED
+
+/** 這個 Android 版本讀取相片要申請的權限。 */
+internal fun imagePermission(): String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    Manifest.permission.READ_MEDIA_IMAGES
+} else {
+    Manifest.permission.READ_EXTERNAL_STORAGE
+}
+
+/** 一張新截圖：MediaStore 的 [id]、讀取用的 [uri]、新增時間 [addedMs]。 */
+private class Screenshot(val id: Long, val uri: Uri, val addedMs: Long)
+
+/** 查截圖資料夾裡 [RECENT_SECONDS] 秒內新增、已寫入完成的圖片，新的在前；在背景執行緒呼叫。 */
+private fun recentScreenshots(context: Context): List<Screenshot> {
+    val since = System.currentTimeMillis() / MS_PER_SECOND - RECENT_SECONDS
+    val folder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        MediaStore.Images.Media.RELATIVE_PATH
+    } else {
+        @Suppress("DEPRECATION")
+        MediaStore.Images.Media.DATA
     }
+    val projection = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DATE_ADDED, folder)
+
+    // Android 10 起，寫入中的檔案標為 pending，跳過。
+    val pendingFilter = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        " AND ${MediaStore.MediaColumns.IS_PENDING} = 0"
+    } else {
+        ""
+    }
+
+    val result = mutableListOf<Screenshot>()
+    context.contentResolver.query(
+        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+        projection,
+        "${MediaStore.Images.Media.DATE_ADDED} >= ?$pendingFilter",
+        arrayOf(since.toString()),
+        "${MediaStore.Images.Media.DATE_ADDED} DESC"
+    )?.use { cursor ->
+        while (cursor.moveToNext()) {
+            val path = cursor.getString(2).orEmpty()
+            if (!path.contains(SCREENSHOTS, ignoreCase = true)) continue
+            val id = cursor.getLong(0)
+            val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+            result += Screenshot(id, uri, cursor.getLong(1) * MS_PER_SECOND)
+        }
+    }
+    return result
 }
 
 /** 懸浮窗上顯示的記錄結果。 */
@@ -266,30 +234,6 @@ private fun noticeFor(context: Context, outcome: RecordOutcome): String = when (
     is RecordOutcome.Added -> context.getString(R.string.capture_added, outcome.name)
 }
 
-/**
- * debug 用：抽樣計算截圖的平均亮度與「不是全黑」的像素比例，
- * 不必存下截圖也能判斷是不是截到黑畫面（例如畫面被系統保護）。
- */
-private fun brightness(bitmap: Bitmap): String {
-    var sum = 0L
-    var lit = 0
-    var count = 0
-    for (y in 0 until bitmap.height step SAMPLE_STEP) {
-        for (x in 0 until bitmap.width step SAMPLE_STEP) {
-            val c = bitmap.getPixel(x, y)
-            val luma = (Color.red(c) * LUMA_R + Color.green(c) * LUMA_G + Color.blue(c) * LUMA_B) / LUMA_SUM
-            sum += luma
-            if (luma > DARK_LUMA) lit++
-            count++
-        }
-    }
-    return if (count == 0) "empty" else "mean=${sum / count} lit=${lit * PERCENT / count}%"
-}
-
-private const val SAMPLE_STEP = 8
-private const val LUMA_R = 299
-private const val LUMA_G = 587
-private const val LUMA_B = 114
-private const val LUMA_SUM = 1000
-private const val DARK_LUMA = 16
-private const val PERCENT = 100
+private const val RECENT_SECONDS = 60L
+private const val MS_PER_SECOND = 1_000L
+private const val SCREENSHOTS = "Screenshots"

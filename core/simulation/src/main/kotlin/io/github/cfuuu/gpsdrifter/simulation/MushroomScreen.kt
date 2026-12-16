@@ -28,7 +28,9 @@ object MushroomScreenParser {
         val remainingIndex = compact.indexOfFirst { REMAINING in it }
         val kind = cleaned.firstOrNull { MUSHROOM in compact(it) && REMAINING !in compact(it) }
         // 地點名稱在剩餘時間上方：取最上面一行像名稱的文字。
+        // 遊戲在地點名稱後面畫一個「>」，去掉結尾的符號。
         val place = cleaned.take(remainingIndex).firstOrNull { it != kind && looksLikeName(it) }
+            ?.trimEnd { !it.isLetterOrDigit() }
         return MushroomScreen(remaining, place, kind, compact.any { it == JOIN })
     }
 
@@ -78,31 +80,4 @@ object PlaceNames {
 
     private const val FULL_WIDTH_OFFSET = 0xFEE0
     private const val MIN_OVERLAP = 0.7
-}
-
-/**
- * 自動辨識時避免同一個蘑菇被連續記錄：[windowMs] 內同一個地點名稱
- * （沒有名稱時看推算出的戰鬥結束時刻是否接近）只放行一次。
- */
-class RecordGate(private val windowMs: Long = DEFAULT_WINDOW_MS) {
-    private var lastKey: String? = null
-    private var lastEndMs = 0L
-    private var lastAtMs = Long.MIN_VALUE
-
-    /** [battleEndMs] 是這次推算的戰鬥結束時刻；回傳 true 表示可以記錄。 */
-    fun allow(place: String?, battleEndMs: Long, nowMs: Long): Boolean {
-        val key = place?.let(PlaceNames::normalize).orEmpty()
-        val recent = nowMs - lastAtMs < windowMs
-        val same = if (key.isNotEmpty()) key == lastKey else kotlin.math.abs(battleEndMs - lastEndMs) < SAME_END_MS
-        if (recent && same) return false
-        lastKey = key
-        lastEndMs = battleEndMs
-        lastAtMs = nowMs
-        return true
-    }
-
-    companion object {
-        const val DEFAULT_WINDOW_MS = 60_000L
-        private const val SAME_END_MS = 5_000L
-    }
 }

@@ -335,19 +335,7 @@ private fun MushroomCard(settings: SettingsStore) {
             modifier = Modifier.fillMaxWidth()
         )
         MushroomLeadPicker(settings)
-        MushroomAutoCaptureRow(settings)
-    }
-}
-
-/** 自動記錄蘑菇：懸浮窗的記錄按鈕改成持續辨識遊戲的蘑菇詳細頁。 */
-@Composable
-private fun MushroomAutoCaptureRow(settings: SettingsStore) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.settings_mushroom_auto))
-            Text(stringResource(R.string.settings_mushroom_auto_desc), style = MaterialTheme.typography.bodySmall)
-        }
-        Switch(checked = settings.mushroomAutoCapture, onCheckedChange = { settings.mushroomAutoCapture = it })
+        MushroomScreenshotRow(settings)
     }
 }
 

@@ -67,9 +67,6 @@ internal interface OverlayActions {
     /** 設定速度往上（[faster] 為 true）或往下調一格。 */
     fun stepSpeed(faster: Boolean)
 
-    /** 記錄蘑菇（擷取畫面辨識剩餘時間），自動模式下切換開始／停止。 */
-    fun recordMushroom()
-
     /** 比對不到蘑菇點時：新增在目前位置（[add] 為 true）或略過。 */
     fun resolveMushroom(add: Boolean)
 }
@@ -125,7 +122,6 @@ internal class ControlOverlay(private val context: Context, private val actions:
         built.stop.onTap { onStopTapped() }
         built.slower.onTap { actions.stepSpeed(faster = false) }
         built.faster.onTap { actions.stepSpeed(faster = true) }
-        built.record.onTap { actions.recordMushroom() }
         built.addHere.onTap { actions.resolveMushroom(add = true) }
         built.skip.onTap { actions.resolveMushroom(add = false) }
         return try {
@@ -142,7 +138,7 @@ internal class ControlOverlay(private val context: Context, private val actions:
 
     /**
      * 每秒由服務呼叫；[speedKmh] 為 null 代表原地停留，不顯示調速；[countdown] 是最快到期的蘑菇倒數；
-     * [captureUi] 是記錄蘑菇的按鈕與提示，null 代表不顯示記錄按鈕。
+     * [captureUi] 是截圖記錄蘑菇的結果提示，null 代表沒有要顯示的提示。
      */
     fun update(
         status: MockLocationStatus.Running,
@@ -268,7 +264,6 @@ private class OverlayViews(private val context: Context) {
         )
         addView(faster, LinearLayout.LayoutParams(wrap, wrap))
     }
-    val record = chip(context.getString(R.string.overlay_record_mushroom))
 
     // 提示可能很長，限制寬度讓它換行，免得把控制窗撐得太寬。
     val notice = text(TEXT_SP).apply { maxWidth = px(NOTICE_MAX_WIDTH_DP) }
@@ -283,15 +278,21 @@ private class OverlayViews(private val context: Context) {
         addView(addHere, LinearLayout.LayoutParams(0, wrap, 1f).apply { marginEnd = px(GAP_DP) })
         addView(skip, LinearLayout.LayoutParams(0, wrap, 1f))
     }
+
+    // 截圖記錄的結果與「新增／略過」，收合時也顯示，免得錯過。
+    val capturePanel = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(px(PADDING_DP), 0, px(PADDING_DP), px(PADDING_DP))
+        addView(notice)
+        addView(choiceRow, spaced())
+    }
+
     val stop = chip(context.getString(R.string.overlay_stop))
     private val details = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(px(PADDING_DP), 0, px(PADDING_DP), px(PADDING_DP))
         addView(info)
         addView(speedRow, spaced())
-        addView(record, spaced())
-        addView(notice, spaced())
-        addView(choiceRow, spaced())
         addView(stop, spaced())
     }
     val root = LinearLayout(context).apply {
@@ -304,6 +305,10 @@ private class OverlayViews(private val context: Context) {
         // 寬度依內容決定；若用預設的填滿父層，不會參與計算視窗寬度，會被第一列的寬度限制住。
         addView(
             details,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        )
+        addView(
+            capturePanel,
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         )
     }
@@ -321,13 +326,13 @@ private class OverlayViews(private val context: Context) {
             context.getString(if (expanded) R.string.overlay_collapse else R.string.overlay_expand)
         root.background = rounded(PANEL_COLOR, (if (expanded) PANEL_CORNER_DP else PILL_CORNER_DP) * density)
         details.visibility = if (expanded) View.VISIBLE else View.GONE
+        renderCapture(state.capture)
         if (!expanded) return
         info.text = statusText(status, state.mushroom)
         speedRow.visibility = if (speedKmh == null) View.GONE else View.VISIBLE
         speedKmh?.let { speed.text = context.getString(R.string.overlay_speed, it) }
         stop.text = context.getString(if (stopArmed) R.string.overlay_stop_confirm else R.string.overlay_stop)
         stop.background = rounded(if (stopArmed) STOP_ARMED_COLOR else CHIP_COLOR, CHIP_CORNER_DP * density)
-        renderCapture(state.capture)
     }
 
     // 展開時第一列填滿面板寬度、暫停／繼續鈕放大並置中；收合時只包住兩個一般大小的鈕。
@@ -419,12 +424,10 @@ private fun mushroomText(context: Context, countdown: MushroomCountdown): String
     return context.getString(R.string.overlay_mushroom, countdown.name, context.getString(res, left))
 }
 
-/** 記錄蘑菇的按鈕、提示與「新增／略過」；[capture] 為 null 時都不顯示。 */
+/** 截圖記錄的提示與「新增／略過」；[capture] 為 null 時整塊不顯示。 */
 private fun OverlayViews.renderCapture(capture: CaptureUi?) {
-    record.visibility = if (capture == null) View.GONE else View.VISIBLE
-    capture?.let { record.text = record.context.getString(it.buttonRes) }
+    capturePanel.visibility = if (capture == null) View.GONE else View.VISIBLE
     notice.text = capture?.notice
-    notice.visibility = if (capture?.notice == null) View.GONE else View.VISIBLE
     choiceRow.visibility = if (capture?.choosing == true) View.VISIBLE else View.GONE
 }
 
