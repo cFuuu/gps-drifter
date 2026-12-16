@@ -39,7 +39,7 @@ private const val CUSTOM_MIN_SECONDS = 5
 // 自訂秒數：至少 5 秒，最多到設定允許的上限。
 private val CUSTOM_RANGE = CUSTOM_MIN_SECONDS..SettingsStore.MUSHROOM_LEAD_RANGE.last
 
-/** 重生前提醒：關閉、15 秒、30 秒、1 分或自訂秒數；改了就重新排定還在倒數的提醒。 */
+/** 重生前提醒：關閉、20 秒、30 秒、1 分或自訂秒數；改了就重新排定還在倒數的提醒。 */
 @Composable
 internal fun MushroomLeadPicker(settings: SettingsStore) {
     val context = LocalContext.current
