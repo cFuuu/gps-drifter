@@ -3,6 +3,8 @@ package io.github.cfuuu.gpsdrifter.service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Rect
 import android.media.projection.MediaProjectionManager
 import android.os.Handler
@@ -261,3 +263,31 @@ private fun noticeFor(context: Context, outcome: RecordOutcome): String = when (
     is RecordOutcome.Unknown -> context.getString(R.string.capture_unknown, outcome.name, outcome.left)
     is RecordOutcome.Added -> context.getString(R.string.capture_added, outcome.name)
 }
+
+/**
+ * debug 用：抽樣計算截圖的平均亮度與「不是全黑」的像素比例，
+ * 不必存下截圖也能判斷是不是截到黑畫面（例如畫面被系統保護）。
+ */
+private fun brightness(bitmap: Bitmap): String {
+    var sum = 0L
+    var lit = 0
+    var count = 0
+    for (y in 0 until bitmap.height step SAMPLE_STEP) {
+        for (x in 0 until bitmap.width step SAMPLE_STEP) {
+            val c = bitmap.getPixel(x, y)
+            val luma = (Color.red(c) * LUMA_R + Color.green(c) * LUMA_G + Color.blue(c) * LUMA_B) / LUMA_SUM
+            sum += luma
+            if (luma > DARK_LUMA) lit++
+            count++
+        }
+    }
+    return if (count == 0) "empty" else "mean=${sum / count} lit=${lit * PERCENT / count}%"
+}
+
+private const val SAMPLE_STEP = 8
+private const val LUMA_R = 299
+private const val LUMA_G = 587
+private const val LUMA_B = 114
+private const val LUMA_SUM = 1000
+private const val DARK_LUMA = 16
+private const val PERCENT = 100
