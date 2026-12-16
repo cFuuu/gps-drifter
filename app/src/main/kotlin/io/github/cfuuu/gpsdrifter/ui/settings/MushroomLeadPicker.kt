@@ -34,7 +34,10 @@ import kotlinx.coroutines.launch
 
 /** 分段按鈕上代表「自訂」的值。 */
 private const val CUSTOM = -1
-private val CUSTOM_RANGE = 5..600
+private const val CUSTOM_MIN_SECONDS = 5
+
+// 自訂秒數：至少 5 秒，最多到設定允許的上限。
+private val CUSTOM_RANGE = CUSTOM_MIN_SECONDS..SettingsStore.MUSHROOM_LEAD_RANGE.last
 
 /** 重生前提醒：關閉、15 秒、30 秒、1 分或自訂秒數；改了就重新排定還在倒數的提醒。 */
 @Composable
