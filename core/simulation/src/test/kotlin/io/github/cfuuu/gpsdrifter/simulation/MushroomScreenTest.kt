@@ -35,6 +35,14 @@ class MushroomScreenTest {
     }
 
     @Test
+    fun keywordsSplitBySpaces() {
+        val screen = MushroomScreenParser.parse(listOf("測試公園", "剩 下 3 分 4 秒", "參 加"))!!
+        assertEquals((3 * 60 + 4) * 1000L, screen.remainingMs)
+        assertEquals("測試公園", screen.place)
+        assertTrue(screen.hasJoin)
+    }
+
+    @Test
     fun noRemainingMeansNotDetailPage() {
         assertNull(MushroomScreenParser.parse(listOf("蘑菇: 1/3", "測試公園", "12,345")))
         assertNull(MushroomScreenParser.parse(listOf("剩下", "看不懂")))

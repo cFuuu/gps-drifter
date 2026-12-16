@@ -22,12 +22,14 @@ object MushroomScreenParser {
 
     fun parse(lines: List<String>): MushroomScreen? {
         val cleaned = lines.map { it.trim() }.filter { it.isNotEmpty() }
-        val remaining = remaining(cleaned) ?: return null
-        val remainingIndex = cleaned.indexOfFirst { REMAINING in it }
-        val kind = cleaned.firstOrNull { MUSHROOM in it && REMAINING !in it }
+        // 文字辨識常在字與字之間多出空白（例如「剩 下」），找關鍵字時先拿掉。
+        val compact = cleaned.map(::compact)
+        val remaining = remaining(compact) ?: return null
+        val remainingIndex = compact.indexOfFirst { REMAINING in it }
+        val kind = cleaned.firstOrNull { MUSHROOM in compact(it) && REMAINING !in compact(it) }
         // 地點名稱在剩餘時間上方：取最上面一行像名稱的文字。
         val place = cleaned.take(remainingIndex).firstOrNull { it != kind && looksLikeName(it) }
-        return MushroomScreen(remaining, place, kind, cleaned.any { it.replace(" ", "") == JOIN })
+        return MushroomScreen(remaining, place, kind, compact.any { it == JOIN })
     }
 
     // 「剩下 3分4秒」可能被拆成兩行（「剩下」、「3分4秒」）。
@@ -38,9 +40,11 @@ object MushroomScreenParser {
         return DurationText.parse(rest) ?: lines.getOrNull(index + 1)?.let(DurationText::parse)
     }
 
+    private fun compact(line: String) = line.filterNot { it.isWhitespace() }
+
     // 至少兩個文字（中日韓或英文字母），且不是介面上的固定文字或狀態列的時間、電量。
     private fun looksLikeName(line: String): Boolean =
-        line.count { it.isLetter() } >= MIN_NAME_LETTERS && UI_WORDS.none { it in line }
+        line.count { it.isLetter() } >= MIN_NAME_LETTERS && UI_WORDS.none { it in compact(line) }
 }
 
 /** 地點名稱比對：忽略空白、全半形與大小寫差異。 */

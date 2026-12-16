@@ -2,6 +2,7 @@ package io.github.cfuuu.gpsdrifter.service
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.graphics.Rect
 import android.media.projection.MediaProjectionManager
 import android.os.Handler
@@ -60,6 +61,8 @@ internal class MushroomCapture(
     private var notice: String? = null
     private var noticeUntil = 0L
     private var pending: Pending? = null
+    // debug 版把辨識到的文字寫進 logcat，方便實機調整解析規則（release 版不輸出）。
+    private val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
     private val recorder = MushroomRecorder(context, scope) { host.onMushroomsChanged() }
 
     init {
@@ -172,6 +175,7 @@ internal class MushroomCapture(
                     if (manual) show(context.getString(R.string.capture_failed))
                     return@withContext
                 }
+                if (debuggable) Log.d(TAG, "snapshot ${bitmap.width}x${bitmap.height}, manual=$manual")
                 recognizer.process(InputImage.fromBitmap(bitmap, 0))
                     .addOnSuccessListener { text -> onText(lines(text, exclude), capturedAt, manual) }
                     .addOnFailureListener { e ->
@@ -184,6 +188,7 @@ internal class MushroomCapture(
     }
 
     private fun onText(lines: List<String>, capturedAt: Long, manual: Boolean) {
+        if (debuggable) Log.d(TAG, "OCR ${lines.size} lines: ${lines.joinToString(" | ")}")
         val screen = MushroomScreenParser.parse(lines)
         when {
             screen == null -> if (manual) show(context.getString(R.string.capture_no_timer))
