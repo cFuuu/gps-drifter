@@ -12,7 +12,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.ServiceCompat
-import androidx.core.content.IntentCompat
 import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
 import io.github.cfuuu.gpsdrifter.data.health.StepLog
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
@@ -107,9 +106,30 @@ class MockLocationService : Service() {
     private val mushroomCapture: MushroomCapture by lazy { MushroomCapture(this, ioScope, captureHost) }
     private val captureHost: CaptureHost = object : CaptureHost {
         override fun position(): GeoPoint? = (MockLocationState.status as? MockLocationStatus.Running)?.point
-        override fun overlayBounds(): Rect? = overlay.bounds()
-        override fun setCapturing(capturing: Boolean): Boolean = promoteForeground(capturing)
+        override fun overlayBounds(): Rect? = overlay.bounds
+        override fun setCapturing(capturing: Boolean): Boolean = switchForeground(capturing)
         override fun onMushroomsChanged(): Unit = mushroomNotifier.reload(ioScope)
+
+        // 開始或結束擷取畫面：前景服務類型加上或拿掉 mediaProjection（擷取前必須先加上）。
+        @SuppressLint("InlinedApi") // 常數會被內嵌；ServiceCompat 在 API 29 以下忽略類型。
+        private fun switchForeground(capturing: Boolean): Boolean {
+            val projection = if (capturing) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0
+            return try {
+                ServiceCompat.startForeground(
+                    this@MockLocationService,
+                    ServiceNotifications.RUNNING_ID,
+                    notifications.running(engine?.isPaused == true),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION or projection
+                )
+                true
+            } catch (e: SecurityException) {
+                Log.w(TAG, "cannot switch foreground type", e)
+                false
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "cannot switch foreground type", e)
+                false
+            }
+        }
     }
 
     // 停留中通知上的「回到真實位置」：位置會跳回時先請使用者再按一次確認
@@ -199,9 +219,6 @@ class MockLocationService : Service() {
                 ?.let { mps -> if (engine?.setSpeed(mps) == true) targetKmh = mps * KMH_PER_MPS }
             // 抵達路徑點後停下等待時，從通知或畫面按「繼續」。
             ACTION_CONTINUE -> overlayActions.continueRoute()
-            ACTION_CAPTURE_GRANTED -> IntentCompat.getParcelableExtra(intent, EXTRA_CAPTURE_DATA, Intent::class.java)
-                ?.let { mushroomCapture.onGranted(intent.getIntExtra(EXTRA_CAPTURE_CODE, 0), it) }
-            ACTION_CAPTURE_DENIED -> mushroomCapture.onDenied()
             ACTION_TOGGLE_RETURN -> toggleReturn(engine)
             // 模擬中換路線選項；不再等待時一併收掉抵達通知。
             ACTION_SET_ROUTE_OPTIONS -> if (applyRouteOptions(engine, intent)) notifications.cancelArrival()
@@ -377,27 +394,6 @@ class MockLocationService : Service() {
         }
     }
 
-    /** 開始或結束擷取畫面：前景服務類型加上或拿掉 mediaProjection（擷取前必須先加上）。 */
-    @SuppressLint("InlinedApi") // 常數會被內嵌；ServiceCompat 在 API 29 以下忽略類型。
-    private fun promoteForeground(capturing: Boolean): Boolean {
-        val projection = if (capturing) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0
-        return try {
-            ServiceCompat.startForeground(
-                this,
-                ServiceNotifications.RUNNING_ID,
-                notifications.running(engine?.isPaused == true),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION or projection
-            )
-            true
-        } catch (e: SecurityException) {
-            Log.w(TAG, "cannot switch foreground type", e)
-            false
-        } catch (e: IllegalStateException) {
-            Log.w(TAG, "cannot switch foreground type", e)
-            false
-        }
-    }
-
     private fun fail(status: MockLocationStatus, cause: Throwable?) {
         Log.w(TAG, "stopping: $status", cause)
         MockLocationState.status = status
@@ -450,26 +446,8 @@ class MockLocationService : Service() {
         private const val EXTRA_STRIDE = "stride"
         private const val EXTRA_OVERLAY = "overlay"
         private const val ACTION_REPLACE_ROUTE = "io.github.cfuuu.gpsdrifter.action.REPLACE_ROUTE"
-        private const val ACTION_CAPTURE_GRANTED = "io.github.cfuuu.gpsdrifter.action.CAPTURE_GRANTED"
-        private const val ACTION_CAPTURE_DENIED = "io.github.cfuuu.gpsdrifter.action.CAPTURE_DENIED"
-        private const val EXTRA_CAPTURE_CODE = "capture_code"
-        private const val EXTRA_CAPTURE_DATA = "capture_data"
         internal const val EXTRA_LEAD_IN = "lead_in"
         internal const val EXTRA_JOIN_OFFSET = "join_offset"
-
-        /** 使用者允許擷取畫面：把系統給的結果交給執行中的服務。 */
-        internal fun captureGranted(context: Context, resultCode: Int, data: Intent) {
-            context.startService(
-                Intent(context, MockLocationService::class.java)
-                    .setAction(ACTION_CAPTURE_GRANTED)
-                    .putExtra(EXTRA_CAPTURE_CODE, resultCode)
-                    .putExtra(EXTRA_CAPTURE_DATA, data)
-            )
-        }
-
-        internal fun captureDenied(context: Context) {
-            context.startService(Intent(context, MockLocationService::class.java).setAction(ACTION_CAPTURE_DENIED))
-        }
 
         /** Must be called while the app is visible (Android restricts starting foreground services from the background). */
         fun start(

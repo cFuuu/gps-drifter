@@ -13,16 +13,10 @@ import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import io.github.cfuuu.gpsdrifter.R
-import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
-import io.github.cfuuu.gpsdrifter.data.library.addMushroom
-import io.github.cfuuu.gpsdrifter.data.library.setMushroomCleared
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
-import io.github.cfuuu.gpsdrifter.simulation.MushroomScreen
 import io.github.cfuuu.gpsdrifter.simulation.MushroomScreenParser
-import io.github.cfuuu.gpsdrifter.simulation.PlaceNames
 import io.github.cfuuu.gpsdrifter.simulation.RecordGate
-import io.github.cfuuu.gpsdrifter.ui.library.formatCountdown
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -66,6 +60,12 @@ internal class MushroomCapture(
     private var notice: String? = null
     private var noticeUntil = 0L
     private var pending: Pending? = null
+    private val recorder = MushroomRecorder(context, scope) { host.onMushroomsChanged() }
+
+    init {
+        // 同意畫面（[CaptureConsentActivity]）把結果交回來。
+        CaptureConsent.listener = ::onResult
+    }
 
     /** 比對不到既有蘑菇點、等使用者決定的一筆。 */
     private class Pending(val name: String, val battleEndMs: Long)
@@ -100,52 +100,41 @@ internal class MushroomCapture(
         }
     }
 
-    /** 使用者在系統對話框允許擷取畫面。 */
-    fun onGranted(resultCode: Int, data: Intent) {
-        if (!host.setCapturing(true)) return show(context.getString(R.string.capture_failed))
-        val projection = try {
-            context.getSystemService(MediaProjectionManager::class.java).getMediaProjection(resultCode, data)
-        } catch (e: SecurityException) {
-            Log.w(TAG, "media projection refused", e)
-            null
+    /** 系統擷取同意的結果；[data] 為 null 代表使用者拒絕。 */
+    fun onResult(resultCode: Int, data: Intent?) {
+        val opened = data?.takeIf { host.setCapturing(true) }?.let { granted ->
+            openCapture(context, resultCode, granted) { handler.post { stop(keepForeground = true) } }
         }
-        if (projection == null) {
-            host.setCapturing(false)
-            return show(context.getString(R.string.capture_failed))
+        when {
+            opened != null -> {
+                capture = opened
+                // 等系統對話框關掉、遊戲畫面回來再擷取。
+                handler.postDelayed({ if (autoRequested) startAuto() else recognize(manual = true) }, AFTER_CONSENT_MS)
+            }
+            data == null -> show(context.getString(R.string.capture_denied))
+            else -> {
+                host.setCapturing(false)
+                show(context.getString(R.string.capture_failed))
+            }
         }
-        capture = try {
-            ScreenCapture(context, projection) { handler.post { stop(keepForeground = true) } }
-        } catch (e: SecurityException) {
-            // 例如同一份同意結果被重複使用。
-            Log.w(TAG, "virtual display refused", e)
-            projection.stop()
-            host.setCapturing(false)
-            return show(context.getString(R.string.capture_failed))
-        }
-        // 等系統對話框關掉、遊戲畫面回來再擷取。
-        handler.postDelayed({ if (autoRequested) startAuto() else recognize(manual = true) }, AFTER_CONSENT_MS)
     }
-
-    fun onDenied() = show(context.getString(R.string.capture_denied))
 
     /** 比對不到既有點時，使用者選「新增在目前位置」（[add] 為 true）或「略過」。 */
     fun resolve(add: Boolean) {
-        val target = pending ?: return
+        val target = pending
         pending = null
         val position = host.position()
-        if (!add) return show(null)
-        if (position == null) return show(context.getString(R.string.capture_no_position))
-        scope.launch(Dispatchers.IO) {
-            val store = LibraryStore(context)
-            store.addMushroom(target.name, position)
-            store.library.mushrooms.lastOrNull()?.let { save(store, it.id, target.battleEndMs) }
-            withContext(Dispatchers.Main) { show(context.getString(R.string.capture_added, target.name)) }
+        when {
+            target == null || !add -> show(null)
+            position == null -> show(context.getString(R.string.capture_no_position))
+            else -> recorder.add(target.name, target.battleEndMs, position) { show(noticeFor(context, it)) }
         }
     }
 
-    /** 停止擷取畫面；[keepForeground] 為 false 表示服務正在結束，不必切換前景類型。 */
+    /** 停止擷取畫面；[keepForeground] 為 false 表示服務正在結束，不必切換前景類型，也不再接收同意結果。 */
     fun stop(keepForeground: Boolean) {
         handler.removeCallbacksAndMessages(null)
+        if (!keepForeground) CaptureConsent.listener = null
         auto = false
         pending = null
         val current = capture ?: return
@@ -201,38 +190,14 @@ internal class MushroomCapture(
             !manual && !screen.hasJoin -> Unit
             else -> {
                 val battleEnd = capturedAt + screen.remainingMs
-                if (gate.allow(screen.place, battleEnd, capturedAt) || manual) record(screen, battleEnd)
-            }
-        }
-    }
-
-    // 地點名稱比對到既有蘑菇點就直接記錄，否則讓使用者決定。
-    private fun record(screen: MushroomScreen, battleEndMs: Long) {
-        scope.launch(Dispatchers.IO) {
-            val store = LibraryStore(context)
-            val spots = store.library.mushrooms
-            val id = screen.place?.let { PlaceNames.match(it, spots.associate { spot -> spot.id to spot.name }) }
-            val left = formatCountdown(battleEndMs - System.currentTimeMillis())
-            if (id != null) save(store, id, battleEndMs)
-            withContext(Dispatchers.Main) {
-                val name = spots.firstOrNull { it.id == id }?.name
-                if (name != null) {
-                    show(context.getString(R.string.capture_recorded, name, left))
-                } else {
-                    val fallback = context.getString(R.string.mushroom_default_name, spots.size + 1)
-                    val newName = screen.place ?: screen.kind ?: fallback
-                    pending = Pending(newName, battleEndMs)
-                    show(context.getString(R.string.capture_unknown, newName, left))
+                if (gate.allow(screen.place, battleEnd, capturedAt) || manual) {
+                    recorder.record(screen, battleEnd) { outcome ->
+                        if (outcome is RecordOutcome.Unknown) pending = Pending(outcome.name, outcome.battleEndMs)
+                        show(noticeFor(context, outcome))
+                    }
                 }
             }
         }
-    }
-
-    // 寫入戰鬥結束時刻並排定倒數；在背景執行緒呼叫。
-    private suspend fun save(store: LibraryStore, id: Long, battleEndMs: Long) {
-        store.setMushroomCleared(id, battleEndMs)
-        store.library.mushrooms.firstOrNull { it.id == id }?.let { MushroomAlarms.schedule(context, it) }
-        withContext(Dispatchers.Main) { host.onMushroomsChanged() }
     }
 
     private fun show(text: String?) {
@@ -263,4 +228,29 @@ internal class MushroomCapture(
             .sortedBy { it.boundingBox?.top ?: 0 }
             .map { it.text }
     }
+}
+
+/** 用同意結果建立畫面擷取；系統拒絕（例如同一份結果被重複使用）時為 null。 */
+private fun openCapture(context: Context, resultCode: Int, data: Intent, onStopped: () -> Unit): ScreenCapture? {
+    val manager = context.getSystemService(MediaProjectionManager::class.java)
+    val projection = try {
+        manager.getMediaProjection(resultCode, data)
+    } catch (e: SecurityException) {
+        Log.w("MushroomCapture", "media projection refused", e)
+        null
+    } ?: return null
+    return try {
+        ScreenCapture(context, projection, onStopped)
+    } catch (e: SecurityException) {
+        Log.w("MushroomCapture", "virtual display refused", e)
+        projection.stop()
+        null
+    }
+}
+
+/** 懸浮窗上顯示的記錄結果。 */
+private fun noticeFor(context: Context, outcome: RecordOutcome): String = when (outcome) {
+    is RecordOutcome.Recorded -> context.getString(R.string.capture_recorded, outcome.name, outcome.left)
+    is RecordOutcome.Unknown -> context.getString(R.string.capture_unknown, outcome.name, outcome.left)
+    is RecordOutcome.Added -> context.getString(R.string.capture_added, outcome.name)
 }

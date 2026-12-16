@@ -203,12 +203,12 @@ internal class ControlOverlay(private val context: Context, private val actions:
     }
 
     /** 控制窗在螢幕上的範圍；沒顯示時為 null。 */
-    fun bounds(): Rect? {
-        val root = views?.root?.takeIf { it.isShown } ?: return null
-        val at = IntArray(2)
-        root.getLocationOnScreen(at)
-        return Rect(at[0], at[1], at[0] + root.width, at[1] + root.height)
-    }
+    val bounds: Rect?
+        get() = views?.root?.takeIf { it.isShown }?.let { root ->
+            val at = IntArray(2)
+            root.getLocationOnScreen(at)
+            Rect(at[0], at[1], at[0] + root.width, at[1] + root.height)
+        }
 
     fun hide() {
         views?.let {
@@ -271,13 +271,13 @@ private class OverlayViews(private val context: Context) {
     val record = chip(context.getString(R.string.overlay_record_mushroom))
 
     // 提示可能很長，限制寬度讓它換行，免得把控制窗撐得太寬。
-    private val notice = text(TEXT_SP).apply { maxWidth = px(NOTICE_MAX_WIDTH_DP) }
+    val notice = text(TEXT_SP).apply { maxWidth = px(NOTICE_MAX_WIDTH_DP) }
 
     val addHere = chip(context.getString(R.string.capture_add_here))
     val skip = chip(context.getString(R.string.capture_skip))
 
     // 比對不到蘑菇點時的兩個選項，左右各占一半。
-    private val choiceRow = LinearLayout(context).apply {
+    val choiceRow = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
         addView(addHere, LinearLayout.LayoutParams(0, wrap, 1f).apply { marginEnd = px(GAP_DP) })
@@ -310,7 +310,8 @@ private class OverlayViews(private val context: Context) {
     private var targetAlpha = 1f
 
     fun render(state: OverlayState, expanded: Boolean, stopArmed: Boolean) {
-        val (status, speedKmh, mushroom, capture) = state
+        val status = state.status
+        val speedKmh = state.speedKmh
         val resume = status.paused || status.waiting
         toggle.setImageResource(if (resume) R.drawable.ic_overlay_play else R.drawable.ic_overlay_pause)
         toggle.contentDescription = context.getString(if (resume) R.string.resume else R.string.pause)
@@ -321,16 +322,12 @@ private class OverlayViews(private val context: Context) {
         root.background = rounded(PANEL_COLOR, (if (expanded) PANEL_CORNER_DP else PILL_CORNER_DP) * density)
         details.visibility = if (expanded) View.VISIBLE else View.GONE
         if (!expanded) return
-        info.text = statusText(status, mushroom)
+        info.text = statusText(status, state.mushroom)
         speedRow.visibility = if (speedKmh == null) View.GONE else View.VISIBLE
         speedKmh?.let { speed.text = context.getString(R.string.overlay_speed, it) }
         stop.text = context.getString(if (stopArmed) R.string.overlay_stop_confirm else R.string.overlay_stop)
         stop.background = rounded(if (stopArmed) STOP_ARMED_COLOR else CHIP_COLOR, CHIP_CORNER_DP * density)
-        record.visibility = if (capture == null) View.GONE else View.VISIBLE
-        capture?.let { record.text = context.getString(it.buttonRes) }
-        notice.text = capture?.notice
-        notice.visibility = if (capture?.notice == null) View.GONE else View.VISIBLE
-        choiceRow.visibility = if (capture?.choosing == true) View.VISIBLE else View.GONE
+        renderCapture(state.capture)
     }
 
     // 展開時第一列填滿面板寬度、暫停／繼續鈕放大並置中；收合時只包住兩個一般大小的鈕。
@@ -420,6 +417,15 @@ private fun mushroomText(context: Context, countdown: MushroomCountdown): String
         R.string.mushroom_respawn_in
     }
     return context.getString(R.string.overlay_mushroom, countdown.name, context.getString(res, left))
+}
+
+/** 記錄蘑菇的按鈕、提示與「新增／略過」；[capture] 為 null 時都不顯示。 */
+private fun OverlayViews.renderCapture(capture: CaptureUi?) {
+    record.visibility = if (capture == null) View.GONE else View.VISIBLE
+    capture?.let { record.text = record.context.getString(it.buttonRes) }
+    notice.text = capture?.notice
+    notice.visibility = if (capture?.notice == null) View.GONE else View.VISIBLE
+    choiceRow.visibility = if (capture?.choosing == true) View.VISIBLE else View.GONE
 }
 
 /** 控制窗一次更新要顯示的內容。 */
