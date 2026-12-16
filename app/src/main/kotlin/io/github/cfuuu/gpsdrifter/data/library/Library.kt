@@ -11,7 +11,10 @@ data class FavoritePlace(val id: Long, val name: String, val point: GeoPoint)
 
 data class SavedRoute(val id: Long, val name: String, val waypoints: List<GeoPoint>, val patrol: PatrolMode)
 
-/** 蘑菇點；[clearedAtMs] 是最後一次標記「已打」的時間，沒有標記為 null。 */
+/**
+ * 蘑菇點；[clearedAtMs] 是戰鬥結束時刻：標記「已打」時是當下，輸入剩餘時間時在未來；沒有標記為 null。
+ * （欄位與 JSON key 沿用舊名，舊資料的意義不變。）
+ */
 data class MushroomSpot(val id: Long, val name: String, val point: GeoPoint, val clearedAtMs: Long? = null)
 
 /** 最近使用的項目；[patrol] 為 null 代表單一地點，否則為路線。 */

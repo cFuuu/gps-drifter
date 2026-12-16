@@ -5,6 +5,8 @@ import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
 import io.github.cfuuu.gpsdrifter.data.library.MushroomSpot
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.simulation.MushroomEvent
+import io.github.cfuuu.gpsdrifter.simulation.MushroomTimeline
 import io.github.cfuuu.gpsdrifter.simulation.ProximityGate
 import io.github.cfuuu.gpsdrifter.simulation.Respawn
 import kotlinx.coroutines.CoroutineScope
@@ -51,4 +53,13 @@ internal class MushroomNotifier(private val context: Context) {
         val nearest = entered.firstOrNull()?.let { id -> ready.firstOrNull { it.id == id } } ?: return
         notifications.showNearby(nearest.name)
     }
+
+    /** 最快到期的倒數中蘑菇點，給懸浮窗顯示；沒有倒數中的點為 null。 */
+    fun soonest(nowMs: Long): MushroomCountdown? = spots
+        .mapNotNull { spot -> MushroomTimeline.next(spot.clearedAtMs, respawnMs, nowMs)?.let { spot to it } }
+        .minByOrNull { (_, next) -> next.atMs }
+        ?.let { (spot, next) -> MushroomCountdown(spot.name, next.event, next.atMs - nowMs) }
 }
+
+/** 懸浮窗上的蘑菇倒數：[event] 是下一個事件（戰鬥結束或重生），還要 [remainingMs]。 */
+internal data class MushroomCountdown(val name: String, val event: MushroomEvent, val remainingMs: Long)

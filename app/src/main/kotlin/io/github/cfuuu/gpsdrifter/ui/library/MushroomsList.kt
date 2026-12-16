@@ -29,9 +29,10 @@ import io.github.cfuuu.gpsdrifter.data.library.restoreMushroom
 import io.github.cfuuu.gpsdrifter.data.library.setMushroomCleared
 import io.github.cfuuu.gpsdrifter.service.MushroomAlarms
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
-import io.github.cfuuu.gpsdrifter.simulation.Respawn
+import io.github.cfuuu.gpsdrifter.simulation.MushroomPhase
+import io.github.cfuuu.gpsdrifter.simulation.MushroomTimeline
+import io.github.cfuuu.gpsdrifter.ui.map.Formatting
 import java.io.IOException
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -39,7 +40,6 @@ import kotlinx.coroutines.withContext
 
 private val IMPORT_MIME_TYPES = arrayOf("text/*", "application/csv", "application/octet-stream")
 private const val TICK_MS = 1_000L
-private const val SECONDS_PER_MINUTE = 60
 private const val MAX_IMPORT_CHARS = 1_000_000
 
 /** 蘑菇清單的排序方式與卡片動作。 */
@@ -47,7 +47,8 @@ internal class MushroomListConfig(
     val sort: MushroomSort,
     val center: GeoPoint?,
     val onLoad: (FavoritePlace) -> Unit,
-    val onRename: (MushroomSpot) -> Unit
+    val onRename: (MushroomSpot) -> Unit,
+    val onSetTimer: (MushroomSpot) -> Unit
 )
 
 /** 蘑菇點清單：點一下載入地圖；選單可標記已打（開始重生倒數）、重新命名、刪除。 */
@@ -66,12 +67,8 @@ internal fun MushroomsList(store: LibraryStore, undo: UndoNotifier, selection: S
     }
     val spots = LibrarySort.mushrooms(all, config.sort, config.center, RespawnClock(respawnMs, now))
     CardList(spots, R.string.empty_mushrooms, { it.id }) { spot ->
-        val remaining = spot.clearedAtMs?.let { Respawn.remainingMs(it, respawnMs, now) } ?: 0L
-        val status = if (remaining > 0) {
-            stringResource(R.string.mushroom_respawn_in, formatCountdown(remaining))
-        } else {
-            stringResource(R.string.mushroom_ready)
-        }
+        val phase = MushroomTimeline.phase(spot.clearedAtMs, respawnMs, now)
+        val status = statusText(spot, phase, respawnMs, now)
         EntryCard(
             EntryContent(spot.id, spot.name, "${formatPoint(spot.point)} · $status") {
                 config.onLoad(FavoritePlace(spot.id, spot.name, spot.point))
@@ -83,7 +80,8 @@ internal fun MushroomsList(store: LibraryStore, undo: UndoNotifier, selection: S
                     store.setMushroomCleared(spot.id, clearedAt)
                     MushroomAlarms.schedule(context, spot.copy(clearedAtMs = clearedAt))
                 },
-                if (remaining > 0) {
+                MenuAction(R.string.mushroom_set_timer) { config.onSetTimer(spot) },
+                if (phase != MushroomPhase.READY) {
                     MenuAction(R.string.mushroom_unmark) {
                         store.setMushroomCleared(spot.id, null)
                         MushroomAlarms.cancel(context, spot.id)
@@ -106,10 +104,20 @@ internal fun MushroomsList(store: LibraryStore, undo: UndoNotifier, selection: S
     }
 }
 
-private fun formatCountdown(ms: Long): String {
-    val seconds = (ms + TICK_MS - 1) / TICK_MS
-    return String.format(Locale.US, "%d:%02d", seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE)
+/** 卡片上的狀態：戰鬥剩多久、多久後重生，或可打。 */
+@Composable
+private fun statusText(spot: MushroomSpot, phase: MushroomPhase, respawnMs: Long, now: Long): String {
+    val next = MushroomTimeline.next(spot.clearedAtMs, respawnMs, now)
+    val left = next?.let { formatCountdown(it.atMs - now) }.orEmpty()
+    return when (phase) {
+        MushroomPhase.BATTLE -> stringResource(R.string.mushroom_battle_left, left)
+        MushroomPhase.RESPAWNING -> stringResource(R.string.mushroom_respawn_in, left)
+        MushroomPhase.READY -> stringResource(R.string.mushroom_ready)
+    }
 }
+
+/** 無條件進位到秒，超過一小時顯示 h:mm:ss。 */
+internal fun formatCountdown(ms: Long): String = Formatting.duration((ms + TICK_MS - 1) / TICK_MS)
 
 /** 蘑菇分頁的匯入按鈕：選一個文字或 CSV 檔，一行一個點。 */
 @Composable

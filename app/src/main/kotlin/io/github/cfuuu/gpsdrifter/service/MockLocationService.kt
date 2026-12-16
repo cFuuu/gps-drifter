@@ -146,7 +146,14 @@ class MockLocationService : Service() {
                     route = liveRoute
                 )
                 MockLocationState.status = status
-                if (showOverlay) overlay.update(status, targetKmh, AppVisibility.foreground)
+                if (showOverlay) {
+                    overlay.update(
+                        status,
+                        targetKmh,
+                        AppVisibility.foreground,
+                        mushroomNotifier.soonest(System.currentTimeMillis())
+                    )
+                }
             } catch (e: SecurityException) {
                 fail(MockLocationStatus.NeedsMockApp, e)
                 return
