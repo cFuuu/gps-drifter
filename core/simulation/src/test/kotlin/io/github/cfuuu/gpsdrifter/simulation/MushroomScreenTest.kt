@@ -47,6 +47,31 @@ class MushroomScreenTest {
     }
 
     @Test
+    fun skipsStatusBarNoise() {
+        // 依實機辨識結果的版面自製：狀態列被讀成夾雜字母的雜訊，名稱前後還有其他零碎文字。
+        val lines = listOf(
+            "N l! 84",
+            "o0:262E。",
+            "絲地",
+            "測試公園>",
+            "Greens",
+            "O140,77",
+            "大家的合計工作力,",
+            "剩下17分40秒",
+            "一般奇異蘑菇"
+        )
+        val screen = MushroomScreenParser.parse(lines)!!
+        assertEquals((17 * 60 + 40) * 1000L, screen.remainingMs)
+        assertEquals("測試公園", screen.place)
+    }
+
+    @Test
+    fun noArrowFallsBackPastStatusBar() {
+        val screen = MushroomScreenParser.parse(listOf("N l! 84", "00:25 9黑w", "測試公園", "剩下3分"))!!
+        assertEquals("測試公園", screen.place)
+    }
+
+    @Test
     fun remainingSplitAcrossLines() {
         val screen = MushroomScreenParser.parse(listOf("測試公園", "剩下", "1小時2分", "參加"))!!
         assertEquals((62 * 60) * 1000L, screen.remainingMs)

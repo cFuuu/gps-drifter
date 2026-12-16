@@ -54,12 +54,16 @@ internal class MushroomNotifier(private val context: Context) {
         notifications.showNearby(nearest.name)
     }
 
-    /** 最快到期的倒數中蘑菇點，給懸浮窗顯示；沒有倒數中的點為 null。 */
+    /** 最快重生的倒數中蘑菇點，給懸浮窗顯示；沒有倒數中的點為 null。剩餘時間一律算到重生。 */
     fun soonest(nowMs: Long): MushroomCountdown? = spots
-        .mapNotNull { spot -> MushroomTimeline.next(spot.clearedAtMs, respawnMs, nowMs)?.let { spot to it } }
-        .minByOrNull { (_, next) -> next.atMs }
-        ?.let { (spot, next) -> MushroomCountdown(spot.name, next.event, next.atMs - nowMs) }
+        .mapNotNull { spot ->
+            // next 不為 null 時 clearedAtMs 一定有值。
+            val end = spot.clearedAtMs ?: 0L
+            MushroomTimeline.next(spot.clearedAtMs, respawnMs, nowMs)
+                ?.let { MushroomCountdown(spot.name, it.event, end + respawnMs - nowMs) }
+        }
+        .minByOrNull { it.remainingMs }
 }
 
-/** 懸浮窗上的蘑菇倒數：[event] 是下一個事件（戰鬥結束或重生），還要 [remainingMs]。 */
+/** 懸浮窗上的蘑菇倒數：[event] 是下一個事件（戰鬥結束或重生），離重生還有 [remainingMs]。 */
 internal data class MushroomCountdown(val name: String, val event: MushroomEvent, val remainingMs: Long)

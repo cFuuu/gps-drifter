@@ -18,7 +18,10 @@ object MushroomScreenParser {
     private const val MIN_NAME_LETTERS = 2
 
     // 不是地點名稱的畫面文字（按鈕、標籤）。
-    private val UI_WORDS = listOf(REMAINING, JOIN, "前往這裡", "體力", "探險")
+    private val UI_WORDS = listOf(REMAINING, JOIN, "前往這裡", "體力", "探險", "工作力")
+
+    // 地點名稱後面的箭頭，文字辨識可能讀成半形或全形。
+    private val ARROWS = setOf('>', '＞', '〉', '›')
 
     fun parse(lines: List<String>): MushroomScreen? {
         val cleaned = lines.map { it.trim() }.filter { it.isNotEmpty() }
@@ -27,9 +30,10 @@ object MushroomScreenParser {
         val remaining = remaining(compact) ?: return null
         val remainingIndex = compact.indexOfFirst { REMAINING in it }
         val kind = cleaned.firstOrNull { MUSHROOM in compact(it) && REMAINING !in compact(it) }
-        // 地點名稱在剩餘時間上方：取最上面一行像名稱的文字。
-        // 遊戲在地點名稱後面畫一個「>」，去掉結尾的符號。
-        val place = cleaned.take(remainingIndex).firstOrNull { it != kind && looksLikeName(it) }
+        // 地點名稱在剩餘時間上方。遊戲在名稱後面畫一個「>」，有這個記號的那行最可靠；
+        // 沒讀到記號時，才取最上面一行像名稱的文字。最後去掉結尾的符號。
+        val above = cleaned.take(remainingIndex).filter { it != kind && looksLikeName(it) }
+        val place = (above.firstOrNull { it.last() in ARROWS } ?: above.firstOrNull())
             ?.trimEnd { !it.isLetterOrDigit() }
         return MushroomScreen(remaining, place, kind, compact.any { it == JOIN })
     }
@@ -44,9 +48,13 @@ object MushroomScreenParser {
 
     private fun compact(line: String) = line.filterNot { it.isWhitespace() }
 
-    // 至少兩個文字（中日韓或英文字母），且不是介面上的固定文字或狀態列的時間、電量。
-    private fun looksLikeName(line: String): Boolean =
-        line.count { it.isLetter() } >= MIN_NAME_LETTERS && UI_WORDS.none { it in compact(line) }
+    // 至少兩個文字（中日韓或英文字母），且不是介面上的固定文字。
+    // 狀態列的時間、電量常被讀成夾雜字母的雜訊（例如「o0:262E。」），所以字母要多於數字。
+    private fun looksLikeName(line: String): Boolean {
+        val letters = line.count { it.isLetter() }
+        return letters >= MIN_NAME_LETTERS && letters > line.count { it.isDigit() } &&
+            UI_WORDS.none { it in compact(line) }
+    }
 }
 
 /** 地點名稱比對：忽略空白、全半形與大小寫差異。 */

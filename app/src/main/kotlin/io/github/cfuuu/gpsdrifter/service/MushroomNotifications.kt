@@ -16,7 +16,6 @@ import io.github.cfuuu.gpsdrifter.data.library.MushroomSpot
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.simulation.MushroomEvent
 import io.github.cfuuu.gpsdrifter.simulation.MushroomTimeline
-import io.github.cfuuu.gpsdrifter.simulation.TimedEvent
 
 /**
  * 蘑菇點的通知（靠近、重生），用獨立頻道，使用者可以在系統設定中單獨關閉。
@@ -42,8 +41,8 @@ internal class MushroomNotifications(private val context: Context) {
         null
     )
 
-    /** 倒數中的點：系統倒數到 [next] 的時刻，文字標出目前是戰鬥中還是等待重生。 */
-    fun showCountdown(spot: MushroomSpot, next: TimedEvent) {
+    /** 倒數中的點：系統一律倒數到重生時刻 [respawnAtMs]，文字依下一個事件 [event] 標出戰鬥中或等待重生。 */
+    fun showCountdown(spot: MushroomSpot, event: MushroomEvent, respawnAtMs: Long) {
         manager.createNotificationChannel(
             NotificationChannel(
                 TIMER_CHANNEL,
@@ -51,7 +50,7 @@ internal class MushroomNotifications(private val context: Context) {
                 NotificationManager.IMPORTANCE_LOW
             )
         )
-        val text = if (next.event == MushroomEvent.BATTLE_END) {
+        val text = if (event == MushroomEvent.BATTLE_END) {
             R.string.mushroom_countdown_battle
         } else {
             R.string.mushroom_countdown_respawn
@@ -61,7 +60,7 @@ internal class MushroomNotifications(private val context: Context) {
             .setContentTitle(spot.name)
             .setContentText(context.getString(text))
             .setContentIntent(openApp())
-            .setWhen(next.atMs)
+            .setWhen(respawnAtMs)
             .setShowWhen(true)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
@@ -127,7 +126,7 @@ object MushroomAlarms {
         val now = System.currentTimeMillis()
         val respawn = respawnMs(context)
         val due = MushroomTimeline.next(spot.clearedAtMs, respawn, now) ?: return cancelAlarm(context, spot.id)
-        MushroomNotifications(context).showCountdown(spot, due)
+        MushroomNotifications(context).showCountdown(spot, due.event, (spot.clearedAtMs ?: 0L) + respawn)
         val next = MushroomTimeline.next(spot.clearedAtMs, respawn, now, leadMs(context)) ?: due
         val alarm = pending(context, spot.id, next.event, spot.clearedAtMs ?: 0L)
         val manager = context.getSystemService(AlarmManager::class.java)

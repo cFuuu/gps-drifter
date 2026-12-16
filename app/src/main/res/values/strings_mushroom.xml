@@ -17,7 +17,7 @@
     <string name="mushroom_set_timer">Enter time left</string>
     <string name="mushroom_timer_label">Battle time left</string>
     <string name="mushroom_timer_hint">e.g. 12:34, 1:02:03 or 3m4s. The respawn countdown starts after the battle ends.</string>
-    <string name="mushroom_battle_left">Battle ends in %1$s</string>
+    <string name="mushroom_battle_left">In battle, respawns in %1$s</string>
     <string name="mushroom_timer_channel_name">Mushroom countdowns</string>
     <string name="mushroom_countdown_battle">Battle in progress</string>
     <string name="mushroom_countdown_respawn">Waiting to respawn</string>
@@ -46,8 +46,8 @@
     <string name="settings_mushroom_screenshot_open_settings">Open app settings</string>
     <string name="capture_failed">Could not read the screenshot. Try again, or enter the time in the app.</string>
     <string name="capture_no_timer">No time left found in the screenshot. Take it on the mushroom\'s details, or enter the time in the app.</string>
-    <string name="capture_recorded">Recorded %1$s (battle ends in %2$s)</string>
-    <string name="capture_unknown">No saved spot named %1$s (battle ends in %2$s). Add it here?</string>
+    <string name="capture_recorded">Recorded %1$s (respawns in %2$s)</string>
+    <string name="capture_unknown">No saved spot named %1$s (respawns in %2$s). Add it here?</string>
     <string name="capture_add_here">Add here</string>
     <string name="capture_skip">Skip</string>
     <string name="capture_added">Added and recorded %1$s</string>
