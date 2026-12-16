@@ -21,14 +21,10 @@
     <string name="mushroom_timer_channel_name">Mushroom countdowns</string>
     <string name="mushroom_countdown_battle">Battle in progress</string>
     <string name="mushroom_countdown_respawn">Waiting to respawn</string>
-    <plurals name="mushroom_soon_battle">
-        <item quantity="one">%1$s: battle ends in %2$d minute</item>
-        <item quantity="other">%1$s: battle ends in %2$d minutes</item>
-    </plurals>
-    <plurals name="mushroom_soon_respawn">
-        <item quantity="one">%1$s: respawns in %2$d minute</item>
-        <item quantity="other">%1$s: respawns in %2$d minutes</item>
-    </plurals>
+    <string name="mushroom_soon_respawn">%1$s: respawns in %2$s</string>
+    <string name="duration_seconds">%1$d s</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_minutes_seconds">%1$d min %2$d s</string>
     <string name="overlay_mushroom" translatable="false">🍄 %1$s · %2$s</string>
     <string name="mushroom_channel_name">Mushroom reminders</string>
     <string name="mushroom_nearby_title">Near mushroom: %1$s</string>
@@ -38,5 +34,10 @@
     <string name="settings_mushroom_desc">While simulating, you get a reminder when you come near a mushroom spot you saved. After you mark one as cleared or enter the battle time left, a countdown shows in notifications and the floating controls, and you get a reminder when it respawns. Spots are only what you enter or import.</string>
     <string name="settings_mushroom_radius">Reminder radius (m, 10–600)</string>
     <string name="settings_mushroom_respawn">Respawn time (min, 1–1440)</string>
-    <string name="settings_mushroom_lead">Remind before battle end and respawn (min, 0 = off, 0–10)</string>
+    <string name="settings_mushroom_lead">Remind before respawn</string>
+    <string name="settings_mushroom_lead_off">Off</string>
+    <string name="settings_mushroom_lead_custom">Custom</string>
+    <string name="settings_mushroom_lead_seconds">Seconds before respawn (5–600)</string>
+    <string name="settings_exact_alarm_hint">Allow \"Alarms &amp; reminders\" so the reminder rings on time; otherwise it may be minutes late when the phone saves power.</string>
+    <string name="settings_exact_alarm_grant">Allow alarms &amp; reminders</string>
 </resources>

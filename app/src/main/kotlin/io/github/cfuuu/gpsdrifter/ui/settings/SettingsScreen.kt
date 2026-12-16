@@ -308,7 +308,6 @@ private fun MushroomCard(settings: SettingsStore) {
     val scope = rememberCoroutineScope()
     var radiusText by remember { mutableStateOf(settings.mushroomRadiusMeters.toString()) }
     var respawnText by remember { mutableStateOf(settings.mushroomRespawnMinutes.toString()) }
-    var leadText by remember { mutableStateOf(settings.mushroomLeadMinutes.toString()) }
     SettingsCard(Icons.Filled.NotificationsActive, R.string.settings_mushroom) {
         Text(stringResource(R.string.settings_mushroom_desc), style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(
@@ -335,19 +334,7 @@ private fun MushroomCard(settings: SettingsStore) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedTextField(
-            value = leadText,
-            onValueChange = {
-                leadText = it
-                val minutes = it.trim().toIntOrNull() ?: return@OutlinedTextField
-                settings.mushroomLeadMinutes = minutes
-                scope.launch(Dispatchers.IO) { MushroomAlarms.rescheduleAll(context.applicationContext) }
-            },
-            label = { Text(stringResource(R.string.settings_mushroom_lead)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
-        )
+        MushroomLeadPicker(settings)
     }
 }
 
