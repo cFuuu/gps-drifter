@@ -61,8 +61,10 @@ internal class MushroomCapture(
     private var notice: String? = null
     private var noticeUntil = 0L
     private var pending: Pending? = null
+
     // debug 版把辨識到的文字寫進 logcat，方便實機調整解析規則（release 版不輸出）。
     private val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+
     private val recorder = MushroomRecorder(context, scope) { host.onMushroomsChanged() }
 
     init {
