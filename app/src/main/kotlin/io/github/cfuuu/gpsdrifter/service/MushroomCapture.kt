@@ -22,6 +22,7 @@ import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.MushroomScreenParser
+import io.github.cfuuu.gpsdrifter.simulation.PlaceNames
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -229,9 +230,19 @@ private fun recentScreenshots(context: Context): List<Screenshot> {
 
 /** 懸浮窗上顯示的記錄結果。 */
 private fun noticeFor(context: Context, outcome: RecordOutcome): String = when (outcome) {
-    is RecordOutcome.Recorded -> context.getString(R.string.capture_recorded, outcome.name, outcome.left)
+    is RecordOutcome.Recorded -> recordedText(context, outcome)
     is RecordOutcome.Unknown -> context.getString(R.string.capture_unknown, outcome.name, outcome.left)
     is RecordOutcome.Added -> context.getString(R.string.capture_added, outcome.name)
+}
+
+// 讀到的名稱和存的不一樣（文字辨識讀錯字）時一併顯示，讓使用者確認沒有記錯點。
+private fun recordedText(context: Context, outcome: RecordOutcome.Recorded): String {
+    val read = outcome.read?.takeIf { PlaceNames.normalize(it) != PlaceNames.normalize(outcome.name) }
+    return if (read == null) {
+        context.getString(R.string.capture_recorded, outcome.name, outcome.left)
+    } else {
+        context.getString(R.string.capture_recorded_read, outcome.name, read, outcome.left)
+    }
 }
 
 private const val RECENT_SECONDS = 60L

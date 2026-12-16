@@ -16,8 +16,8 @@ import kotlinx.coroutines.withContext
 
 /** 記錄一次辨識的結果。 */
 internal sealed interface RecordOutcome {
-    /** 寫入了既有的蘑菇點 [name]，還有 [left] 重生。 */
-    data class Recorded(val name: String, val left: String) : RecordOutcome
+    /** 寫入了既有的蘑菇點 [name]，還有 [left] 重生；[read] 是截圖上讀到的名稱，和 [name] 不同時要讓使用者看到。 */
+    data class Recorded(val name: String, val left: String, val read: String?) : RecordOutcome
 
     /** 沒有名稱相符的點，等使用者決定要不要用 [name] 新增。 */
     data class Unknown(val name: String, val left: String, val battleEndMs: Long) : RecordOutcome
@@ -45,7 +45,7 @@ internal class MushroomRecorder(
             val matched = spots.firstOrNull { it.id == id }
             val outcome = if (matched != null) {
                 save(store, matched.id, battleEndMs)
-                RecordOutcome.Recorded(matched.name, left)
+                RecordOutcome.Recorded(matched.name, left, screen.place)
             } else {
                 val fallback = context.getString(R.string.mushroom_default_name, spots.size + 1)
                 RecordOutcome.Unknown(screen.place ?: screen.kind ?: fallback, left, battleEndMs)

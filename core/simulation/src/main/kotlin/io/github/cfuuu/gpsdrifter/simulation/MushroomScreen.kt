@@ -58,7 +58,7 @@ object MushroomScreenParser {
     }
 }
 
-/** 地點名稱比對：忽略空白、全半形與大小寫差異。 */
+/** 地點名稱比對：忽略空白、全半形與大小寫差異，並容許文字辨識讀錯幾個字。 */
 object PlaceNames {
     fun normalize(name: String): String = buildString {
         name.forEach { c ->
@@ -68,8 +68,9 @@ object PlaceNames {
     }
 
     /**
-     * 在 [candidates]（id 對名稱）中找名稱相同的；沒有完全相同時，接受唯一一個互相包含
-     * 且長度相近的（文字辨識多讀或少讀一兩個字）。
+     * 在 [candidates]（id 對名稱）中找名稱相同的；沒有完全相同時，接受互相包含且長度相近，
+     * 或只差幾個字的（文字辨識讀錯、多讀或少讀，例如「綠」讀成「緣」）。
+     * 最接近的不只一個時不猜，回傳 null。
      */
     fun match(name: String, candidates: Map<Long, String>): Long? {
         val key = normalize(name)
@@ -77,8 +78,15 @@ object PlaceNames {
         return when {
             key.isEmpty() -> null
             normalized.containsValue(key) -> normalized.entries.first { it.value == key }.key
-            else -> normalized.filterValues { close(key, it) }.keys.singleOrNull()
+            else -> nearest(key, normalized)
         }
+    }
+
+    private fun nearest(key: String, names: Map<Long, String>): Long? {
+        val scored = names.filterValues { close(key, it) || distance(key, it) <= allowed(key, it) }
+            .mapValues { distance(key, it.value) }
+        val best = scored.values.minOrNull()
+        return scored.filterValues { it == best }.keys.singleOrNull()
     }
 
     // 一個包含另一個，且短的至少是長的 [MIN_OVERLAP]，避免「公園」對到「另一個公園」。
@@ -87,6 +95,29 @@ object PlaceNames {
         return short in long && short.length >= long.length * MIN_OVERLAP
     }
 
+    // 可容許的錯字數：長名稱的四分之一，至少一個；太短的名稱不容許錯字，避免「公園」對到「花園」。
+    private fun allowed(a: String, b: String): Int = when {
+        minOf(a.length, b.length) < MIN_FUZZY_LENGTH -> 0
+        else -> maxOf(1, maxOf(a.length, b.length) / FUZZY_DIVISOR)
+    }
+
+    // 編輯距離：把 a 改成 b 最少要增、刪、換幾個字。
+    private fun distance(a: String, b: String): Int {
+        var previous = IntArray(b.length + 1) { it }
+        a.forEachIndexed { i, ca ->
+            val row = IntArray(b.length + 1)
+            row[0] = i + 1
+            b.forEachIndexed { j, cb ->
+                val cost = if (ca == cb) 0 else 1
+                row[j + 1] = minOf(previous[j + 1] + 1, row[j] + 1, previous[j] + cost)
+            }
+            previous = row
+        }
+        return previous[b.length]
+    }
+
     private const val FULL_WIDTH_OFFSET = 0xFEE0
     private const val MIN_OVERLAP = 0.7
+    private const val MIN_FUZZY_LENGTH = 3
+    private const val FUZZY_DIVISOR = 4
 }

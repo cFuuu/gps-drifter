@@ -108,4 +108,22 @@ class MushroomScreenTest {
         assertNull(PlaceNames.match("另一個公園", spots))
         assertNull(PlaceNames.match("  ", spots))
     }
+
+    @Test
+    fun placeNamesTolerateMisreadCharacters() {
+        // 實機上看到的讀錯型態：換掉一個字、多讀一個字（地名為自製）。
+        val spots = mapOf(1L to "河濱綠地", 2L to "車站前廣場", 3L to "公園")
+        assertEquals(1L, PlaceNames.match("河濱緣地", spots))
+        assertEquals(1L, PlaceNames.match("河濱綠址地", spots))
+        // 錯太多或名稱太短都不猜。
+        assertNull(PlaceNames.match("河岸緣址地", spots))
+        assertNull(PlaceNames.match("花園", spots))
+    }
+
+    @Test
+    fun placeNamesRefuseTies() {
+        val spots = mapOf(1L to "河濱綠地", 2L to "河濱緣地")
+        assertNull(PlaceNames.match("河濱錄地", spots))
+        assertEquals(2L, PlaceNames.match("河濱緣地", spots))
+    }
 }

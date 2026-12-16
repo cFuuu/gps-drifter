@@ -45,6 +45,7 @@
     <string name="capture_failed">讀取截圖失敗，請再試一次，或到 App 裡手動輸入。</string>
     <string name="capture_no_timer">截圖裡沒讀到剩餘時間：請在蘑菇詳細頁截圖，或到 App 裡手動輸入。</string>
     <string name="capture_recorded">已記錄 %1$s（%2$s 後重生）</string>
+    <string name="capture_recorded_read">已記錄 %1$s（讀到「%2$s」，%3$s 後重生）</string>
     <string name="capture_unknown">沒有名為 %1$s 的蘑菇點（%2$s 後重生），要新增在目前位置嗎？</string>
     <string name="capture_add_here">新增在這裡</string>
     <string name="capture_skip">略過</string>

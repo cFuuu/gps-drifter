@@ -47,6 +47,7 @@
     <string name="capture_failed">Could not read the screenshot. Try again, or enter the time in the app.</string>
     <string name="capture_no_timer">No time left found in the screenshot. Take it on the mushroom\'s details, or enter the time in the app.</string>
     <string name="capture_recorded">Recorded %1$s (respawns in %2$s)</string>
+    <string name="capture_recorded_read">Recorded %1$s (read as “%2$s”, respawns in %3$s)</string>
     <string name="capture_unknown">No saved spot named %1$s (respawns in %2$s). Add it here?</string>
     <string name="capture_add_here">Add here</string>
     <string name="capture_skip">Skip</string>
