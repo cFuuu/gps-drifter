@@ -190,7 +190,7 @@ class SettingsStore(context: Context) {
         val MUSHROOM_LEAD_RANGE = 0..600
 
         /** 設定頁的快速選項（秒）；0 為關閉。 */
-        val MUSHROOM_LEAD_PRESETS = listOf(0, 15, 30, 60)
+        val MUSHROOM_LEAD_PRESETS = listOf(0, 20, 30, 60)
         private const val SECONDS_PER_MINUTE = 60
     }
 }
