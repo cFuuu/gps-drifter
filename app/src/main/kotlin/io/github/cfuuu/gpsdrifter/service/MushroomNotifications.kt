@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import io.github.cfuuu.gpsdrifter.MainActivity
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
@@ -34,15 +35,12 @@ internal class MushroomNotifications(private val context: Context) {
         context.getString(R.string.mushroom_respawn_text)
     )
 
-    /** 到期前提醒：[event] 是戰鬥結束或重生，還有 [minutes] 分鐘；每個點一則，響鈴。 */
-    fun showSoon(spot: MushroomSpot, event: MushroomEvent, minutes: Int) {
-        val title = if (event == MushroomEvent.BATTLE_END) {
-            R.plurals.mushroom_soon_battle
-        } else {
-            R.plurals.mushroom_soon_respawn
-        }
-        show(soonId(spot.id), context.resources.getQuantityString(title, minutes, spot.name, minutes), null)
-    }
+    /** 重生前提醒：還有 [seconds] 秒重生；每個點一則，響鈴。 */
+    fun showSoon(spot: MushroomSpot, seconds: Long) = show(
+        soonId(spot.id),
+        context.getString(R.string.mushroom_soon_respawn, spot.name, leadText(context, seconds)),
+        null
+    )
 
     /** 倒數中的點：系統倒數到 [next] 的時刻，文字標出目前是戰鬥中還是等待重生。 */
     fun showCountdown(spot: MushroomSpot, next: TimedEvent) {
@@ -117,9 +115,10 @@ internal class MushroomNotifications(private val context: Context) {
 }
 
 /**
- * 蘑菇倒數的排程：每個點只排「下一個事件」（到期前提醒、戰鬥結束、重生）的鬧鐘，
+ * 蘑菇倒數的排程：每個點只排「下一個事件」（戰鬥結束、重生前提醒、重生）的鬧鐘，
  * 同時把倒數通知更新到下一個到期事件（不含提醒）。
- * 用不需要精確鬧鐘權限的 [AlarmManager.setAndAllowWhileIdle]，系統省電時可能晚幾分鐘。
+ * 有「鬧鐘與提醒」權限時用精確鬧鐘，提醒準時到秒；沒有時用 [AlarmManager.setAndAllowWhileIdle]，
+ * 系統省電時可能晚幾分鐘。
  * 開機後由 [MushroomRespawnReceiver] 重新排定。
  */
 object MushroomAlarms {
@@ -131,8 +130,12 @@ object MushroomAlarms {
         MushroomNotifications(context).showCountdown(spot, due)
         val next = MushroomTimeline.next(spot.clearedAtMs, respawn, now, leadMs(context)) ?: due
         val alarm = pending(context, spot.id, next.event, spot.clearedAtMs ?: 0L)
-        context.getSystemService(AlarmManager::class.java)
-            .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.atMs, alarm)
+        val manager = context.getSystemService(AlarmManager::class.java)
+        if (canExact(context)) {
+            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.atMs, alarm)
+        } else {
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.atMs, alarm)
+        }
     }
 
     /** 依目前的重生設定重新排定所有蘑菇點（開機後、改了重生時間後；會讀檔，請在背景執行緒呼叫）。 */
@@ -150,7 +153,11 @@ object MushroomAlarms {
 
     internal fun respawnMs(context: Context): Long = SettingsStore(context).mushroomRespawnMinutes * MILLIS_PER_MINUTE
 
-    internal fun leadMs(context: Context): Long = SettingsStore(context).mushroomLeadMinutes * MILLIS_PER_MINUTE
+    internal fun leadMs(context: Context): Long = SettingsStore(context).mushroomLeadSeconds * MILLIS_PER_SECOND
+
+    /** 能不能排精確鬧鐘（Android 12 以下不需要權限）。 */
+    fun canExact(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+        context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
     // 同一個點共用一個 PendingIntent（extras 不影響比對），取消時不必知道事件種類。
     private fun pending(context: Context, id: Long, event: MushroomEvent? = null, battleEndMs: Long = 0L) =
@@ -166,6 +173,7 @@ object MushroomAlarms {
         )
 
     private const val MILLIS_PER_MINUTE = 60_000L
+    private const val MILLIS_PER_SECOND = 1_000L
 }
 
 /** 收到倒數事件時更新通知或發重生通知；開機後重新排定還在倒數的蘑菇點。 */
@@ -173,7 +181,8 @@ class MushroomRespawnReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             ACTION_RESPAWN -> onEvent(context, intent)
-            Intent.ACTION_BOOT_COMPLETED -> MushroomAlarms.rescheduleAll(context)
+            // 開機後，或使用者剛開啟／關閉精確鬧鐘權限：重新排定。
+            Intent.ACTION_BOOT_COMPLETED, ACTION_EXACT_ALARM_CHANGED -> MushroomAlarms.rescheduleAll(context)
         }
     }
 
@@ -192,14 +201,14 @@ class MushroomRespawnReceiver : BroadcastReceiver() {
         }
     }
 
-    // 到期前提醒：標記沒改過、到期事件還沒過才發（鬧鐘可能因省電延後）。
+    // 重生前提醒：標記沒改過、還沒重生才發（鬧鐘可能因省電延後）。
     private fun remindIfDue(context: Context, intent: Intent, spot: MushroomSpot, battleEnd: Long, now: Long) {
         val event = intent.getStringExtra(EXTRA_EVENT)?.let { name ->
             MushroomEvent.entries.firstOrNull { it.name == name }
         }
         if (event == null || intent.getLongExtra(EXTRA_BATTLE_END, 0L) != battleEnd) return
-        MushroomTimeline.reminderMinutes(event, battleEnd, MushroomAlarms.respawnMs(context), now)?.let { minutes ->
-            MushroomNotifications(context).showSoon(spot, MushroomTimeline.dueOf(event), minutes)
+        MushroomTimeline.reminderSeconds(event, battleEnd, MushroomAlarms.respawnMs(context), now)?.let { seconds ->
+            MushroomNotifications(context).showSoon(spot, seconds)
         }
     }
 
@@ -208,5 +217,22 @@ class MushroomRespawnReceiver : BroadcastReceiver() {
         internal const val EXTRA_ID = "id"
         internal const val EXTRA_EVENT = "event"
         internal const val EXTRA_BATTLE_END = "battle_end"
+
+        // AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED（API 31），寫成字串免得低版本 lint 警告。
+        private const val ACTION_EXACT_ALARM_CHANGED =
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
     }
 }
+
+/** 提前量的顯示文字：未滿 1 分鐘「N 秒」，否則「M 分」或「M 分 S 秒」。 */
+internal fun leadText(context: Context, seconds: Long): String {
+    val minutes = seconds / SECONDS_PER_MINUTE
+    val rest = seconds % SECONDS_PER_MINUTE
+    return when {
+        minutes == 0L -> context.getString(R.string.duration_seconds, rest)
+        rest == 0L -> context.getString(R.string.duration_minutes, minutes)
+        else -> context.getString(R.string.duration_minutes_seconds, minutes, rest)
+    }
+}
+
+private const val SECONDS_PER_MINUTE = 60L

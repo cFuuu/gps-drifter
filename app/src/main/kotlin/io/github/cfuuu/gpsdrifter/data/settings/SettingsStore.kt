@@ -113,15 +113,20 @@ class SettingsStore(context: Context) {
             prefs.edit { putInt("mushroom_respawn", value) }
         }
 
-    private var mushroomLeadState by mutableIntStateOf(prefs.getInt("mushroom_lead", 0))
+    // 舊版存的是分鐘（mushroom_lead），沒有新設定時換算成秒。
+    private var mushroomLeadState by mutableIntStateOf(
+        prefs.getInt("mushroom_lead_s", -1).takeIf { it >= 0 }
+            ?: prefs.getInt("mushroom_lead", -1).takeIf { it >= 0 }?.let { it * SECONDS_PER_MINUTE }
+            ?: DEFAULT_MUSHROOM_LEAD_SECONDS
+    )
 
-    /** 戰鬥結束與重生前幾分鐘提醒，0 為關閉（預設）；超出範圍的值忽略。 */
-    var mushroomLeadMinutes: Int
+    /** 重生前幾秒提醒，0 為關閉，預設 30 秒；超出範圍的值忽略。 */
+    var mushroomLeadSeconds: Int
         get() = mushroomLeadState
         set(value) {
             if (value !in MUSHROOM_LEAD_RANGE) return
             mushroomLeadState = value
-            prefs.edit { putInt("mushroom_lead", value) }
+            prefs.edit { putInt("mushroom_lead_s", value) }
         }
 
     var stepSyncEnabled by mutableStateOf(prefs.getBoolean("step_sync", false))
@@ -171,6 +176,11 @@ class SettingsStore(context: Context) {
         const val DEFAULT_MUSHROOM_RESPAWN = 5
         val MUSHROOM_RADIUS_RANGE = 10..600
         val MUSHROOM_RESPAWN_RANGE = 1..1440
-        val MUSHROOM_LEAD_RANGE = 0..10
+        const val DEFAULT_MUSHROOM_LEAD_SECONDS = 30
+        val MUSHROOM_LEAD_RANGE = 0..600
+
+        /** 設定頁的快速選項（秒）；0 為關閉。 */
+        val MUSHROOM_LEAD_PRESETS = listOf(0, 15, 30, 60)
+        private const val SECONDS_PER_MINUTE = 60
     }
 }
