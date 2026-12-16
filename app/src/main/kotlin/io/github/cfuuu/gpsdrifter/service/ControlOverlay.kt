@@ -269,8 +269,10 @@ private class OverlayViews(private val context: Context) {
         addView(faster, LinearLayout.LayoutParams(wrap, wrap))
     }
     val record = chip(context.getString(R.string.overlay_record_mushroom))
+
     // 提示可能很長，限制寬度讓它換行，免得把控制窗撐得太寬。
     private val notice = text(TEXT_SP).apply { maxWidth = px(NOTICE_MAX_WIDTH_DP) }
+
     val addHere = chip(context.getString(R.string.capture_add_here))
     val skip = chip(context.getString(R.string.capture_skip))
 

@@ -93,6 +93,7 @@ internal class ScreenCapture(context: Context, private val projection: MediaProj
 
     private companion object {
         const val MAX_WIDTH = 1080
+
         // 自己留一張，acquireLatestImage 還要再拿兩張才能丟掉舊的。
         const val MAX_IMAGES = 3
 
