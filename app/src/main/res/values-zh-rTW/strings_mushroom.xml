@@ -20,6 +20,12 @@
     <string name="mushroom_timer_channel_name">蘑菇倒數</string>
     <string name="mushroom_countdown_battle">戰鬥中</string>
     <string name="mushroom_countdown_respawn">等待重生</string>
+    <plurals name="mushroom_soon_battle">
+        <item quantity="other">%1$s：戰鬥還有 %2$d 分鐘結束</item>
+    </plurals>
+    <plurals name="mushroom_soon_respawn">
+        <item quantity="other">%1$s：%2$d 分鐘後重生</item>
+    </plurals>
     <string name="mushroom_channel_name">蘑菇提醒</string>
     <string name="mushroom_nearby_title">接近蘑菇點：%1$s</string>
     <string name="mushroom_respawn_title">蘑菇已重生：%1$s</string>
@@ -28,4 +34,5 @@
     <string name="settings_mushroom_desc">模擬中靠近收藏的蘑菇點時提醒；標記已打或輸入戰鬥剩餘時間後，通知與懸浮控制窗會顯示倒數，結束時提醒重生。蘑菇點只來自你自己輸入或匯入的座標。</string>
     <string name="settings_mushroom_radius">提醒半徑（公尺，10–600）</string>
     <string name="settings_mushroom_respawn">重生時間（分鐘，1–1440）</string>
+    <string name="settings_mushroom_lead">戰鬥結束與重生前幾分鐘提醒（0 為關閉，0–10）</string>
 </resources>

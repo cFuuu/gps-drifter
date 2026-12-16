@@ -3,8 +3,8 @@ package io.github.cfuuu.gpsdrifter.simulation
 /** 蘑菇點目前的階段：戰鬥中、等待重生、可打。 */
 enum class MushroomPhase { BATTLE, RESPAWNING, READY }
 
-/** 蘑菇倒數上的事件。 */
-enum class MushroomEvent { BATTLE_END, RESPAWN }
+/** 蘑菇倒數上的事件；`_SOON` 是到期前提醒，只在設定了提前量時出現。 */
+enum class MushroomEvent { BATTLE_SOON, BATTLE_END, RESPAWN_SOON, RESPAWN }
 
 /** 在 [atMs] 發生的 [event]。 */
 data class TimedEvent(val event: MushroomEvent, val atMs: Long)
@@ -14,6 +14,8 @@ data class TimedEvent(val event: MushroomEvent, val atMs: Long)
  * 結束後再等 [respawnMs] 重生。
  */
 object MushroomTimeline {
+    private const val MS_PER_MINUTE = 60_000L
+
     fun phase(battleEndMs: Long?, respawnMs: Long, nowMs: Long): MushroomPhase = when {
         battleEndMs == null -> MushroomPhase.READY
         nowMs < battleEndMs -> MushroomPhase.BATTLE
@@ -21,15 +23,46 @@ object MushroomTimeline {
         else -> MushroomPhase.READY
     }
 
-    /** 依時間先後的所有事件。 */
-    fun events(battleEndMs: Long, respawnMs: Long): List<TimedEvent> = listOf(
-        TimedEvent(MushroomEvent.BATTLE_END, battleEndMs),
-        TimedEvent(MushroomEvent.RESPAWN, battleEndMs + respawnMs)
-    )
+    /** 依時間先後的所有事件；[leadMs] 大於 0 時加上戰鬥結束前與重生前的提醒。 */
+    fun events(battleEndMs: Long, respawnMs: Long, leadMs: Long = 0L): List<TimedEvent> {
+        val respawnAt = battleEndMs + respawnMs
+        val due =
+            listOf(TimedEvent(MushroomEvent.BATTLE_END, battleEndMs), TimedEvent(MushroomEvent.RESPAWN, respawnAt))
+        val soon = if (leadMs > 0) {
+            listOf(
+                TimedEvent(MushroomEvent.BATTLE_SOON, battleEndMs - leadMs),
+                TimedEvent(MushroomEvent.RESPAWN_SOON, respawnAt - leadMs)
+            )
+        } else {
+            emptyList()
+        }
+        return (soon + due).sortedBy { it.atMs }
+    }
 
-    /** [nowMs] 之後的下一個事件；沒有標記或已重生為 null。 */
-    fun next(battleEndMs: Long?, respawnMs: Long, nowMs: Long): TimedEvent? =
-        battleEndMs?.let { end -> events(end, respawnMs).firstOrNull { it.atMs > nowMs } }
+    /**
+     * [nowMs] 之後的下一個事件；沒有標記或已重生為 null。
+     * 已經過去的提醒不會出現，所以剩餘時間短於提前量時就不提醒。
+     */
+    fun next(battleEndMs: Long?, respawnMs: Long, nowMs: Long, leadMs: Long = 0L): TimedEvent? =
+        battleEndMs?.let { end -> events(end, respawnMs, leadMs).firstOrNull { it.atMs > nowMs } }
+
+    /**
+     * 提醒事件 [event] 在 [nowMs] 響起時要顯示「還有幾分鐘」（無條件進位，至少 1）；
+     * 不是提醒事件，或對應的到期事件已經過了（鬧鐘延後）時為 null。
+     */
+    fun reminderMinutes(event: MushroomEvent, battleEndMs: Long, respawnMs: Long, nowMs: Long): Int? {
+        val dueEvent = dueOf(event)
+        val due = events(battleEndMs, respawnMs).first { it.event == dueEvent }
+        val left = due.atMs - nowMs
+        return if (dueEvent == event || left <= 0) null else ((left + MS_PER_MINUTE - 1) / MS_PER_MINUTE).toInt()
+    }
+
+    /** [event] 提醒的是哪個到期事件；本身就是到期事件時回傳自己。 */
+    fun dueOf(event: MushroomEvent): MushroomEvent = when (event) {
+        MushroomEvent.BATTLE_SOON -> MushroomEvent.BATTLE_END
+        MushroomEvent.RESPAWN_SOON -> MushroomEvent.RESPAWN
+        else -> event
+    }
 }
 
 /**
