@@ -24,6 +24,13 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
+      # 固定 debug 簽章：每次都用同一把金鑰，手機上的 CI debug 版才能直接覆蓋安裝。
+      # 第一次在 main 上執行時產生並存進快取，之後（含 PR）都還原同一把。
+      - name: Restore debug keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
       - name: Unit tests
         run: ./gradlew :core:simulation:test :app:testDebugUnitTest
       - name: ktlint
