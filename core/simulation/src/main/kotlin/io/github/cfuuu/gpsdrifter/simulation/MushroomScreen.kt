@@ -52,7 +52,8 @@ object MushroomScreenParser {
     // 狀態列的時間、電量常被讀成夾雜字母的雜訊（例如「o0:262E。」），所以字母要多於數字。
     private fun looksLikeName(line: String): Boolean {
         val letters = line.count { it.isLetter() }
-        return letters >= MIN_NAME_LETTERS && letters > line.count { it.isDigit() } &&
+        return letters >= MIN_NAME_LETTERS &&
+            letters > line.count { it.isDigit() } &&
             UI_WORDS.none { it in compact(line) }
     }
 }
