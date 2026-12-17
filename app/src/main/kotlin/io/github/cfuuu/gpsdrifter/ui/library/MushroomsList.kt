@@ -104,11 +104,10 @@ internal fun MushroomsList(store: LibraryStore, undo: UndoNotifier, selection: S
     }
 }
 
-/** 卡片上的狀態：戰鬥剩多久、多久後重生，或可打。 */
+/** 卡片上的狀態：戰鬥中或等待重生時都顯示多久後重生，否則可打。 */
 @Composable
 private fun statusText(spot: MushroomSpot, phase: MushroomPhase, respawnMs: Long, now: Long): String {
-    val next = MushroomTimeline.next(spot.clearedAtMs, respawnMs, now)
-    val left = next?.let { formatCountdown(it.atMs - now) }.orEmpty()
+    val left = spot.clearedAtMs?.let { formatCountdown(it + respawnMs - now) }.orEmpty()
     return when (phase) {
         MushroomPhase.BATTLE -> stringResource(R.string.mushroom_battle_left, left)
         MushroomPhase.RESPAWNING -> stringResource(R.string.mushroom_respawn_in, left)

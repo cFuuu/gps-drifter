@@ -5,6 +5,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Rect
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -91,6 +92,7 @@ class MockLocationService : Service() {
                 overlaySpeedKmh = next
             }
         }
+        override fun resolveMushroom(add: Boolean) = mushroomCapture.resolve(add)
     }
 
     /** 抵達各點與跑完全程的通知。 */
@@ -98,6 +100,14 @@ class MockLocationService : Service() {
 
     /** 靠近蘑菇點的提醒。 */
     private val mushroomNotifier by lazy { MushroomNotifier(this) }
+
+    // 模擬中自動辨識新截圖裡的蘑菇剩餘時間。
+    private val mushroomCapture: MushroomCapture by lazy { MushroomCapture(this, ioScope, captureHost) }
+    private val captureHost: CaptureHost = object : CaptureHost {
+        override fun position(): GeoPoint? = (MockLocationState.status as? MockLocationStatus.Running)?.point
+        override fun overlayBounds(): Rect? = overlay.bounds
+        override fun onMushroomsChanged(): Unit = mushroomNotifier.reload(ioScope)
+    }
 
     // 停留中通知上的「回到真實位置」：位置會跳回時先請使用者再按一次確認
     private val stopRequests by lazy {
@@ -151,7 +161,8 @@ class MockLocationService : Service() {
                         status,
                         targetKmh,
                         AppVisibility.foreground,
-                        mushroomNotifier.soonest(System.currentTimeMillis())
+                        mushroomNotifier.soonest(System.currentTimeMillis()),
+                        mushroomCapture.ui()
                     )
                 }
             } catch (e: SecurityException) {
@@ -163,6 +174,8 @@ class MockLocationService : Service() {
                 // 軌跡在背景寫入，和步數同一個節奏。
                 trackLog.flushIn(ioScope)
                 mushroomNotifier.reload(ioScope)
+                // 模擬中才在設定頁開啟截圖記錄或剛給權限時，最多 30 秒內開始監看。
+                mushroomCapture.start()
             }
             handler.postDelayed(this, PUSH_INTERVAL_MS)
         }
@@ -253,6 +266,7 @@ class MockLocationService : Service() {
         routeNotifier.reset()
         mushroomNotifier.reset()
         mushroomNotifier.reload(ioScope)
+        mushroomCapture.start()
         notifications.cancelArrival()
         val initialProgress = tracker.start(spec)
         lastTickMs = SystemClock.elapsedRealtime()
@@ -289,6 +303,7 @@ class MockLocationService : Service() {
         handler.removeCallbacks(pushTick)
         flushSteps()
         trackLog.flushIn(ioScope)
+        mushroomCapture.stop()
         stepCounter = null
         stepSync = null
         countsSteps = false
@@ -367,6 +382,7 @@ class MockLocationService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(pushTick)
+        mushroomCapture.stop()
         hold.cancel()
         flushSteps()
         // 停止時直接寫入，畫面接著讀取時才看得到最後一段。

@@ -335,6 +335,7 @@ private fun MushroomCard(settings: SettingsStore) {
             modifier = Modifier.fillMaxWidth()
         )
         MushroomLeadPicker(settings)
+        MushroomScreenshotRow(settings)
     }
 }
 

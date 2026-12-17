@@ -16,7 +16,7 @@
     <string name="mushroom_set_timer">輸入剩餘時間</string>
     <string name="mushroom_timer_label">戰鬥剩餘時間</string>
     <string name="mushroom_timer_hint">例如 12:34、1:02:03 或 3分4秒；戰鬥結束後再開始重生倒數。</string>
-    <string name="mushroom_battle_left">戰鬥剩 %1$s</string>
+    <string name="mushroom_battle_left">戰鬥中，%1$s 後重生</string>
     <string name="mushroom_timer_channel_name">蘑菇倒數</string>
     <string name="mushroom_countdown_battle">戰鬥中</string>
     <string name="mushroom_countdown_respawn">等待重生</string>
@@ -38,4 +38,17 @@
     <string name="settings_mushroom_lead_seconds">重生前幾秒（5–600）</string>
     <string name="settings_exact_alarm_hint">請允許「鬧鐘與提醒」，提醒才會準時；沒開啟時，手機省電中可能晚好幾分鐘。</string>
     <string name="settings_exact_alarm_grant">允許鬧鐘與提醒</string>
+    <string name="settings_mushroom_screenshot">截圖自動記錄蘑菇</string>
+    <string name="settings_mushroom_screenshot_desc">模擬中在遊戲的蘑菇詳細頁截圖，就會記下剩餘時間。只讀取 60 秒內的新截圖，在手機上辨識，不上傳也不另外存檔。</string>
+    <string name="settings_mushroom_screenshot_denied">沒有取得讀取相片的權限，請到系統設定允許「相片和影片」。</string>
+    <string name="settings_mushroom_screenshot_open_settings">開啟 App 設定</string>
+    <string name="capture_failed">讀取截圖失敗</string>
+    <string name="capture_no_timer">沒讀到剩餘時間</string>
+    <string name="capture_recorded">✓ %1$s · %2$s 後重生</string>
+    <string name="capture_recorded_read">✓ %1$s（讀到 %2$s）· %3$s 後重生</string>
+    <string name="capture_unknown">找不到 %1$s · %2$s 後重生</string>
+    <string name="capture_add_here">新增在這裡</string>
+    <string name="capture_skip">略過</string>
+    <string name="capture_added">✓ 已新增 %1$s</string>
+    <string name="capture_no_position">沒有模擬位置，無法新增</string>
 </resources>

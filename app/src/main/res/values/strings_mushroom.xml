@@ -17,7 +17,7 @@
     <string name="mushroom_set_timer">Enter time left</string>
     <string name="mushroom_timer_label">Battle time left</string>
     <string name="mushroom_timer_hint">e.g. 12:34, 1:02:03 or 3m4s. The respawn countdown starts after the battle ends.</string>
-    <string name="mushroom_battle_left">Battle ends in %1$s</string>
+    <string name="mushroom_battle_left">In battle, respawns in %1$s</string>
     <string name="mushroom_timer_channel_name">Mushroom countdowns</string>
     <string name="mushroom_countdown_battle">Battle in progress</string>
     <string name="mushroom_countdown_respawn">Waiting to respawn</string>
@@ -40,4 +40,17 @@
     <string name="settings_mushroom_lead_seconds">Seconds before respawn (5–600)</string>
     <string name="settings_exact_alarm_hint">Allow \"Alarms &amp; reminders\" so the reminder rings on time; otherwise it may be minutes late when the phone saves power.</string>
     <string name="settings_exact_alarm_grant">Allow alarms &amp; reminders</string>
+    <string name="settings_mushroom_screenshot">Record mushrooms from screenshots</string>
+    <string name="settings_mushroom_screenshot_desc">While simulating, take a screenshot of a mushroom\'s details in the game and the time left is recorded. Only screenshots taken in the last 60 seconds are read, on this phone; nothing is uploaded or saved.</string>
+    <string name="settings_mushroom_screenshot_denied">Photo access was not allowed. Allow \"Photos and videos\" in the system settings to use this.</string>
+    <string name="settings_mushroom_screenshot_open_settings">Open app settings</string>
+    <string name="capture_failed">Could not read the screenshot</string>
+    <string name="capture_no_timer">No time left found</string>
+    <string name="capture_recorded">✓ %1$s · respawns in %2$s</string>
+    <string name="capture_recorded_read">✓ %1$s (read as %2$s) · respawns in %3$s</string>
+    <string name="capture_unknown">No spot named %1$s · respawns in %2$s</string>
+    <string name="capture_add_here">Add here</string>
+    <string name="capture_skip">Skip</string>
+    <string name="capture_added">✓ Added %1$s</string>
+    <string name="capture_no_position">No simulated position to add at</string>
 </resources>

@@ -45,6 +45,11 @@ class LibraryStore(context: Context) {
         }
     }
 
+    /** 重新讀檔：懸浮窗記錄蘑菇時由服務直接寫檔，App 回到前景時要讀回來。 */
+    fun reload() {
+        library = load()
+    }
+
     private fun load(): Library = read(file)
 
     companion object {

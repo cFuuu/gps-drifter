@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
@@ -50,6 +51,7 @@ fun AppRoot(vm: DriftViewModel) {
     val context = LocalContext.current.applicationContext
     val settings = remember { SettingsStore(context) }
     val library = remember { LibraryStore(context) }
+    ReloadOnResume(library)
     var tab by rememberSaveable { mutableStateOf(Tab.MAP) }
 
     BackHandler(enabled = tab != Tab.MAP) { tab = Tab.MAP }
@@ -103,5 +105,14 @@ fun AppRoot(vm: DriftViewModel) {
                 }
             }
         }
+    }
+}
+
+/** 在背景時服務可能改過蘑菇點（懸浮窗記錄），回到前景時重新讀取。 */
+@Composable
+private fun ReloadOnResume(library: LibraryStore) {
+    LifecycleResumeEffect(library) {
+        library.reload()
+        onPauseOrDispose {}
     }
 }
