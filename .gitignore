@@ -43,3 +43,4 @@ desktop.ini
 /.claude/plans/
 /.claude/settings.local.json
 /PLAN.md
+/.ci-error.log
