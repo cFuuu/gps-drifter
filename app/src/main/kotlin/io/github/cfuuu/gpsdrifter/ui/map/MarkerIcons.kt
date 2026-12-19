@@ -51,6 +51,84 @@ private const val LABEL_FILL = 0xF2FFFFFF.toInt()
 private const val LABEL_BORDER = 0x33000000
 private const val LABEL_TEXT = 0xFF202124.toInt()
 
+// 蘑菇點：菌傘＋菌柄，菌傘上有白色斑點；可打是橘色、重生倒數中是灰色。座標皆為 dp，圖示邊長 MUSHROOM_SIZE_DP。
+private const val MUSHROOM_SIZE_DP = 28f
+private const val MUSHROOM_CAP_LEFT_DP = 2f
+private const val MUSHROOM_CAP_TOP_DP = 2f
+private const val MUSHROOM_CAP_RIGHT_DP = 26f
+private const val MUSHROOM_CAP_BOTTOM_DP = 26f
+private const val MUSHROOM_STEM_LEFT_DP = 9.5f
+private const val MUSHROOM_STEM_TOP_DP = 11f
+private const val MUSHROOM_STEM_RIGHT_DP = 18.5f
+private const val MUSHROOM_STEM_BOTTOM_DP = 25f
+private const val MUSHROOM_STEM_CORNER_DP = 3f
+private const val MUSHROOM_STROKE_DP = 1.5f
+private const val MUSHROOM_SPOT_A_X_DP = 9f
+private const val MUSHROOM_SPOT_A_Y_DP = 8f
+private const val MUSHROOM_SPOT_A_R_DP = 2.2f
+private const val MUSHROOM_SPOT_B_X_DP = 16f
+private const val MUSHROOM_SPOT_B_Y_DP = 5.5f
+private const val MUSHROOM_SPOT_B_R_DP = 2.6f
+private const val MUSHROOM_SPOT_C_X_DP = 21f
+private const val MUSHROOM_SPOT_C_Y_DP = 10f
+private const val MUSHROOM_SPOT_C_R_DP = 1.6f
+private const val MUSHROOM_READY_CAP = 0xFFFB8C00.toInt()
+private const val MUSHROOM_READY_EDGE = 0xFFB34700.toInt()
+private const val MUSHROOM_WAIT_CAP = 0xFF9E9E9E.toInt()
+private const val MUSHROOM_WAIT_EDGE = 0xFF555555.toInt()
+private const val MUSHROOM_STEM = 0xFFFFF3E0.toInt()
+private const val LEFT_DEG = 180f
+private const val HALF_DEG = 180f
+
+/** 蘑菇點圖示，錨點在正中央；[ready] 決定菌傘顏色。 */
+internal fun mushroomIcon(res: Resources, ready: Boolean): BitmapDrawable {
+    val d = res.displayMetrics.density
+    val size = (MUSHROOM_SIZE_DP * d).toInt()
+    val bitmap = createBitmap(size, size)
+    val canvas = Canvas(bitmap)
+    val edge = if (ready) MUSHROOM_READY_EDGE else MUSHROOM_WAIT_EDGE
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = MUSHROOM_STROKE_DP * d
+        strokeJoin = Paint.Join.ROUND
+        color = edge
+    }
+
+    // 先畫菌柄，菌傘蓋在上面。
+    val stem = RectF(
+        MUSHROOM_STEM_LEFT_DP * d,
+        MUSHROOM_STEM_TOP_DP * d,
+        MUSHROOM_STEM_RIGHT_DP * d,
+        MUSHROOM_STEM_BOTTOM_DP * d
+    )
+    val corner = MUSHROOM_STEM_CORNER_DP * d
+    fill.color = MUSHROOM_STEM
+    canvas.drawRoundRect(stem, corner, corner, fill)
+    canvas.drawRoundRect(stem, corner, corner, outline)
+
+    // 菌傘：橢圓的上半部。
+    val capOval = RectF(
+        MUSHROOM_CAP_LEFT_DP * d,
+        MUSHROOM_CAP_TOP_DP * d,
+        MUSHROOM_CAP_RIGHT_DP * d,
+        MUSHROOM_CAP_BOTTOM_DP * d
+    )
+    val cap = Path().apply {
+        arcTo(capOval, LEFT_DEG, HALF_DEG)
+        close()
+    }
+    fill.color = if (ready) MUSHROOM_READY_CAP else MUSHROOM_WAIT_CAP
+    canvas.drawPath(cap, fill)
+    canvas.drawPath(cap, outline)
+
+    fill.color = Color.WHITE
+    canvas.drawCircle(MUSHROOM_SPOT_A_X_DP * d, MUSHROOM_SPOT_A_Y_DP * d, MUSHROOM_SPOT_A_R_DP * d, fill)
+    canvas.drawCircle(MUSHROOM_SPOT_B_X_DP * d, MUSHROOM_SPOT_B_Y_DP * d, MUSHROOM_SPOT_B_R_DP * d, fill)
+    canvas.drawCircle(MUSHROOM_SPOT_C_X_DP * d, MUSHROOM_SPOT_C_Y_DP * d, MUSHROOM_SPOT_C_R_DP * d, fill)
+    return bitmap.toDrawable(res)
+}
+
 /** 中心點藍點圖示，錨點在正中央。 */
 internal fun centerDotIcon(res: Resources): BitmapDrawable {
     val d = res.displayMetrics.density
