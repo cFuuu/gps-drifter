@@ -87,8 +87,11 @@ private class CoverageOverlay(private val visits: Map<FlowerCell, Int>) : Overla
     }
 }
 
-/** 蘑菇點：畫出提醒半徑的圓，可打的是橘色，重生倒數中是灰色。 */
+/** 蘑菇點：畫出提醒半徑的圓，中央放蘑菇圖示（和中心點的藍點區分）；可打的是橘色，重生倒數中是灰色。 */
 internal fun addMushrooms(map: MapView, overlays: MapOverlays) {
+    if (overlays.mushrooms.isEmpty()) return
+    val readyIcon = mushroomIcon(map.resources, ready = true)
+    val waitIcon = mushroomIcon(map.resources, ready = false)
     overlays.mushrooms.forEach { marker ->
         map.overlays += Polygon(map).apply {
             points = Polygon.pointsAsCircle(marker.point.toOsm(), overlays.mushroomRadiusMeters)
@@ -97,6 +100,7 @@ internal fun addMushrooms(map: MapView, overlays: MapOverlays) {
             outlinePaint.strokeWidth = CENTER_STROKE_WIDTH
             setOnClickListener { _, _, _ -> false }
         }
+        map.overlays += pin(map, marker.point, if (marker.ready) readyIcon else waitIcon)
     }
 }
 
