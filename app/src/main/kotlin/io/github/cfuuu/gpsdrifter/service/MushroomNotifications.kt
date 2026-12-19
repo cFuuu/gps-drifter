@@ -27,18 +27,25 @@ internal class MushroomNotifications(private val context: Context) {
     /** 模擬中靠近蘑菇點。 */
     fun showNearby(name: String) = show(NEARBY_ID, context.getString(R.string.mushroom_nearby_title, name), null)
 
-    /** 蘑菇點重生；每個點一則，不互相取代。 */
-    fun showRespawned(spot: MushroomSpot) = show(
-        spotId(spot.id),
-        context.getString(R.string.mushroom_respawn_title, spot.name),
-        context.getString(R.string.mushroom_respawn_text)
-    )
+    /** 蘑菇點重生；每個點一則，不互相取代。同一個點的「即將重生」提醒已過時，一併收掉。 */
+    fun showRespawned(spot: MushroomSpot) {
+        manager.cancel(soonId(spot.id))
+        show(
+            spotId(spot.id),
+            context.getString(R.string.mushroom_respawn_title, spot.name),
+            context.getString(R.string.mushroom_respawn_text)
+        )
+    }
 
-    /** 重生前提醒：還有 [seconds] 秒重生；每個點一則，響鈴。 */
+    /**
+     * 重生前提醒：還有 [seconds] 秒重生；每個點一則，響鈴。
+     * 到重生時刻由系統自動移除，App 被系統結束、沒收到重生事件時也不會殘留。
+     */
     fun showSoon(spot: MushroomSpot, seconds: Long) = show(
         soonId(spot.id),
         context.getString(R.string.mushroom_soon_respawn, spot.name, leadText(context, seconds)),
-        null
+        null,
+        timeoutMs = seconds * MILLIS_PER_SECOND
     )
 
     /** 倒數中的點：系統一律倒數到重生時刻 [respawnAtMs]，文字依下一個事件 [event] 標出戰鬥中或等待重生。 */
@@ -76,7 +83,8 @@ internal class MushroomNotifications(private val context: Context) {
         manager.cancel(soonId(id))
     }
 
-    private fun show(id: Int, title: String, text: String?) {
+    /** [timeoutMs] 大於 0 時，通知顯示這麼久後由系統自動移除。 */
+    private fun show(id: Int, title: String, text: String?, timeoutMs: Long = 0L) {
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL,
@@ -90,6 +98,7 @@ internal class MushroomNotifications(private val context: Context) {
             .setContentIntent(openApp())
             .setAutoCancel(true)
         text?.let(builder::setContentText)
+        if (timeoutMs > 0L) builder.setTimeoutAfter(timeoutMs)
         manager.notify(id, builder.build())
     }
 
@@ -110,6 +119,7 @@ internal class MushroomNotifications(private val context: Context) {
         const val NEARBY_ID = 3
         const val RESPAWN_ID_BASE = 1000
         const val SOON_ID_BASE = 1_000_000
+        const val MILLIS_PER_SECOND = 1_000L
     }
 }
 
