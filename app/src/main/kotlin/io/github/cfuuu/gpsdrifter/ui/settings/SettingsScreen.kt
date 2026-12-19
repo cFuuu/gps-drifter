@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeveloperMode
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -36,7 +34,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -47,7 +44,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import io.github.cfuuu.gpsdrifter.R
@@ -61,6 +57,7 @@ import io.github.cfuuu.gpsdrifter.service.MockLocationState
 import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
 import io.github.cfuuu.gpsdrifter.service.MushroomAlarms
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
+import io.github.cfuuu.gpsdrifter.simulation.PlantingArea
 import io.github.cfuuu.gpsdrifter.ui.map.openDeveloperOptions
 import io.github.cfuuu.gpsdrifter.ui.map.openOverlaySettings
 import io.github.cfuuu.gpsdrifter.ui.map.rememberCanDrawOverlays
@@ -74,7 +71,6 @@ import kotlinx.coroutines.withContext
 fun SettingsScreen(settings: SettingsStore) {
     val context = LocalContext.current
     val healthAvailable = remember { StepSync.isAvailable(context) }
-    var strideText by remember { mutableStateOf("%.2f".format(settings.strideMeters)) }
 
     val healthPermission =
         rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
@@ -160,15 +156,11 @@ fun SettingsScreen(settings: SettingsStore) {
                         }
                     )
                 }
-                OutlinedTextField(
-                    value = strideText,
-                    onValueChange = {
-                        strideText = it
-                        it.trim().toDoubleOrNull()?.let(settings::updateStride)
-                    },
-                    label = { Text(stringResource(R.string.settings_stride)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                NumberSettingField(
+                    savedText = { "%.2f".format(settings.strideMeters) },
+                    label = R.string.settings_stride,
+                    rule = StrideRule,
+                    onInput = settings::updateStride
                 )
                 ManualStepsButton(settings)
             }
@@ -246,12 +238,17 @@ private fun FloatingControlsCard(settings: SettingsStore) {
 
 private const val PERCENT = 100
 
+// 設定頁數字欄位的合法範圍，與 SettingsStore 各 setter 的檢查一致。
+private val StrideRule = NumberRule.ofDouble(SettingsStore.STRIDE_RANGE)
+private val SquadRule = NumberRule.ofInt(1..PlantingArea.MAX_SQUAD)
+private val MushroomRadiusRule = NumberRule.ofInt(SettingsStore.MUSHROOM_RADIUS_RANGE)
+private val MushroomRespawnRule = NumberRule.ofInt(SettingsStore.MUSHROOM_RESPAWN_RANGE)
+
 /** 種花覆蓋熱區：地圖顯示開關、隊伍隻數、近 7 天統計與清除軌跡。 */
 @Composable
 private fun FlowerCoverageCard(settings: SettingsStore) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var squadText by remember { mutableStateOf(settings.squadSize.toString()) }
     var refreshKey by remember { mutableIntStateOf(0) }
     val running = MockLocationState.status is MockLocationStatus.Running
     val coverage = rememberFlowerCoverage(enabled = true, settings.squadSize, running, refreshKey)
@@ -264,16 +261,11 @@ private fun FlowerCoverageCard(settings: SettingsStore) {
             )
             Switch(checked = settings.flowerHeatmap, onCheckedChange = { settings.flowerHeatmap = it })
         }
-        OutlinedTextField(
-            value = squadText,
-            onValueChange = {
-                squadText = it
-                it.trim().toIntOrNull()?.let { size -> settings.squadSize = size }
-            },
-            label = { Text(stringResource(R.string.settings_flower_squad)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
+        NumberSettingField(
+            savedText = { settings.squadSize.toString() },
+            label = R.string.settings_flower_squad,
+            rule = SquadRule,
+            onInput = { settings.squadSize = it }
         )
         coverage?.let { result ->
             val repeatPercent = (result.repeatRatio * PERCENT).roundToInt()
@@ -306,33 +298,24 @@ private fun FlowerCoverageCard(settings: SettingsStore) {
 private fun MushroomCard(settings: SettingsStore) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var radiusText by remember { mutableStateOf(settings.mushroomRadiusMeters.toString()) }
-    var respawnText by remember { mutableStateOf(settings.mushroomRespawnMinutes.toString()) }
     SettingsCard(Icons.Filled.NotificationsActive, R.string.settings_mushroom) {
         Text(stringResource(R.string.settings_mushroom_desc), style = MaterialTheme.typography.bodySmall)
-        OutlinedTextField(
-            value = radiusText,
-            onValueChange = {
-                radiusText = it
-                it.trim().toIntOrNull()?.let { meters -> settings.mushroomRadiusMeters = meters }
-            },
-            label = { Text(stringResource(R.string.settings_mushroom_radius)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
+        NumberSettingField(
+            savedText = { settings.mushroomRadiusMeters.toString() },
+            label = R.string.settings_mushroom_radius,
+            rule = MushroomRadiusRule,
+            onInput = { settings.mushroomRadiusMeters = it }
         )
-        OutlinedTextField(
-            value = respawnText,
-            onValueChange = {
-                respawnText = it
-                val minutes = it.trim().toIntOrNull() ?: return@OutlinedTextField
+        // 重生時間改了要重排所有倒數，邊輸入邊套用會依序套用 1、12、120；改成按完成或離開欄位才套用。
+        NumberSettingField(
+            savedText = { settings.mushroomRespawnMinutes.toString() },
+            label = R.string.settings_mushroom_respawn,
+            rule = MushroomRespawnRule,
+            onCommit = { minutes ->
+                if (minutes == settings.mushroomRespawnMinutes) return@NumberSettingField
                 settings.mushroomRespawnMinutes = minutes
                 scope.launch(Dispatchers.IO) { MushroomAlarms.rescheduleAll(context.applicationContext) }
-            },
-            label = { Text(stringResource(R.string.settings_mushroom_respawn)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
+            }
         )
         MushroomLeadPicker(settings)
         MushroomScreenshotRow(settings)

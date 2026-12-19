@@ -173,7 +173,7 @@ class SettingsStore(context: Context) {
 
     /** Ignores values outside a believable stride (0.3 to 1.5 m). */
     fun updateStride(value: Double) {
-        if (value !in 0.3..1.5) return
+        if (value !in STRIDE_RANGE) return
         strideMeters = value
         prefs.edit { putFloat("stride", value.toFloat()) }
     }
@@ -186,6 +186,9 @@ class SettingsStore(context: Context) {
         const val DEFAULT_MUSHROOM_RESPAWN = 5
         val MUSHROOM_RADIUS_RANGE = 10..600
         val MUSHROOM_RESPAWN_RANGE = 1..1440
+
+        /** 合理的步幅範圍（公尺）。 */
+        val STRIDE_RANGE = 0.3..1.5
         const val DEFAULT_MUSHROOM_LEAD_SECONDS = 30
         val MUSHROOM_LEAD_RANGE = 0..600
 

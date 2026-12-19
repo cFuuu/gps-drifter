@@ -104,6 +104,7 @@
     <string name="settings_steps_desc">僅限固定周邊（半徑大於 0）與路線，記錄會標記為手動輸入。</string>
     <string name="settings_hc_unavailable">此裝置無法使用 Health Connect。</string>
     <string name="settings_stride">步幅（公尺）</string>
+    <string name="settings_number_range">請輸入 %1$s</string>
     <string name="manual_steps">手動增加步數</string>
     <string name="manual_steps_count">步數</string>
     <string name="manual_steps_hint">輸入 1～%1$d 步，會以每分鐘 100 步從現在往前分配時間。</string>
