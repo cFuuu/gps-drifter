@@ -107,6 +107,7 @@
     <string name="settings_steps_desc">Only for Around (radius above 0) and Routes. Records are marked as manual entries.</string>
     <string name="settings_hc_unavailable">Health Connect is not available on this device.</string>
     <string name="settings_stride">Stride length (m)</string>
+    <string name="settings_number_range">Enter %1$s</string>
     <string name="manual_steps">Add steps manually</string>
     <string name="manual_steps_count">Steps</string>
     <string name="manual_steps_hint">Enter a step count from 1 to %1$d. Time is spread back from now at 100 steps per minute.</string>
