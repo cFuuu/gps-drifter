@@ -61,7 +61,7 @@
     <string name="arrival_waiting">Stopped. Tap Resume to head to the next waypoint.</string>
     <string name="arrival_passing">Heading to the next waypoint.</string>
     <string name="finished_title">Trip finished</string>
-    <string name="finished_text">All laps done (%1$d), stopped at the end. Tap Stop to return to your real location.</string>
+    <string name="finished_text">All laps done (%1$d), stopped at the end. Tap Stop to finish, then tap My location to return to your real location.</string>
     <string name="status_waiting">Waiting at a waypoint. Tap Resume to go on.</string>
     <string name="status_returning">Heading back to the start along the route.</string>
     <string name="return_to_start">Return to start</string>
