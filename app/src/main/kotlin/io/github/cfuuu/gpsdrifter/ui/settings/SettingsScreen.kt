@@ -1,5 +1,6 @@
 package io.github.cfuuu.gpsdrifter.ui.settings
 
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -250,6 +253,7 @@ private fun FlowerCoverageCard(settings: SettingsStore) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var refreshKey by remember { mutableIntStateOf(0) }
+    var confirmClear by remember { mutableStateOf(false) }
     val running = MockLocationState.status is MockLocationStatus.Running
     val coverage = rememberFlowerCoverage(enabled = true, settings.squadSize, running, refreshKey)
     SettingsCard(Icons.Filled.LocalFlorist, R.string.settings_flower) {
@@ -280,17 +284,37 @@ private fun FlowerCoverageCard(settings: SettingsStore) {
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
-        TextButton(
-            onClick = {
-                scope.launch {
-                    withContext(Dispatchers.IO) { TrackLog(context.applicationContext).clear() }
-                    refreshKey++
-                }
-            }
-        ) {
+        TextButton(onClick = { confirmClear = true }) {
             Text(stringResource(R.string.settings_flower_clear))
         }
     }
+    // 軌跡刪了就救不回來，先確認再清除，完成後提示。
+    if (confirmClear) {
+        ClearTrackDialog(onDismiss = { confirmClear = false }) {
+            confirmClear = false
+            scope.launch {
+                withContext(Dispatchers.IO) { TrackLog(context.applicationContext).clear() }
+                refreshKey++
+                Toast.makeText(context, R.string.settings_flower_cleared, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}
+
+/** 清除種花軌跡前的確認；確認鈕用錯誤色標出這是刪除動作。 */
+@Composable
+private fun ClearTrackDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_flower_clear_title)) },
+        text = { Text(stringResource(R.string.settings_flower_clear_message)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.settings_flower_clear), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
 }
 
 /** 蘑菇點：靠近提醒的半徑、重生時間與到期前提醒；改後兩者時重新排定還在倒數的提醒。 */

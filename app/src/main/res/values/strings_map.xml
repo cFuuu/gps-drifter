@@ -33,6 +33,9 @@
         <item quantity="other">Last 7 days: %1$d cells, %2$d%% planted more than once</item>
     </plurals>
     <string name="settings_flower_clear">Clear track</string>
+    <string name="settings_flower_clear_title">Clear planting track?</string>
+    <string name="settings_flower_clear_message">The last 7 days of simulated track will be deleted for good. The map heatmap and coverage stats will reset. This can\'t be undone.</string>
+    <string name="settings_flower_cleared">Track cleared</string>
 
     <!-- Simulation progress -->
     <string name="run_summary">%1$s · %2$s · %3$.1f km/h</string>
