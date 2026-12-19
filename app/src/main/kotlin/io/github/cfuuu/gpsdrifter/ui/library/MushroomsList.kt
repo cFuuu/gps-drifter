@@ -1,6 +1,7 @@
 package io.github.cfuuu.gpsdrifter.ui.library
 
 import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -80,15 +81,18 @@ internal fun MushroomsList(store: LibraryStore, undo: UndoNotifier, selection: S
             selection = selection,
             actions = listOfNotNull(
                 MenuAction(R.string.mushroom_mark_cleared) {
-                    val clearedAt = System.currentTimeMillis()
-                    store.setMushroomCleared(spot.id, clearedAt)
-                    MushroomAlarms.schedule(context, spot.copy(clearedAtMs = clearedAt))
+                    applyCleared(context, store, spot.id, System.currentTimeMillis())
+                    undo.showMessage(R.string.mushroom_marked, spot.name) {
+                        applyCleared(context, store, spot.id, spot.clearedAtMs)
+                    }
                 },
                 MenuAction(R.string.mushroom_set_timer) { config.onSetTimer(spot) },
                 if (phase != MushroomPhase.READY) {
                     MenuAction(R.string.mushroom_unmark) {
-                        store.setMushroomCleared(spot.id, null)
-                        MushroomAlarms.cancel(context, spot.id)
+                        applyCleared(context, store, spot.id, null)
+                        undo.showMessage(R.string.mushroom_unmarked, spot.name) {
+                            applyCleared(context, store, spot.id, spot.clearedAtMs)
+                        }
                     }
                 } else {
                     null
@@ -106,6 +110,14 @@ internal fun MushroomsList(store: LibraryStore, undo: UndoNotifier, selection: S
             )
         )
     }
+}
+
+/** 把蘑菇點的標記時間改成 atMs（null 為取消標記）並同步鬧鐘與倒數通知；點已被刪除就不動。 */
+private fun applyCleared(context: Context, store: LibraryStore, id: Long, atMs: Long?) {
+    val spot = store.library.mushrooms.firstOrNull { it.id == id } ?: return
+    store.setMushroomCleared(id, atMs)
+    MushroomAlarms.cancel(context, id)
+    if (atMs != null) MushroomAlarms.schedule(context, spot.copy(clearedAtMs = atMs))
 }
 
 /**

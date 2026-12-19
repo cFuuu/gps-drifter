@@ -14,6 +14,8 @@
     <string name="mushroom_respawn_in">%1$s 後重生</string>
     <string name="mushroom_mark_cleared">標記已打</string>
     <string name="mushroom_unmark">取消標記</string>
+    <string name="mushroom_marked">已標記「%1$s」已打</string>
+    <string name="mushroom_unmarked">已取消「%1$s」的標記</string>
     <string name="mushroom_set_timer">輸入剩餘時間</string>
     <string name="mushroom_timer_label">戰鬥剩餘時間</string>
     <string name="mushroom_timer_hint">例如 12:34、1:02:03 或 3分4秒；戰鬥結束後再開始重生倒數。</string>
