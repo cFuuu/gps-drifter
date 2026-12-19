@@ -37,7 +37,9 @@ internal class ControlActions(
     /** 暫停中編輯路徑點後按「套用路線」。 */
     val onApplyRoute: () -> Unit,
     val sheet: SheetState,
-    val floating: @Composable () -> Unit
+    val floating: @Composable () -> Unit,
+    /** 清除全部路徑點（含復原提示）。 */
+    val onClearPoints: () -> Unit
 )
 
 private const val MAX_RADIUS_METERS = 1000.0
@@ -70,7 +72,7 @@ internal fun ControlCard(
     DriftSheet(
         state = actions.sheet,
         floating = actions.floating,
-        header = { CardHeader(vm, editable, pointsEditable, actions.sheet) },
+        header = { CardHeader(vm, editable, pointsEditable, actions.sheet, actions.onClearPoints) },
         footer = {
             Column(modifier = Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusArea(status = status, message = message)

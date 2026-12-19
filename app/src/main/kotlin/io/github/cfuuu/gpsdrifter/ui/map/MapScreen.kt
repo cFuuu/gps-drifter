@@ -34,6 +34,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -110,6 +112,8 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
     var pendingSpec by remember { mutableStateOf<DriftSpec?>(null) }
     var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
     var anchorToRemove by remember { mutableStateOf<Int?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val clearPoints = rememberClearPointsWithUndo(vm, snackbar)
 
     // 停留中按「目前位置」：先確認，解除模擬後再定位真實位置。
     var confirmRelease by remember { mutableStateOf(false) }
@@ -363,8 +367,11 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                 onSave = { saving = it },
                 onApplyRoute = { running?.let { message = applyRouteEdit(context, scope, vm, settings, it) } },
                 sheet = sheet,
+                onClearPoints = clearPoints,
                 floating = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Snackbar 放在浮動按鈕上方，跟著面板上緣移動，不會被面板蓋住。
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
+                        SnackbarHost(snackbar, modifier = Modifier.padding(start = 8.dp))
                         if (running != null) FollowButton(vm)
                         SmallFloatingActionButton(onClick = ::onMyLocationClicked) {
                             Icon(Icons.Filled.MyLocation, contentDescription = stringResource(R.string.my_location))

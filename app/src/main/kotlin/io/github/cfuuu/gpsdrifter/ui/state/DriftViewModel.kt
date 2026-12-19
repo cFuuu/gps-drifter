@@ -109,9 +109,24 @@ class DriftViewModel : ViewModel() {
         roadPath = null
     }
 
-    fun clearPoints() {
+    /** 清除全部路徑點，回傳清除前的路線供復原；本來就沒有點時回傳 null。 */
+    fun clearPoints(): ClearedRoute? {
+        if (anchors.isEmpty()) return null
+        val cleared = ClearedRoute(mode, anchors, roadPath)
         anchors = emptyList()
         roadPath = null
+        planFailed = false
+        return cleared
+    }
+
+    /**
+     * 復原 [clearPoints] 清掉的路線。清除後已經加了新點就不覆蓋。
+     * 期間換過模式時已規劃的道路不適用（循環與來回不同），只放回路徑點，交給自動規劃重算。
+     */
+    fun restorePoints(cleared: ClearedRoute) {
+        if (anchors.isNotEmpty()) return
+        anchors = cleared.anchors
+        roadPath = cleared.roadPath.takeIf { mode == cleared.mode }
         planFailed = false
     }
 
@@ -266,3 +281,6 @@ class DriftViewModel : ViewModel() {
         const val PERCENT = 100.0
     }
 }
+
+/** [DriftViewModel.clearPoints] 清除前的路線：當時的模式、路徑點與已規劃的道路。 */
+class ClearedRoute(val mode: DriftMode, val anchors: List<GeoPoint>, val roadPath: List<GeoPoint>?)

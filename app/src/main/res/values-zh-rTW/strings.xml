@@ -36,6 +36,9 @@
     <string name="points_count">%1$d 個路徑點</string>
     <string name="route_undo">復原</string>
     <string name="route_clear">清除</string>
+    <plurals name="points_cleared">
+        <item quantity="other">已清除 %1$d 個路徑點</item>
+    </plurals>
     <string name="route_planning">規劃中…</string>
     <string name="plan_status_straight">以直線連接各點</string>
     <string name="plan_status_planning">正在沿%1$s道路規劃…</string>
