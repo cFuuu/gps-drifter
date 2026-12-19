@@ -21,7 +21,7 @@
     <string name="stop_warn_title">回到真實位置？</string>
     <string name="stop_warn_body">位置會從模擬終點跳回真實位置，相距 %1$s。建議至少等 %2$s 再使用其他依賴定位的服務。</string>
     <string name="release_body">將結束停留在模擬終點，位置回到真實位置。</string>
-    <string name="holding_hint">已停止模擬，位置停留在終點。點「目前位置」可回到真實位置。</string>
+    <string name="holding_hint">已停止模擬，位置停留在終點。點「我的位置」可回到真實位置。</string>
     <string name="stop_warn_confirm">回到真實位置</string>
     <string name="settings_cooldown">移動冷卻提醒</string>
     <string name="settings_cooldown_desc">依移動距離顯示建議等待的時間，並在停止前提醒位置會跳回。只能讓移動看起來更自然，不保證不被偵測。</string>
@@ -60,7 +60,7 @@
     <string name="arrival_waiting">已停下，按「繼續」前往下一點。</string>
     <string name="arrival_passing">繼續前往下一點。</string>
     <string name="finished_title">旅程完成</string>
-    <string name="finished_text">已跑完 %1$d 圈，停在終點。按「停止模擬」回到真實位置。</string>
+    <string name="finished_text">已跑完 %1$d 圈，停在終點。按「停止模擬」結束後，再點「我的位置」回到真實位置。</string>
     <string name="status_waiting">停在路徑點，按「繼續」前往下一點。</string>
     <string name="status_returning">沿原路返回起點中。</string>
     <string name="return_to_start">原路返回</string>
