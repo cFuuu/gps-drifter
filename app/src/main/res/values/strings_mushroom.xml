@@ -11,6 +11,7 @@
     </plurals>
     <string name="mushroom_default_name">Mushroom %1$d</string>
     <string name="mushroom_ready">Ready</string>
+    <string name="mushroom_ready_since">Ready, respawned at %1$s (%2$s ago)</string>
     <string name="mushroom_respawn_in">Respawns in %1$s</string>
     <string name="mushroom_mark_cleared">Mark as cleared</string>
     <string name="mushroom_unmark">Clear mark</string>
