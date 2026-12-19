@@ -32,6 +32,9 @@
         <item quantity="other">近 7 天覆蓋 %1$d 格，其中 %2$d%% 種過不只一次</item>
     </plurals>
     <string name="settings_flower_clear">清除軌跡</string>
+    <string name="settings_flower_clear_title">清除種花軌跡？</string>
+    <string name="settings_flower_clear_message">近 7 天的模擬軌跡會永久刪除，地圖熱區與覆蓋統計也會歸零，無法復原。</string>
+    <string name="settings_flower_cleared">已清除軌跡</string>
 
     <!-- Simulation progress -->
     <string name="run_summary">%1$s · %2$s · %3$.1f km/h</string>
