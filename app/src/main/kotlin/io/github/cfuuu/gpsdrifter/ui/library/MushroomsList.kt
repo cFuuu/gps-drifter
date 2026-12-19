@@ -2,6 +2,7 @@ package io.github.cfuuu.gpsdrifter.ui.library
 
 import android.content.ContentResolver
 import android.net.Uri
+import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
@@ -33,6 +34,9 @@ import io.github.cfuuu.gpsdrifter.simulation.MushroomPhase
 import io.github.cfuuu.gpsdrifter.simulation.MushroomTimeline
 import io.github.cfuuu.gpsdrifter.ui.map.Formatting
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -104,15 +108,30 @@ internal fun MushroomsList(store: LibraryStore, undo: UndoNotifier, selection: S
     }
 }
 
-/** 卡片上的狀態：戰鬥中或等待重生時都顯示多久後重生，否則可打。 */
+/**
+ * 卡片上的狀態：戰鬥中或等待重生時都顯示多久後重生；可打時若標記過，
+ * 再顯示手機時間的重生時刻與已經過了多久（太久可能已被別人打掉）。
+ */
 @Composable
 private fun statusText(spot: MushroomSpot, phase: MushroomPhase, respawnMs: Long, now: Long): String {
-    val left = spot.clearedAtMs?.let { formatCountdown(it + respawnMs - now) }.orEmpty()
+    val respawnAt = spot.clearedAtMs?.plus(respawnMs)
+    val left = respawnAt?.let { formatCountdown(it - now) }.orEmpty()
     return when (phase) {
         MushroomPhase.BATTLE -> stringResource(R.string.mushroom_battle_left, left)
         MushroomPhase.RESPAWNING -> stringResource(R.string.mushroom_respawn_in, left)
-        MushroomPhase.READY -> stringResource(R.string.mushroom_ready)
+        MushroomPhase.READY -> if (respawnAt == null) {
+            stringResource(R.string.mushroom_ready)
+        } else {
+            val elapsed = Formatting.duration((now - respawnAt) / TICK_MS)
+            stringResource(R.string.mushroom_ready_since, formatClock(respawnAt), elapsed)
+        }
     }
+}
+
+/** 手機時間的時:分:秒；不是今天就在前面加上月/日。 */
+private fun formatClock(atMs: Long): String {
+    val pattern = if (DateUtils.isToday(atMs)) "HH:mm:ss" else "MM/dd HH:mm:ss"
+    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(atMs))
 }
 
 /** 無條件進位到秒，超過一小時顯示 h:mm:ss。 */

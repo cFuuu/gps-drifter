@@ -10,6 +10,7 @@
     </plurals>
     <string name="mushroom_default_name">蘑菇 %1$d</string>
     <string name="mushroom_ready">可打</string>
+    <string name="mushroom_ready_since">可打，%1$s 重生（已過 %2$s）</string>
     <string name="mushroom_respawn_in">%1$s 後重生</string>
     <string name="mushroom_mark_cleared">標記已打</string>
     <string name="mushroom_unmark">取消標記</string>
