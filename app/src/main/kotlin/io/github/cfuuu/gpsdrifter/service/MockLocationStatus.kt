@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.simulation.RouteOptions
 
 sealed interface MockLocationStatus {
     data object Stopped : MockLocationStatus
@@ -19,8 +20,10 @@ sealed interface MockLocationStatus {
         val returning: Boolean = false,
         /** 現在可以按「原路返回」（路線模式、不在起點、不在停留或回程中）。 */
         val canReturn: Boolean = false,
-        /** 最後一次在懸浮控制窗調整的速度（km/h），App 用來同步速度滑桿；沒調過為 null。 */
-        val overlaySpeedKmh: Double? = null,
+        /** 服務目前的目標速度（km/h），含懸浮窗的調整；App 畫面重建時用來還原速度。原地停留為 null。 */
+        val speedKmh: Double? = null,
+        /** 目前生效的路線選項（不含停留點），App 畫面重建時用來還原；不是路線模式時為 null。 */
+        val routeOptions: RouteOptions? = null,
         /** 目前的行進方向（度），中途換路線時用來判斷要接在去程或回程。 */
         val bearingDegrees: Double = 0.0,
         /** 執行中的路線；不是路線模式時為 null。 */

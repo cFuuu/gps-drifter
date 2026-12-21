@@ -73,8 +73,8 @@ class MockLocationService : Service() {
     /** 執行中的路線（路徑點與巡邏方式），隨狀態一起給畫面；中途換路線時更新。 */
     private var liveRoute: MockLocationStatus.LiveRoute? = null
 
-    /** 最後一次從懸浮窗調的速度，App 回到前景時用來同步速度滑桿。 */
-    private var overlaySpeedKmh: Double? = null
+    /** 目前生效的路線選項（不含停留點與接續位置），隨狀態給畫面；App 畫面重建時用來還原。非路線為 null。 */
+    private var liveOptions: RouteOptions? = null
 
     private val overlayActions = object : OverlayActions {
         override fun togglePause() = this@MockLocationService.togglePause()
@@ -89,7 +89,6 @@ class MockLocationService : Service() {
             val next = (current + if (faster) step else -step).coerceIn(MIN_KMH, MAX_KMH)
             if (engine?.setSpeed(next / KMH_PER_MPS) == true) {
                 targetKmh = next
-                overlaySpeedKmh = next
             }
         }
         override fun resolveMushroom(add: Boolean) = mushroomCapture.resolve(add)
@@ -151,7 +150,8 @@ class MockLocationService : Service() {
                     waiting = route?.isWaiting == true,
                     returning = route?.isReturning == true,
                     canReturn = route?.canReturn == true,
-                    overlaySpeedKmh = overlaySpeedKmh,
+                    speedKmh = targetKmh,
+                    routeOptions = liveOptions,
                     bearingDegrees = current.movingBearingDegrees,
                     route = liveRoute
                 )
@@ -199,11 +199,14 @@ class MockLocationService : Service() {
             // 抵達路徑點後停下等待時，從通知或畫面按「繼續」。
             ACTION_CONTINUE -> overlayActions.continueRoute()
             ACTION_TOGGLE_RETURN -> toggleReturn(engine)
-            // 模擬中換路線選項；不再等待時一併收掉抵達通知。
-            ACTION_SET_ROUTE_OPTIONS -> if (applyRouteOptions(engine, intent)) notifications.cancelArrival()
+            // 模擬中換路線選項：狀態帶上新選項讓畫面同步；不再等待時一併收掉抵達通知。
+            ACTION_SET_ROUTE_OPTIONS -> if (applyRouteOptions(engine, intent) { liveOptions = it.forStatus() }) {
+                notifications.cancelArrival()
+            }
             // 暫停中編輯路徑點後換上新路線；舊路線的抵達或完成通知一併收掉。
-            ACTION_REPLACE_ROUTE -> replaceRoute(engine, intent) { route ->
+            ACTION_REPLACE_ROUTE -> replaceRoute(engine, intent) { route, options ->
                 liveRoute = route
+                liveOptions = options.forStatus()
                 routeNotifier.reset()
                 notifications.cancelArrival()
                 notifications.showRunning(engine?.isPaused == true)
@@ -261,7 +264,7 @@ class MockLocationService : Service() {
         }
         setupSteps(intent, spec)
         targetKmh = spec.speedKmh()
-        overlaySpeedKmh = null
+        liveOptions = (spec as? DriftSpec.Route)?.options?.forStatus()
         showOverlay = intent.getBooleanExtra(EXTRA_OVERLAY, false) && overlay.show()
         routeNotifier.reset()
         mushroomNotifier.reset()
@@ -271,7 +274,7 @@ class MockLocationService : Service() {
         val initialProgress = tracker.start(spec)
         lastTickMs = SystemClock.elapsedRealtime()
         liveRoute = (spec as? DriftSpec.Route)?.liveRoute()
-        MockLocationState.status = MockLocationStatus.Running(anchor, progress = initialProgress, route = liveRoute)
+        MockLocationState.status = startedStatus(anchor, initialProgress, targetKmh, liveOptions, liveRoute)
         handler.removeCallbacks(pushTick)
         handler.post(pushTick)
     }
@@ -310,7 +313,7 @@ class MockLocationService : Service() {
         engine = null
         liveRoute = null
         targetKmh = null
-        overlaySpeedKmh = null
+        liveOptions = null
         joystick.hide()
         overlay.hide()
         showOverlay = false
@@ -526,8 +529,17 @@ private fun toggleReturn(engine: PausableDrift?) {
     }
 }
 
-/** 把 Intent 裡的新路線選項套到執行中的路線引擎；回傳是否因此結束了「停下等待」。 */
-private fun applyRouteOptions(engine: PausableDrift?, intent: Intent): Boolean {
+/** 剛開始時的狀態：還沒推送位置，先停在起點，帶上設定給畫面同步。 */
+private fun startedStatus(
+    anchor: GeoPoint,
+    progress: MockLocationStatus.Progress,
+    speedKmh: Double?,
+    options: RouteOptions?,
+    route: MockLocationStatus.LiveRoute?
+) = MockLocationStatus.Running(anchor, progress = progress, speedKmh = speedKmh, routeOptions = options, route = route)
+
+/** 把 Intent 裡的新路線選項套到執行中的路線引擎，套用後以該選項呼叫 [onApplied]；回傳是否因此結束了「停下等待」。 */
+private fun applyRouteOptions(engine: PausableDrift?, intent: Intent, onApplied: (RouteOptions) -> Unit): Boolean {
     val route = engine?.moving?.routeEngine
     val options = try {
         DriftSpecIntent.readOptions(intent)
@@ -538,8 +550,12 @@ private fun applyRouteOptions(engine: PausableDrift?, intent: Intent): Boolean {
     if (route == null || options == null) return false
     val wasWaiting = route.isWaiting
     route.updateOptions(options)
+    onApplied(options)
     return wasWaiting && !route.isWaiting
 }
+
+/** 放進狀態給畫面的選項：畫面只需要使用者設定的部分，停留點與接續位置不帶。 */
+private fun RouteOptions.forStatus() = copy(stops = emptyList(), resume = RouteResume())
 
 private fun DriftSpec.Route.liveRoute() =
     MockLocationStatus.LiveRoute(options.stops.ifEmpty { waypoints }, mode == PatrolMode.PING_PONG)
@@ -548,7 +564,11 @@ private fun DriftSpec.Route.liveRoute() =
  * 把執行中的路線換成 Intent 裡的新路線：沿用已完成的圈數，從指定位置接上，需要時先走連接路。
  * 換好後以新路線的資訊呼叫 [onReplaced]；不是路線模擬或內容不合理時不換。
  */
-private fun replaceRoute(engine: PausableDrift?, intent: Intent, onReplaced: (MockLocationStatus.LiveRoute) -> Unit) {
+private fun replaceRoute(
+    engine: PausableDrift?,
+    intent: Intent,
+    onReplaced: (MockLocationStatus.LiveRoute, RouteOptions) -> Unit
+) {
     val spec = DriftSpecIntent.read(intent) as? DriftSpec.Route
     val laps = engine?.moving?.routeEngine?.lapsCompleted
     if (engine == null || spec == null || laps == null) return
@@ -559,7 +579,7 @@ private fun replaceRoute(engine: PausableDrift?, intent: Intent, onReplaced: (Mo
             intent.getDoubleArrayExtra(MockLocationService.EXTRA_LEAD_IN) ?: DoubleArray(0)
         )
         engine.moving = LeadInDrift(leadIn, route, spec.speedMetersPerSecond)
-        onReplaced(spec.liveRoute())
+        onReplaced(spec.liveRoute(), spec.options)
     } catch (e: IllegalArgumentException) {
         Log.w("MockLocationService", "invalid replacement route", e)
     }

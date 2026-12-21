@@ -145,28 +145,33 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         }
     }
 
-    // 模擬中調整速度：略過開始時的現值，使用者停手 [SPEED_SEND_DELAY_MS] 後才把新速度送給服務。
+    // 模擬中以服務的設定為準：App 畫面重建後（切到其他 App 再回來）或在懸浮窗調過速度時，畫面跟上服務的值。
+    LaunchedEffect(running?.speedKmh, running?.routeOptions) {
+        running?.let { vm.syncFromService(it.speedKmh, it.routeOptions) }
+    }
+
+    // 模擬中使用者調整速度：只看使用者的編輯（同步與畫面重建不算），停手 [SPEED_SEND_DELAY_MS] 後才送給服務。
     LaunchedEffect(running != null) {
         if (running == null) return@LaunchedEffect
-        snapshotFlow { vm.speedKmh }.drop(1).collectLatest { kmh ->
+        snapshotFlow { vm.speedEdits }.drop(1).collectLatest {
             delay(SPEED_SEND_DELAY_MS)
-            MockLocationService.setSpeed(context, kmh / KMH_PER_MPS)
+            val current = (MockLocationState.status as? MockLocationStatus.Running)?.speedKmh
+            if (vm.speedKmh != current) MockLocationService.setSpeed(context, vm.speedKmh / KMH_PER_MPS)
         }
     }
 
-    // 模擬中調整路線選項（速度浮動、停留、圈數）：同樣略過開始時的現值，停手後才送出。
+    // 模擬中使用者調整路線選項（速度浮動、停留、圈數）：同樣只看使用者的編輯，停手後才送出。
     LaunchedEffect(running != null) {
         if (running == null) return@LaunchedEffect
-        snapshotFlow { vm.routeOptions() }.drop(1).collectLatest { options ->
+        snapshotFlow { vm.optionEdits }.drop(1).collectLatest {
             delay(SPEED_SEND_DELAY_MS)
-            MockLocationService.setRouteOptions(context, options)
+            val options = vm.routeOptions()
+            val current = (MockLocationState.status as? MockLocationStatus.Running)?.routeOptions
+            if (options != current) MockLocationService.setRouteOptions(context, options)
         }
     }
 
     SyncLiveRoute(vm, running)
-
-    // 在懸浮控制窗調過速度，回到 App 時讓速度滑桿跟上。
-    LaunchedEffect(running?.overlaySpeedKmh) { running?.overlaySpeedKmh?.let { vm.speedKmh = it } }
 
     // 沒在模擬（也沒停留）時記下真實位置，作為冷卻時間的起點，以及回到真實位置後的地方。
     val mockActive = running != null || holding != null

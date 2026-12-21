@@ -19,6 +19,7 @@ import io.github.cfuuu.gpsdrifter.simulation.GeoMath
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.RouteOptions
 import io.github.cfuuu.gpsdrifter.ui.map.CameraJump
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -36,15 +37,76 @@ class DriftViewModel : ViewModel() {
         }
     var center by mutableStateOf<GeoPoint?>(null)
     var radiusMeters by mutableDoubleStateOf(50.0)
-    var speedKmh by mutableDoubleStateOf(5.0)
+
+    // 速度與路線選項：外部指定（使用者操作）會遞增編輯次數，模擬中由畫面送給服務；
+    // 從服務同步回來（[syncFromService]）不算編輯，所以 App 畫面重建時不會把預設值送出去。
+    private var speedState by mutableDoubleStateOf(5.0)
+    private var lapsState by mutableIntStateOf(0)
+    private var variationState by mutableIntStateOf(0)
+    private var dwellState by mutableIntStateOf(0)
+    private var waitState by mutableStateOf(false)
+
+    /** 使用者改速度的次數；模擬中有變動就把 [speedKmh] 送給服務。 */
+    var speedEdits by mutableIntStateOf(0)
+        private set
+
+    /** 使用者改路線選項的次數；模擬中有變動就把 [routeOptions] 送給服務。 */
+    var optionEdits by mutableIntStateOf(0)
+        private set
+
+    var speedKmh: Double
+        get() = speedState
+        set(value) {
+            if (value == speedState) return
+            speedState = value
+            speedEdits++
+        }
 
     // 路線進階選項：圈數 0 代表不限、速度浮動與停留秒數 0 代表關閉。
-    var routeLaps by mutableIntStateOf(0)
-    var speedVariationPercent by mutableIntStateOf(0)
-    var dwellSeconds by mutableIntStateOf(0)
+    var routeLaps: Int
+        get() = lapsState
+        set(value) {
+            if (value == lapsState) return
+            lapsState = value
+            optionEdits++
+        }
+    var speedVariationPercent: Int
+        get() = variationState
+        set(value) {
+            if (value == variationState) return
+            variationState = value
+            optionEdits++
+        }
+    var dwellSeconds: Int
+        get() = dwellState
+        set(value) {
+            if (value == dwellState) return
+            dwellState = value
+            optionEdits++
+        }
 
     /** 抵達路徑點時停下等「繼續」；關閉時依 [dwellSeconds] 停留後自動繼續。 */
-    var waitAtStops by mutableStateOf(false)
+    var waitAtStops: Boolean
+        get() = waitState
+        set(value) {
+            if (value == waitState) return
+            waitState = value
+            optionEdits++
+        }
+
+    /**
+     * 模擬中以服務目前生效的設定為準：App 畫面重建後、或在懸浮窗調過速度時，把速度與路線選項換成服務的值。
+     * 不算使用者編輯，不會再送回服務。null 代表服務沒有這項設定，維持畫面上的值。
+     */
+    fun syncFromService(speedKmh: Double?, options: RouteOptions?) {
+        speedKmh?.let { speedState = it }
+        options?.let {
+            lapsState = it.maxLaps
+            variationState = (it.speedVariation * PERCENT).roundToInt()
+            dwellState = it.dwellSeconds.roundToInt()
+            waitState = it.waitAtStops
+        }
+    }
 
     /** 冷卻結束後自動開始（App 需保持開啟）。 */
     var autoStartAfterCooldown by mutableStateOf(false)
