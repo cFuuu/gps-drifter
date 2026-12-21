@@ -2,6 +2,7 @@ package io.github.cfuuu.gpsdrifter.ui.library
 
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -153,6 +154,10 @@ private fun hasFab(tab: Int) = tab == TAB_PLACES || tab == TAB_MUSHROOMS
 internal class UndoNotifier(private val res: Resources, private val post: (String, () -> Unit) -> Unit) {
     /** 刪除單一項目。 */
     fun show(name: String, onUndo: () -> Unit) = post(res.getString(R.string.deleted_item, name), onUndo)
+
+    /** 其他可復原的動作，messageId 為帶一個項目名稱參數的字串。 */
+    fun showMessage(@StringRes messageId: Int, name: String, onUndo: () -> Unit) =
+        post(res.getString(messageId, name), onUndo)
 
     /** 一次刪除多筆。 */
     fun showCount(count: Int, onUndo: () -> Unit) =

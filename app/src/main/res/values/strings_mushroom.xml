@@ -15,6 +15,8 @@
     <string name="mushroom_respawn_in">Respawns in %1$s</string>
     <string name="mushroom_mark_cleared">Mark as cleared</string>
     <string name="mushroom_unmark">Clear mark</string>
+    <string name="mushroom_marked">Marked \"%1$s\" as cleared</string>
+    <string name="mushroom_unmarked">Cleared the mark on \"%1$s\"</string>
     <string name="mushroom_set_timer">Enter time left</string>
     <string name="mushroom_timer_label">Battle time left</string>
     <string name="mushroom_timer_hint">e.g. 12:34, 1:02:03 or 3m4s. The respawn countdown starts after the battle ends.</string>
