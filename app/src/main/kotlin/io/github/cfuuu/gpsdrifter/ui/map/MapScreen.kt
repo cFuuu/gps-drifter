@@ -378,7 +378,12 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
                         SnackbarHost(snackbar, modifier = Modifier.padding(start = 8.dp))
                         if (running != null) FollowButton(vm)
-                        SmallFloatingActionButton(onClick = ::onMyLocationClicked) {
+                        // 真實位置用中性底色，與藍色系的「跟隨模擬位置」區分。
+                        SmallFloatingActionButton(
+                            onClick = ::onMyLocationClicked,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ) {
                             Icon(Icons.Filled.MyLocation, contentDescription = stringResource(R.string.my_location))
                         }
                     }
@@ -608,7 +613,13 @@ private fun fetchWithTimeout(context: Context, onResult: (GeoPoint?) -> Unit) {
 
 @Composable
 private fun FollowButton(vm: DriftViewModel) {
-    SmallFloatingActionButton(onClick = { vm.followLive = !vm.followLive }) {
+    // 跟隨模擬位置用藍色系（對應地圖上的藍色模擬點）：跟隨中填滿主色，未跟隨時用淡藍。
+    val scheme = MaterialTheme.colorScheme
+    SmallFloatingActionButton(
+        onClick = { vm.followLive = !vm.followLive },
+        containerColor = if (vm.followLive) scheme.primary else scheme.primaryContainer,
+        contentColor = if (vm.followLive) scheme.onPrimary else scheme.onPrimaryContainer
+    ) {
         Icon(
             if (vm.followLive) Icons.Filled.GpsFixed else Icons.Filled.GpsNotFixed,
             contentDescription = stringResource(R.string.follow_location)
