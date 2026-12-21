@@ -28,7 +28,13 @@ import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
  * 摘要右側的箭頭提示可以上拉展開細項。
  */
 @Composable
-internal fun CardHeader(vm: DriftViewModel, editable: Boolean, pointsEditable: Boolean, sheet: SheetState) {
+internal fun CardHeader(
+    vm: DriftViewModel,
+    editable: Boolean,
+    pointsEditable: Boolean,
+    sheet: SheetState,
+    onClearPoints: () -> Unit
+) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ModeChips(vm, editable)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -44,7 +50,7 @@ internal fun CardHeader(vm: DriftViewModel, editable: Boolean, pointsEditable: B
                 val undo = stringResource(R.string.route_undo)
                 val clear = stringResource(R.string.route_clear)
                 HintedIconButton(undo, Icons.AutoMirrored.Filled.Undo, pointsEditable, vm::undoPoint)
-                HintedIconButton(clear, Icons.Filled.DeleteSweep, pointsEditable, vm::clearPoints)
+                HintedIconButton(clear, Icons.Filled.DeleteSweep, pointsEditable, onClearPoints)
             }
             Icon(
                 if (sheet.level == SheetLevel.FULL) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
