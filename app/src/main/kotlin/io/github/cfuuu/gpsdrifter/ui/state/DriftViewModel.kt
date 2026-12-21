@@ -19,6 +19,7 @@ import io.github.cfuuu.gpsdrifter.simulation.GeoMath
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.RouteOptions
 import io.github.cfuuu.gpsdrifter.ui.map.CameraJump
+import io.github.cfuuu.gpsdrifter.ui.map.SpeedPresets
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -40,10 +41,11 @@ class DriftViewModel : ViewModel() {
 
     // 速度與路線選項：外部指定（使用者操作）會遞增編輯次數，模擬中由畫面送給服務；
     // 從服務同步回來（[syncFromService]）不算編輯，所以 App 畫面重建時不會把預設值送出去。
-    private var speedState by mutableDoubleStateOf(5.0)
-    private var lapsState by mutableIntStateOf(0)
-    private var variationState by mutableIntStateOf(0)
-    private var dwellState by mutableIntStateOf(0)
+    // 預設：腳踏車速度、跑 1 圈、速度浮動 ±10%、每個路徑點停留 5 秒。
+    private var speedState by mutableDoubleStateOf(SpeedPresets.BIKE)
+    private var lapsState by mutableIntStateOf(DEFAULT_LAPS)
+    private var variationState by mutableIntStateOf(DEFAULT_VARIATION_PERCENT)
+    private var dwellState by mutableIntStateOf(DEFAULT_DWELL_SECONDS)
     private var waitState by mutableStateOf(false)
 
     /** 使用者改速度的次數；模擬中有變動就把 [speedKmh] 送給服務。 */
@@ -341,6 +343,9 @@ class DriftViewModel : ViewModel() {
 
     private companion object {
         const val PERCENT = 100.0
+        const val DEFAULT_LAPS = 1
+        const val DEFAULT_VARIATION_PERCENT = 10
+        const val DEFAULT_DWELL_SECONDS = 5
     }
 }
 
