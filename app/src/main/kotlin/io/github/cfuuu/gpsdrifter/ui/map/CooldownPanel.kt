@@ -58,7 +58,8 @@ internal fun CooldownInfo(check: CooldownCheck, autoStart: Boolean, onAutoStartC
                     Formatting.duration(check.remainingSeconds)
                 ),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
+                // 冷卻倒數是提醒不是錯誤，用中性的次要色。
+                color = MaterialTheme.colorScheme.secondary
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
