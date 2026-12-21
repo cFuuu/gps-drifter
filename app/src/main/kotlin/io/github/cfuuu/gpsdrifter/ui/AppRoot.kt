@@ -15,7 +15,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,6 +32,9 @@ import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
 import io.github.cfuuu.gpsdrifter.ui.library.FavoritesScreen
+import io.github.cfuuu.gpsdrifter.ui.library.PageLoaders
+import io.github.cfuuu.gpsdrifter.ui.library.TAB_PLACES
+import io.github.cfuuu.gpsdrifter.ui.map.LocalOpenFavorites
 import io.github.cfuuu.gpsdrifter.ui.map.MapScreen
 import io.github.cfuuu.gpsdrifter.ui.settings.SettingsScreen
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
@@ -54,6 +59,9 @@ fun AppRoot(vm: DriftViewModel) {
     ReloadOnResume(library)
     var tab by rememberSaveable { mutableStateOf(Tab.MAP) }
 
+    // 收藏頁開啟時的分頁：從底部列進入是地點，地圖儲存後按「查看」則是剛存的那一類。
+    var favoritesPage by rememberSaveable { mutableIntStateOf(TAB_PLACES) }
+
     BackHandler(enabled = tab != Tab.MAP) { tab = Tab.MAP }
 
     val dark = isAppDark(settings.themeMode)
@@ -65,7 +73,10 @@ fun AppRoot(vm: DriftViewModel) {
                     Tab.entries.forEach { t ->
                         NavigationBarItem(
                             selected = tab == t,
-                            onClick = { tab = t },
+                            onClick = {
+                                if (t == Tab.FAVORITES) favoritesPage = TAB_PLACES
+                                tab = t
+                            },
                             icon = { Icon(t.icon, contentDescription = null) },
                             label = { Text(stringResource(t.label)) }
                         )
@@ -74,32 +85,21 @@ fun AppRoot(vm: DriftViewModel) {
             }
         ) { inner ->
             Box(modifier = Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
-                MapScreen(vm = vm, settings = settings, library = library, darkMap = dark)
+                // 地圖頁儲存後按「查看」：切到收藏頁的對應分頁。
+                val openFavorites: (Int) -> Unit = { page ->
+                    favoritesPage = page
+                    tab = Tab.FAVORITES
+                }
+                CompositionLocalProvider(LocalOpenFavorites provides openFavorites) {
+                    MapScreen(vm = vm, settings = settings, library = library, darkMap = dark)
+                }
                 when (tab) {
                     Tab.MAP -> Unit
                     Tab.FAVORITES -> FavoritesScreen(
                         store = library,
-                        onLoadPlace = {
-                            vm.loadPlace(it.point)
-                            tab = Tab.MAP
-                        },
-                        onLoadRoute = {
-                            vm.loadRoute(
-                                it.waypoints,
-                                it.patrol == io.github.cfuuu.gpsdrifter.simulation.PatrolMode.PING_PONG
-                            )
-                            tab = Tab.MAP
-                        },
-                        onLoadRecent = { recent ->
-                            val patrol = recent.patrol
-                            if (patrol == null) {
-                                vm.loadPlace(recent.waypoints.first())
-                            } else {
-                                vm.loadRoute(recent.waypoints, patrol == PatrolMode.PING_PONG)
-                            }
-                            tab = Tab.MAP
-                        },
-                        defaultPoint = { settings.savedCamera()?.first }
+                        loaders = favoritesLoaders(vm) { tab = Tab.MAP },
+                        defaultPoint = { settings.savedCamera()?.first },
+                        initialPage = favoritesPage
                     )
                     Tab.SETTINGS -> SettingsScreen(settings = settings)
                 }
@@ -107,6 +107,27 @@ fun AppRoot(vm: DriftViewModel) {
         }
     }
 }
+
+/** 點收藏頁的項目時載入到地圖，載入後呼叫 [onLoaded]（回到地圖頁）。 */
+private fun favoritesLoaders(vm: DriftViewModel, onLoaded: () -> Unit) = PageLoaders(
+    place = {
+        vm.loadPlace(it.point)
+        onLoaded()
+    },
+    route = {
+        vm.loadRoute(it.waypoints, it.patrol == PatrolMode.PING_PONG)
+        onLoaded()
+    },
+    recent = { recent ->
+        val patrol = recent.patrol
+        if (patrol == null) {
+            vm.loadPlace(recent.waypoints.first())
+        } else {
+            vm.loadRoute(recent.waypoints, patrol == PatrolMode.PING_PONG)
+        }
+        onLoaded()
+    }
+)
 
 /** 在背景時服務可能改過蘑菇點（懸浮窗記錄），回到前景時重新讀取。 */
 @Composable

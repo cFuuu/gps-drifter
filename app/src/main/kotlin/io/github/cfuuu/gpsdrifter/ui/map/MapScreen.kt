@@ -74,6 +74,9 @@ import io.github.cfuuu.gpsdrifter.simulation.DriftSpec
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
 import io.github.cfuuu.gpsdrifter.ui.NameDialog
+import io.github.cfuuu.gpsdrifter.ui.library.TAB_MUSHROOMS
+import io.github.cfuuu.gpsdrifter.ui.library.TAB_PLACES
+import io.github.cfuuu.gpsdrifter.ui.library.TAB_ROUTES
 import io.github.cfuuu.gpsdrifter.ui.state.DriftMode
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 import io.github.cfuuu.gpsdrifter.ui.state.SpecBuilder
@@ -118,6 +121,7 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
     var anchorToRemove by remember { mutableStateOf<Int?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val clearPoints = rememberClearPointsWithUndo(vm, snackbar)
+    val showSaved = rememberSavedNotice(snackbar)
 
     // 停留中按「目前位置」：先確認，解除模擬後再定位真實位置。
     var confirmRelease by remember { mutableStateOf(false) }
@@ -432,20 +436,33 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         )
     }
 
-    saving?.let { target -> SaveDialog(target, vm, library) { saving = null } }
+    saving?.let { target -> SaveDialog(target, vm, library, showSaved) { saving = null } }
 }
 
-/** 儲存地點或路線的命名對話框；儲存地點時可勾選改存成蘑菇點。 */
+/** 儲存地點或路線的命名對話框；儲存地點時可勾選改存成蘑菇點。存好後以名稱與收藏頁分頁呼叫 [onSaved]。 */
 @Composable
-private fun SaveDialog(target: SaveTarget, vm: DriftViewModel, library: LibraryStore, onClose: () -> Unit) {
+private fun SaveDialog(
+    target: SaveTarget,
+    vm: DriftViewModel,
+    library: LibraryStore,
+    onSaved: (String, Int) -> Unit,
+    onClose: () -> Unit
+) {
     var asMushroom by rememberSaveable { mutableStateOf(false) }
     NameDialog(
         title = stringResource(if (target == SaveTarget.PLACE) R.string.save_place else R.string.save_route),
         initial = "",
         onConfirm = { name ->
-            when (target) {
+            // 沒有中心點或路徑點不足時沒有存到任何東西，也就不顯示提示。
+            val page = when (target) {
                 SaveTarget.PLACE -> vm.center?.let {
-                    if (asMushroom) library.addMushroom(name, it) else library.addPlace(name, it)
+                    if (asMushroom) {
+                        library.addMushroom(name, it)
+                        TAB_MUSHROOMS
+                    } else {
+                        library.addPlace(name, it)
+                        TAB_PLACES
+                    }
                 }
                 // 只存標記的路徑點；載入時會再依目前的規劃方式沿道路重新規劃。
                 SaveTarget.ROUTE -> vm.anchors.takeIf { it.size >= 2 }?.let {
@@ -457,8 +474,10 @@ private fun SaveDialog(target: SaveTarget, vm: DriftViewModel, library: LibraryS
                         PatrolMode.LOOP
                     }
                     library.addRoute(name, it, pattern)
+                    TAB_ROUTES
                 }
             }
+            page?.let { onSaved(name, it) }
             onClose()
         },
         onDismiss = onClose,
