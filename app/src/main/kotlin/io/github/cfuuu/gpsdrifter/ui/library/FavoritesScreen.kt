@@ -64,16 +64,16 @@ internal sealed interface Dialog {
 
 internal class MenuAction(val labelRes: Int, val danger: Boolean = false, val onClick: () -> Unit)
 
+/** 收藏頁；[loaders] 為點清單項目時載入到地圖的動作。 */
 @Composable
-fun FavoritesScreen(
+internal fun FavoritesScreen(
     store: LibraryStore,
     defaultPoint: () -> GeoPoint?,
-    onLoadPlace: (FavoritePlace) -> Unit,
-    onLoadRoute: (SavedRoute) -> Unit,
-    onLoadRecent: (RecentItem) -> Unit
+    loaders: PageLoaders,
+    initialPage: Int = TAB_PLACES
 ) {
-    // 分頁狀態由 pager 保存（可左右滑動），分段按鈕與滑動同步。
-    val pager = rememberPagerState(initialPage = TAB_PLACES) { TAB_COUNT }
+    // 分頁狀態由 pager 保存（可左右滑動），分段按鈕與滑動同步；[initialPage] 供地圖儲存後「查看」直接開到對應分頁。
+    val pager = rememberPagerState(initialPage = initialPage) { TAB_COUNT }
     val tab = pager.currentPage
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -87,7 +87,7 @@ fun FavoritesScreen(
     val sortStore = remember { LibrarySortStore(context) }
     val tools = PageTools(rememberUndoNotifier(snackbar), rememberGpxTransfer(store, snackbar), snackbar)
     val ctx = PageContext(
-        loaders = PageLoaders(onLoadPlace, onLoadRoute, onLoadRecent),
+        loaders = loaders,
         onDialog = { dialog = it },
         selection = Selection(
             selected,

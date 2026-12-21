@@ -45,4 +45,7 @@
     <string name="sort_time_newest">時間（新→舊）</string>
     <string name="sort_time_oldest">時間（舊→新）</string>
     <string name="sort_ready">可打優先</string>
+    <!-- 從地圖儲存後的提示 -->
+    <string name="saved_item">已儲存「%1$s」</string>
+    <string name="view_saved">查看</string>
 </resources>

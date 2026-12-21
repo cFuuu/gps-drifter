@@ -53,4 +53,7 @@
     <string name="sort_time_newest">Most recent</string>
     <string name="sort_time_oldest">Oldest</string>
     <string name="sort_ready">Ready first</string>
+    <!-- Shown after saving from the map -->
+    <string name="saved_item">Saved “%1$s”</string>
+    <string name="view_saved">View</string>
 </resources>
