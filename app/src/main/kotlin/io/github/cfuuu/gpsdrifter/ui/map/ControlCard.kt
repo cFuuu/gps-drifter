@@ -104,6 +104,9 @@ internal fun ControlCard(
     )
 }
 
+/** 面板訊息中屬於正常進度提示（不是錯誤）的字串。 */
+private val INFO_MESSAGES = setOf(R.string.start_after_planning, R.string.route_apply_wait)
+
 private fun MockLocationStatus.isProblem() =
     this is MockLocationStatus.NeedsMockApp || this is MockLocationStatus.Failed
 
@@ -151,7 +154,11 @@ private fun SpeedSection(vm: DriftViewModel, settings: SettingsStore, editable: 
 @Composable
 private fun StatusArea(status: MockLocationStatus, message: Int?) {
     val context = LocalContext.current
-    message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+    // 只有真正的錯誤用紅色；「規劃完成後會開始」這類進度提示用主色，免得被誤以為出錯。
+    message?.let {
+        val color = if (it in INFO_MESSAGES) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+        Text(stringResource(it), color = color)
+    }
     when (status) {
         is MockLocationStatus.Running -> RunningInfo(status)
         is MockLocationStatus.Holding -> Text(
