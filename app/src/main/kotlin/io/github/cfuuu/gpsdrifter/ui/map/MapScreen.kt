@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -93,6 +94,9 @@ private const val KMH_PER_MPS = 3.6
 /** 模擬剛停止時系統可能還回報模擬位置，等一下再量真實位置。 */
 private const val REAL_LOCATION_DELAY_MS = 3_000L
 private const val REAL_LOCATION_TIMEOUT_MS = 4_000L
+
+/** 回到真實位置按鈕的紅色（深淺色主題共用，配白色圖示）；不用主題的 error 色，避免和錯誤訊息混在一起。 */
+private const val REAL_LOCATION_RED = 0xFFD93025
 
 /** The map tab: full-screen map, search, layer and location buttons, and a collapsible control card. */
 @Composable
@@ -378,7 +382,12 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
                         SnackbarHost(snackbar, modifier = Modifier.padding(start = 8.dp))
                         if (running != null) FollowButton(vm)
-                        SmallFloatingActionButton(onClick = ::onMyLocationClicked) {
+                        // 真實位置用紅底白圖示，與藍色系的「跟隨模擬位置」區分。
+                        SmallFloatingActionButton(
+                            onClick = ::onMyLocationClicked,
+                            containerColor = Color(REAL_LOCATION_RED),
+                            contentColor = Color.White
+                        ) {
                             Icon(Icons.Filled.MyLocation, contentDescription = stringResource(R.string.my_location))
                         }
                     }
@@ -608,7 +617,13 @@ private fun fetchWithTimeout(context: Context, onResult: (GeoPoint?) -> Unit) {
 
 @Composable
 private fun FollowButton(vm: DriftViewModel) {
-    SmallFloatingActionButton(onClick = { vm.followLive = !vm.followLive }) {
+    // 跟隨模擬位置用藍色系（對應地圖上的藍色模擬點）：跟隨中填滿主色，未跟隨時用淡藍。
+    val scheme = MaterialTheme.colorScheme
+    SmallFloatingActionButton(
+        onClick = { vm.followLive = !vm.followLive },
+        containerColor = if (vm.followLive) scheme.primary else scheme.primaryContainer,
+        contentColor = if (vm.followLive) scheme.onPrimary else scheme.onPrimaryContainer
+    ) {
         Icon(
             if (vm.followLive) Icons.Filled.GpsFixed else Icons.Filled.GpsNotFixed,
             contentDescription = stringResource(R.string.follow_location)
