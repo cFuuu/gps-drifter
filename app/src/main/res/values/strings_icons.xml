@@ -9,6 +9,10 @@
     <string name="mode_loop_desc">Route loop: walks through every point, then returns to the first and keeps circling. Tap the map to add points.</string>
     <string name="mode_ping_pong_desc">Route back and forth: walks to the last point, turns around and walks back, again and again. Tap the map to add points.</string>
     <string name="mode_joystick_desc">Joystick: steer direction and speed yourself with a floating joystick. Long-press the map to set the start.</string>
+    <!-- Shown as "mode name · hint" in the collapsed sheet before any point is set, so the instruction is never cut off. -->
+    <string name="mode_hint_set_center">Long-press the map to set the center</string>
+    <string name="mode_hint_add_points">Tap the map to add points</string>
+    <string name="mode_hint_set_start">Long-press the map to set the start</string>
 
     <string name="speed_jog_name">Jog</string>
 </resources>

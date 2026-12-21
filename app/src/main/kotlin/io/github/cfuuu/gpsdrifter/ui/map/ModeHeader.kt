@@ -60,7 +60,7 @@ internal fun CardHeader(
     }
 }
 
-/** 每個模式自己的名稱與一句說明，讓切換模式時文字也跟著不同。 */
+/** 每個模式自己的名稱，讓切換模式時文字也跟著不同。 */
 private fun DriftMode.nameRes() = when (this) {
     DriftMode.AROUND -> R.string.mode_around
     DriftMode.ROUTE_LOOP -> R.string.mode_loop
@@ -68,20 +68,20 @@ private fun DriftMode.nameRes() = when (this) {
     DriftMode.JOYSTICK -> R.string.mode_joystick
 }
 
-private fun DriftMode.descriptionRes() = when (this) {
-    DriftMode.AROUND -> R.string.mode_around_desc
-    DriftMode.ROUTE_LOOP -> R.string.mode_loop_desc
-    DriftMode.ROUTE_PING_PONG -> R.string.mode_ping_pong_desc
-    DriftMode.JOYSTICK -> R.string.mode_joystick_desc
+/** 還沒設點時要做的第一步；完整的模式說明在圖示說明頁（mode_*_desc）。 */
+private fun DriftMode.actionHintRes() = when (this) {
+    DriftMode.AROUND -> R.string.mode_hint_set_center
+    DriftMode.ROUTE_LOOP, DriftMode.ROUTE_PING_PONG -> R.string.mode_hint_add_points
+    DriftMode.JOYSTICK -> R.string.mode_hint_set_start
 }
 
-/** 還沒設好起點或路徑點時顯示這個模式的說明；設好之後顯示「模式名稱 · 目前的半徑、點數與速度」。 */
+/** 還沒設好起點或路徑點時顯示「模式名稱 · 操作指示」；設好之後顯示「模式名稱 · 目前的半徑、點數與速度」。 */
 @Composable
 private fun summaryText(vm: DriftViewModel): String {
     val name = stringResource(vm.mode.nameRes())
     val speed = stringResource(R.string.speed_value, vm.speedKmh)
     val ready = if (vm.mode.isRoute) vm.anchors.isNotEmpty() else vm.center != null
-    if (!ready) return stringResource(vm.mode.descriptionRes())
+    if (!ready) return "$name · ${stringResource(vm.mode.actionHintRes())}"
     val detail = when (vm.mode) {
         DriftMode.AROUND -> stringResource(R.string.radius_value, vm.radiusMeters.toInt()) +
             if (vm.radiusMeters > 0) " · $speed" else ""
