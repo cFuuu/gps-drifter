@@ -9,19 +9,31 @@ import org.junit.Test
 
 /** 模擬中 App 畫面重建時，速度與路線選項以服務為準（[DriftViewModel.syncFromService]），且同步不算使用者編輯。 */
 class RunningSettingsSyncTest {
-    private val running = RouteOptions(maxLaps = 1, speedVariation = 0.1, dwellSeconds = 5.0)
+    // 與預設值（17 km/h、1 圈、±10%、停留 5 秒）都不同，才看得出有沒有從服務還原。
+    private val running = RouteOptions(maxLaps = 3, speedVariation = 0.2, dwellSeconds = 10.0)
 
     @Test
-    fun recreatedScreenRestoresRunningSettingsFromService() {
-        // 畫面重建後的新 ViewModel 是預設值（速度 5、不限、固定、無）。
+    fun newScreenStartsWithBikeOneLapTenPercentFiveSeconds() {
         val vm = DriftViewModel()
-
-        vm.syncFromService(17.0, running)
 
         assertEquals(17.0, vm.speedKmh, 0.0)
         assertEquals(1, vm.routeLaps)
         assertEquals(10, vm.speedVariationPercent)
         assertEquals(5, vm.dwellSeconds)
+        assertFalse(vm.waitAtStops)
+    }
+
+    @Test
+    fun recreatedScreenRestoresRunningSettingsFromService() {
+        // 畫面重建後的新 ViewModel 是預設值。
+        val vm = DriftViewModel()
+
+        vm.syncFromService(25.0, running)
+
+        assertEquals(25.0, vm.speedKmh, 0.0)
+        assertEquals(3, vm.routeLaps)
+        assertEquals(20, vm.speedVariationPercent)
+        assertEquals(10, vm.dwellSeconds)
         assertFalse(vm.waitAtStops)
         assertEquals(running, vm.routeOptions())
     }
@@ -30,7 +42,7 @@ class RunningSettingsSyncTest {
     fun syncFromServiceIsNotCountedAsUserEdit() {
         val vm = DriftViewModel()
 
-        vm.syncFromService(17.0, running.copy(waitAtStops = true))
+        vm.syncFromService(25.0, running.copy(waitAtStops = true))
 
         assertEquals(0, vm.speedEdits)
         assertEquals(0, vm.optionEdits)
@@ -39,12 +51,12 @@ class RunningSettingsSyncTest {
     @Test
     fun userChangesAreCountedAsEdits() {
         val vm = DriftViewModel()
-        vm.syncFromService(17.0, running)
+        vm.syncFromService(25.0, running)
 
         vm.speedKmh = 20.0
         vm.routeLaps = 2
-        vm.speedVariationPercent = 20
-        vm.dwellSeconds = 10
+        vm.speedVariationPercent = 30
+        vm.dwellSeconds = 30
         vm.waitAtStops = true
 
         assertEquals(1, vm.speedEdits)
@@ -54,10 +66,10 @@ class RunningSettingsSyncTest {
     @Test
     fun settingSameValueIsNotAnEdit() {
         val vm = DriftViewModel()
-        vm.syncFromService(17.0, running)
+        vm.syncFromService(25.0, running)
 
-        vm.speedKmh = 17.0
-        vm.routeLaps = 1
+        vm.speedKmh = 25.0
+        vm.routeLaps = 3
 
         assertEquals(0, vm.speedEdits)
         assertEquals(0, vm.optionEdits)
