@@ -44,4 +44,17 @@ object GeoMath {
         val lonDeg = ((Math.toDegrees(lon2) + 540.0) % 360.0) - 180.0
         return GeoPoint(Math.toDegrees(lat2).coerceIn(-90.0, 90.0), lonDeg)
     }
+
+    /**
+     * 依序走過 [points] 一個週期的長度（公尺）：[PatrolMode.LOOP] 最後接回起點，
+     * [PatrolMode.PING_PONG] 走到底再原路折返（單程 ×2）；少於 2 個點為 0。
+     */
+    fun patrolLengthMeters(points: List<GeoPoint>, mode: PatrolMode): Double {
+        if (points.size < 2) return 0.0
+        val oneWay = points.zipWithNext().sumOf { (a, b) -> distanceMeters(a, b) }
+        return when (mode) {
+            PatrolMode.LOOP -> oneWay + distanceMeters(points.last(), points.first())
+            PatrolMode.PING_PONG -> oneWay * 2
+        }
+    }
 }

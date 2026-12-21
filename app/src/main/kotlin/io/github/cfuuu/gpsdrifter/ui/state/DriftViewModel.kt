@@ -17,6 +17,7 @@ import io.github.cfuuu.gpsdrifter.data.search.SearchHistoryState
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
 import io.github.cfuuu.gpsdrifter.simulation.GeoMath
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
 import io.github.cfuuu.gpsdrifter.simulation.RouteOptions
 import io.github.cfuuu.gpsdrifter.ui.map.CameraJump
 import io.github.cfuuu.gpsdrifter.ui.map.SpeedPresets
@@ -332,11 +333,9 @@ class DriftViewModel : ViewModel() {
     /** 路線一圈的長度（公尺）：循環含回到起點的那一段，來回則是去程加回程。 */
     fun lapLengthMeters(): Double {
         val points = roadPath ?: anchors
-        if (points.size < 2) return 0.0
-        val oneWay = points.zipWithNext().sumOf { (a, b) -> GeoMath.distanceMeters(a, b) }
         return when (mode) {
-            DriftMode.ROUTE_LOOP -> oneWay + GeoMath.distanceMeters(points.last(), points.first())
-            DriftMode.ROUTE_PING_PONG -> oneWay * 2
+            DriftMode.ROUTE_LOOP -> GeoMath.patrolLengthMeters(points, PatrolMode.LOOP)
+            DriftMode.ROUTE_PING_PONG -> GeoMath.patrolLengthMeters(points, PatrolMode.PING_PONG)
             DriftMode.AROUND, DriftMode.JOYSTICK -> 0.0
         }
     }
