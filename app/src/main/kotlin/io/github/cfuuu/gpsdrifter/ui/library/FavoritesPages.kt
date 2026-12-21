@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -107,12 +108,13 @@ private class BatchActions(
     val onPromote: (Set<Long>) -> Unit = {}
 )
 
-/** 清單上方一列的內容：數量、這頁所有 id（全選用）、排序、批次動作、右側額外按鈕。 */
+/** 清單上方一列的內容：數量、這頁顯示中的 id（全選用）、排序、批次動作、名稱搜尋、右側額外按鈕。 */
 private class HeaderSpec(
     val countRes: Int,
     val ids: List<Long>,
     val sort: SortChoice,
     val batch: BatchActions,
+    val search: SearchBox? = null,
     val action: (@Composable () -> Unit)? = null
 )
 
@@ -132,7 +134,9 @@ internal fun FavoritesPage(page: Int, store: LibraryStore, tools: PageTools, ctx
 @Composable
 private fun PlacesPage(store: LibraryStore, tools: PageTools, ctx: PageContext) {
     val sorts = ctx.sorting.store
-    val items = LibrarySort.places(store.library.places, sorts.places, ctx.sorting.center)
+    var query by rememberQuery()
+    val all = LibrarySort.places(store.library.places, sorts.places, ctx.sorting.center)
+    val items = all.matching(query) { it.name }
     PageHeader(
         HeaderSpec(
             R.plurals.count_places,
@@ -141,18 +145,26 @@ private fun PlacesPage(store: LibraryStore, tools: PageTools, ctx: PageContext) 
             BatchActions(onDelete = { ids ->
                 val removed = store.deletePlaces(ids)
                 tools.undo.showCount(removed.size) { store.restorePlaces(removed) }
-            })
+            }),
+            SearchBox(query, all.size) { query = it }
         ),
         ctx
     )
-    val callbacks = PlaceCallbacks(ctx.loaders.place, { ctx.onDialog(Dialog.RenamePlace(it)) }, tools.gpx.exportPlace)
-    PlacesList(items, store, tools.undo, ctx.selection, callbacks)
+    val callbacks = PlaceCallbacks(
+        ctx.loaders.place,
+        { ctx.onDialog(Dialog.RenamePlace(it)) },
+        tools.gpx.exportPlace,
+        ctx.sorting.center
+    )
+    FilteredList(items.isEmpty(), query) { PlacesList(items, store, tools.undo, ctx.selection, callbacks) }
 }
 
 @Composable
 private fun RoutesPage(store: LibraryStore, tools: PageTools, ctx: PageContext) {
     val sorts = ctx.sorting.store
-    val items = LibrarySort.routes(store.library.routes, sorts.routes)
+    var query by rememberQuery()
+    val all = LibrarySort.routes(store.library.routes, sorts.routes)
+    val items = all.matching(query) { it.name }
     PageHeader(
         HeaderSpec(
             R.plurals.count_routes,
@@ -161,12 +173,13 @@ private fun RoutesPage(store: LibraryStore, tools: PageTools, ctx: PageContext) 
             BatchActions(onDelete = { ids ->
                 val removed = store.deleteRoutes(ids)
                 tools.undo.showCount(removed.size) { store.restoreRoutes(removed) }
-            })
+            }),
+            SearchBox(query, all.size) { query = it }
         ) { TextButton(onClick = tools.gpx.importGpx) { Text(stringResource(R.string.gpx_import)) } },
         ctx
     )
     val callbacks = RouteCallbacks(ctx.loaders.route, { ctx.onDialog(Dialog.RenameRoute(it)) }, tools.gpx.exportRoute)
-    RoutesList(items, store, tools.undo, ctx.selection, callbacks)
+    FilteredList(items.isEmpty(), query) { RoutesList(items, store, tools.undo, ctx.selection, callbacks) }
 }
 
 @Composable
@@ -206,7 +219,9 @@ private fun MushroomsPage(store: LibraryStore, tools: PageTools, ctx: PageContex
     val context = LocalContext.current
     val res = LocalResources.current
     val scope = rememberCoroutineScope()
-    val spots = store.library.mushrooms
+    var query by rememberQuery()
+    val all = store.library.mushrooms
+    val spots = all.matching(query) { it.name }
     PageHeader(
         HeaderSpec(
             R.plurals.count_mushrooms,
@@ -229,7 +244,8 @@ private fun MushroomsPage(store: LibraryStore, tools: PageTools, ctx: PageContex
                     val message = res.getQuantityString(R.plurals.added_places_count, chosen.size, chosen.size)
                     scope.launch { tools.snackbar.showSnackbar(message) }
                 }
-            )
+            ),
+            SearchBox(query, all.size) { query = it }
         ) { MushroomImportButton(store, tools.snackbar) },
         ctx
     )
@@ -238,9 +254,10 @@ private fun MushroomsPage(store: LibraryStore, tools: PageTools, ctx: PageContex
         ctx.sorting.center,
         ctx.loaders.place,
         onRename = { ctx.onDialog(Dialog.RenameMushroom(it)) },
-        onSetTimer = { ctx.onDialog(Dialog.MushroomTimer(it)) }
+        onSetTimer = { ctx.onDialog(Dialog.MushroomTimer(it)) },
+        query = query
     )
-    MushroomsList(store, tools.undo, ctx.selection, config)
+    FilteredList(spots.isEmpty(), query) { MushroomsList(store, tools.undo, ctx.selection, config) }
 }
 
 /** 多選中顯示選取列，否則顯示數量列。 */
@@ -249,11 +266,16 @@ private fun PageHeader(spec: HeaderSpec, ctx: PageContext) {
     if (ctx.selection.active) SelectionBar(spec, ctx) else CountBar(spec)
 }
 
-/** 清單上方的一列：左邊小字顯示數量（清單為空時不顯示），右邊放排序與這頁的動作按鈕。 */
+/**
+ * 清單上方的一列：左邊小字顯示數量（清單為空時不顯示），右邊放搜尋、這頁的動作按鈕與排序；
+ * 搜尋開啟時下方多一列輸入框。
+ */
 @Composable
 private fun CountBar(spec: HeaderSpec) {
     val count = spec.ids.size
-    if (count == 0 && spec.action == null) return
+    val search = spec.search
+    val searching = search?.query != null
+    if (count == 0 && spec.action == null && !searching) return
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -264,9 +286,15 @@ private fun CountBar(spec: HeaderSpec) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
+        if (search != null && !searching && search.total >= SEARCH_MIN_ITEMS) {
+            IconButton(onClick = { search.onChange("") }) {
+                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search_names))
+            }
+        }
         spec.action?.invoke()
         if (count > 1) SortMenu(spec.sort)
     }
+    if (search != null && searching) SearchField(search)
 }
 
 /** 多選時的選取列：取消、已選數量、全選、（部分頁面）加入喜好、刪除。 */

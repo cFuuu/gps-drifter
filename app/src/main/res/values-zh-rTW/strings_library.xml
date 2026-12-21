@@ -16,11 +16,19 @@
     <string name="empty_recents">尚無最近使用紀錄\n開始模擬過的地點與路線會顯示在這裡</string>
     <string name="recent_route_loop">%1$d 個點 · 循環</string>
     <string name="recent_route_ping_pong">%1$d 個點 · 來回</string>
+    <!-- 收藏頁卡片第二行；路線長度為路徑點間直線距離 -->
+    <string name="route_card_loop">%1$d 個點 · 循環 · 約 %2$s</string>
+    <string name="route_card_ping_pong">%1$d 個點 · 來回 · 約 %2$s</string>
+    <string name="place_distance">距離地圖中心 %1$s</string>
+    <string name="search_names">搜尋名稱</string>
+    <string name="search_close">關閉搜尋</string>
+    <string name="search_no_match">找不到符合的項目</string>
     <string name="add_to_favorites">加入收藏</string>
     <string name="more_options">更多選項</string>
     <string name="deleted_item">已刪除「%1$s」</string>
     <string name="undo">復原</string>
     <string name="promoted_place_name">地點 %1$s</string>
+    <string name="saved_route_name">路線 %1$s</string>
     <string name="add_to_places">加入喜好地點</string>
     <string name="select_all">全選</string>
     <string name="cancel_selection">取消選取</string>

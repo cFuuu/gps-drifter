@@ -64,7 +64,6 @@
     <string name="saved_routes">路線</string>
     <string name="empty_places">尚無喜好地點\n可在地圖點擊「收藏此點」或按右下角新增</string>
     <string name="empty_routes">尚無已存路線\n在地圖新增路徑點後，點擊「儲存路線」</string>
-    <string name="route_points">%1$d 個點</string>
     <string name="add_place">新增地點</string>
     <string name="name_prompt">名稱</string>
     <string name="latitude">緯度</string>

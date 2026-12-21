@@ -77,6 +77,7 @@ import io.github.cfuuu.gpsdrifter.ui.NameDialog
 import io.github.cfuuu.gpsdrifter.ui.library.TAB_MUSHROOMS
 import io.github.cfuuu.gpsdrifter.ui.library.TAB_PLACES
 import io.github.cfuuu.gpsdrifter.ui.library.TAB_ROUTES
+import io.github.cfuuu.gpsdrifter.ui.library.formatTime
 import io.github.cfuuu.gpsdrifter.ui.state.DriftMode
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 import io.github.cfuuu.gpsdrifter.ui.state.SpecBuilder
@@ -451,7 +452,11 @@ private fun SaveDialog(
     var asMushroom by rememberSaveable { mutableStateOf(false) }
     NameDialog(
         title = stringResource(if (target == SaveTarget.PLACE) R.string.save_place else R.string.save_route),
-        initial = "",
+        // 預設名稱「地點／路線 MM/dd HH:mm」，可直接確定或改掉。
+        initial = stringResource(
+            if (target == SaveTarget.PLACE) R.string.promoted_place_name else R.string.saved_route_name,
+            remember { formatTime(System.currentTimeMillis()) }
+        ),
         onConfirm = { name ->
             // 沒有中心點或路徑點不足時沒有存到任何東西，也就不顯示提示。
             val page = when (target) {

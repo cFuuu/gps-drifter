@@ -65,7 +65,6 @@
     <string name="saved_routes">Routes</string>
     <string name="empty_places">No saved places yet\nTap \"Save place\" on the map or the + button to add one</string>
     <string name="empty_routes">No saved routes yet\nAdd waypoints on the map, then tap \"Save route\"</string>
-    <string name="route_points">Points: %1$d</string>
     <string name="add_place">Add place</string>
     <string name="name_prompt">Name</string>
     <string name="latitude">Latitude</string>

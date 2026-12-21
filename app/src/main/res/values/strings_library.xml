@@ -20,11 +20,19 @@
     <string name="empty_recents">No recent items yet\nPlaces and routes you start will show up here</string>
     <string name="recent_route_loop">Points: %1$d · Loop</string>
     <string name="recent_route_ping_pong">Points: %1$d · Back and forth</string>
+    <!-- Second line of library cards; route length is straight-line between points -->
+    <string name="route_card_loop">Points: %1$d · Loop · about %2$s</string>
+    <string name="route_card_ping_pong">Points: %1$d · Back and forth · about %2$s</string>
+    <string name="place_distance">%1$s from map center</string>
+    <string name="search_names">Search names</string>
+    <string name="search_close">Close search</string>
+    <string name="search_no_match">No matching items</string>
     <string name="add_to_favorites">Add to favorites</string>
     <string name="more_options">More options</string>
     <string name="deleted_item">Deleted \"%1$s\"</string>
     <string name="undo">Undo</string>
     <string name="promoted_place_name">Place %1$s</string>
+    <string name="saved_route_name">Route %1$s</string>
     <string name="add_to_places">Add to places</string>
     <string name="select_all">Select all</string>
     <string name="cancel_selection">Cancel selection</string>

@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.Card
@@ -34,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,23 +53,26 @@ import io.github.cfuuu.gpsdrifter.data.library.restoreRecent
 import io.github.cfuuu.gpsdrifter.data.library.restoreRoute
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
+import io.github.cfuuu.gpsdrifter.ui.map.ModeIcons
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 // 清單上方已有數量列（ListHeader），頂端只留一點間距。
 private val LIST_PADDING = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp)
+private val EMPTY_ICON_SIZE = 48.dp
 
 /** 多選狀態：有選取的項目就是多選中，此時點卡片改為切換選取。長按卡片開始多選。 */
 internal class Selection(val ids: Set<Long>, val onToggle: (Long) -> Unit, val onStart: (Long) -> Unit) {
     val active: Boolean get() = ids.isNotEmpty()
 }
 
-/** 地點卡片的動作。 */
+/** 地點卡片的動作；[center] 為計算「距離地圖中心」的基準，null 時改顯示座標。 */
 internal class PlaceCallbacks(
     val onLoad: (FavoritePlace) -> Unit,
     val onRename: (FavoritePlace) -> Unit,
-    val onExport: (FavoritePlace) -> Unit
+    val onExport: (FavoritePlace) -> Unit,
+    val center: GeoPoint? = null
 )
 
 /** 路線卡片的動作。 */
@@ -79,8 +85,14 @@ internal class RouteCallbacks(
 /** 最近使用卡片的動作。 */
 internal class RecentCallbacks(val onLoad: (RecentItem) -> Unit, val onPromote: (RecentItem) -> Unit)
 
-/** 一張卡片的內容與點擊（非多選時）。 */
-internal class EntryContent(val id: Long, val title: String, val subtitle: String, val onClick: () -> Unit)
+/** 一張卡片的內容與點擊（非多選時）；[icon] 為左側的類型圖示（地點、循環、來回）。 */
+internal class EntryContent(
+    val id: Long,
+    val title: String,
+    val subtitle: String,
+    val icon: ImageVector? = null,
+    val onClick: () -> Unit
+)
 
 @Composable
 internal fun PlacesList(
@@ -90,9 +102,11 @@ internal fun PlacesList(
     selection: Selection,
     callbacks: PlaceCallbacks
 ) {
-    CardList(items, R.string.empty_places, { it.id }) { place ->
+    CardList(items, R.string.empty_places, { it.id }, PlaceIcon) { place ->
         EntryCard(
-            EntryContent(place.id, place.name, formatPoint(place.point)) { callbacks.onLoad(place) },
+            EntryContent(place.id, place.name, placeSubtitle(place.point, callbacks.center), PlaceIcon) {
+                callbacks.onLoad(place)
+            },
             listOf(
                 MenuAction(R.string.rename) { callbacks.onRename(place) },
                 MenuAction(R.string.gpx_export) { callbacks.onExport(place) },
@@ -115,10 +129,9 @@ internal fun RoutesList(
     selection: Selection,
     callbacks: RouteCallbacks
 ) {
-    CardList(items, R.string.empty_routes, { it.id }) { route ->
-        val subtitle = stringResource(R.string.route_points, route.waypoints.size)
+    CardList(items, R.string.empty_routes, { it.id }, ModeIcons.Loop) { route ->
         EntryCard(
-            EntryContent(route.id, route.name, subtitle) { callbacks.onLoad(route) },
+            EntryContent(route.id, route.name, routeSubtitle(route), route.patrol.icon()) { callbacks.onLoad(route) },
             listOf(
                 MenuAction(R.string.rename) { callbacks.onRename(route) },
                 MenuAction(R.string.gpx_export) { callbacks.onExport(route) },
@@ -141,10 +154,11 @@ internal fun RecentsList(
     selection: Selection,
     callbacks: RecentCallbacks
 ) {
-    CardList(items, R.string.empty_recents, { it.id }) { recent ->
+    CardList(items, R.string.empty_recents, { it.id }, Icons.Filled.History) { recent ->
         val title = recentTitle(recent)
+        val icon = recent.patrol?.icon() ?: PlaceIcon
         EntryCard(
-            EntryContent(recent.id, title, formatTime(recent.atMs)) { callbacks.onLoad(recent) },
+            EntryContent(recent.id, title, formatTime(recent.atMs), icon) { callbacks.onLoad(recent) },
             listOf(
                 MenuAction(R.string.add_to_favorites) { callbacks.onPromote(recent) },
                 MenuAction(R.string.delete, danger = true) {
@@ -177,12 +191,31 @@ internal fun promotedName(res: Resources, recent: RecentItem): String {
 
 internal fun formatPoint(point: GeoPoint): String = "%.5f, %.5f".format(Locale.US, point.latitude, point.longitude)
 
-private fun formatTime(atMs: Long): String = SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date(atMs))
+internal fun formatTime(atMs: Long): String = SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date(atMs))
 
+/** 清單；沒有項目時置中顯示 [emptyIcon]（有的話）與 [emptyRes] 的說明。 */
 @Composable
-internal fun <T> CardList(items: List<T>, emptyRes: Int, key: (T) -> Any, content: @Composable (T) -> Unit) {
+internal fun <T> CardList(
+    items: List<T>,
+    emptyRes: Int,
+    key: (T) -> Any,
+    emptyIcon: ImageVector? = null,
+    content: @Composable (T) -> Unit
+) {
     if (items.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            emptyIcon?.let {
+                Icon(
+                    it,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(EMPTY_ICON_SIZE)
+                )
+            }
             Text(stringResource(emptyRes), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
         }
         return
@@ -218,12 +251,15 @@ internal fun EntryCard(content: EntryContent, actions: List<MenuAction>, selecti
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            // 多選中左側顯示勾選圈，平常顯示類型圖示。
             if (selecting) {
                 Icon(
                     if (selected) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
                     contentDescription = null,
                     tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                 )
+            } else {
+                content.icon?.let { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
             }
             Column(
                 modifier = Modifier.weight(1f).padding(vertical = 8.dp),

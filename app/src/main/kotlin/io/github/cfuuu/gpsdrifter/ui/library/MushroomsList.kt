@@ -47,13 +47,14 @@ private val IMPORT_MIME_TYPES = arrayOf("text/*", "application/csv", "applicatio
 private const val TICK_MS = 1_000L
 private const val MAX_IMPORT_CHARS = 1_000_000
 
-/** 蘑菇清單的排序方式與卡片動作。 */
+/** 蘑菇清單的排序方式、卡片動作與名稱搜尋字（[query] 空白代表不過濾）。 */
 internal class MushroomListConfig(
     val sort: MushroomSort,
     val center: GeoPoint?,
     val onLoad: (FavoritePlace) -> Unit,
     val onRename: (MushroomSpot) -> Unit,
-    val onSetTimer: (MushroomSpot) -> Unit
+    val onSetTimer: (MushroomSpot) -> Unit,
+    val query: String? = null
 )
 
 /** 蘑菇點清單：點一下載入地圖；選單可標記已打（開始重生倒數）、重新命名、刪除。 */
@@ -70,7 +71,8 @@ internal fun MushroomsList(store: LibraryStore, undo: UndoNotifier, selection: S
             delay(TICK_MS)
         }
     }
-    val spots = LibrarySort.mushrooms(all, config.sort, config.center, RespawnClock(respawnMs, now))
+    val shown = all.matching(config.query) { it.name }
+    val spots = LibrarySort.mushrooms(shown, config.sort, config.center, RespawnClock(respawnMs, now))
     CardList(spots, R.string.empty_mushrooms, { it.id }) { spot ->
         val phase = MushroomTimeline.phase(spot.clearedAtMs, respawnMs, now)
         val status = statusText(spot, phase, respawnMs, now)
