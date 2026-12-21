@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -93,6 +94,9 @@ private const val KMH_PER_MPS = 3.6
 /** 模擬剛停止時系統可能還回報模擬位置，等一下再量真實位置。 */
 private const val REAL_LOCATION_DELAY_MS = 3_000L
 private const val REAL_LOCATION_TIMEOUT_MS = 4_000L
+
+/** 回到真實位置按鈕的紅色（深淺色主題共用，配白色圖示）；不用主題的 error 色，避免和錯誤訊息混在一起。 */
+private const val REAL_LOCATION_RED = 0xFFD93025
 
 /** The map tab: full-screen map, search, layer and location buttons, and a collapsible control card. */
 @Composable
@@ -378,11 +382,11 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
                         SnackbarHost(snackbar, modifier = Modifier.padding(start = 8.dp))
                         if (running != null) FollowButton(vm)
-                        // 真實位置用中性底色，與藍色系的「跟隨模擬位置」區分。
+                        // 真實位置用紅底白圖示，與藍色系的「跟隨模擬位置」區分。
                         SmallFloatingActionButton(
                             onClick = ::onMyLocationClicked,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface
+                            containerColor = Color(REAL_LOCATION_RED),
+                            contentColor = Color.White
                         ) {
                             Icon(Icons.Filled.MyLocation, contentDescription = stringResource(R.string.my_location))
                         }
