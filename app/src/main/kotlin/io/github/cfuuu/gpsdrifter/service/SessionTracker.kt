@@ -8,6 +8,7 @@ import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.LocationSample
 import io.github.cfuuu.gpsdrifter.simulation.PausableDrift
 import io.github.cfuuu.gpsdrifter.simulation.routeEngine
+import kotlin.math.roundToLong
 
 /** 一次模擬的進度統計（距離、圈數）、冷卻時間用的最後位置紀錄，以及種花分析用的軌跡。 */
 internal class SessionTracker(private val cooldown: CooldownStore, private val track: TrackLog) {
@@ -50,7 +51,10 @@ internal class SessionTracker(private val cooldown: CooldownStore, private val t
             speedMetersPerSecond = if (current.isPaused) 0.0 else sample.speedMetersPerSecond,
             lap = lap,
             maxLaps = maxLaps,
-            finished = route?.isFinished == true
+            finished = route?.isFinished == true,
+            lapFraction = route?.let { (1 - it.lapMetersLeft / it.lapLengthMeters).toFloat() } ?: 0f,
+            lapMetersLeft = route?.lapMetersLeft ?: 0.0,
+            secondsLeft = route?.secondsLeft?.roundToLong()
         )
     }
 

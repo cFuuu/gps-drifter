@@ -3,10 +3,7 @@ package io.github.cfuuu.gpsdrifter.ui.map
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -14,12 +11,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,31 +23,13 @@ import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 
 private const val KMH_TO_MPS = 3.6
 
-/** 路線模式的面板：路徑點、直線或沿道路、全長與一圈時間，以及進階選項。 */
+/** 路徑點怎麼連接：規劃狀態與一圈長度、直線或沿道路、規劃失敗時重試。 */
 @Composable
-internal fun RouteSection(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
-    var optionsOpen by rememberSaveable { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        RouteSetup(vm, settings, editable) {
-            OptionsToggle(optionsOpen) { optionsOpen = !optionsOpen }
-        }
-        // 進階選項在模擬中也可以改，會即時送給執行中的模擬。
-        if (optionsOpen) RouteOptionsSection(vm, enabled = true)
-    }
-}
-
-/** 路徑點怎麼連接：規劃狀態與一圈長度、直線或沿道路、規劃失敗時重試；[trailing] 放在按鈕列尾端。 */
-@Composable
-internal fun RouteSetup(
-    vm: DriftViewModel,
-    settings: SettingsStore,
-    editable: Boolean,
-    trailing: @Composable () -> Unit = {}
-) {
+internal fun RouteSetup(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // 點數已在收合時的摘要裡，這裡不再重複。
         PlanStatus(vm, settings.routePlanning)
-        RouteButtons(vm, settings, editable, trailing)
+        RouteButtons(vm, settings, editable)
         if (vm.planFailed) {
             Text(stringResource(R.string.route_plan_failed), color = MaterialTheme.colorScheme.error)
         }
@@ -63,12 +37,7 @@ internal fun RouteSetup(
 }
 
 @Composable
-private fun RouteButtons(
-    vm: DriftViewModel,
-    settings: SettingsStore,
-    editable: Boolean,
-    trailing: @Composable () -> Unit
-) {
+private fun RouteButtons(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         StraightToggle(vm, settings, editable)
         val profile = settings.routePlanning.profile
@@ -77,19 +46,6 @@ private fun RouteButtons(
                 Text(stringResource(if (vm.planning) R.string.route_planning else R.string.route_plan_retry))
             }
         }
-        Spacer(Modifier.weight(1f))
-        trailing()
-    }
-}
-
-@Composable
-private fun OptionsToggle(open: Boolean, onToggle: () -> Unit) {
-    TextButton(onClick = onToggle) {
-        Text(stringResource(R.string.route_options))
-        Icon(
-            if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-            contentDescription = null
-        )
     }
 }
 

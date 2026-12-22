@@ -9,14 +9,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -44,12 +47,16 @@ internal class ControlActions(
 )
 
 private const val MAX_RADIUS_METERS = 1000.0
-private const val MAX_SPEED_KMH = 80.0
+internal const val MIN_SPEED_KMH = 1.0
+internal const val MAX_SPEED_KMH = 80.0
 private const val RADIUS_NEAR = 50.0
 private const val RADIUS_MID = 200.0
 private const val RADIUS_FAR = 500.0
 
-/** 地圖下方的控制面板：準備中收合只有一列（見 [ReadyBar]），展開後以分頁顯示細項；模擬中顯示狀態與操作。 */
+/**
+ * 地圖下方的控制面板：準備中收合只有一列（見 [ReadyBar]），展開後以分頁顯示細項；
+ * 模擬中是儀表：收合為一列，半開有主要數據與調速，全開再加上路線選項等細項。
+ */
 @Composable
 internal fun ControlCard(
     vm: DriftViewModel,
@@ -65,13 +72,12 @@ internal fun ControlCard(
     DriftSheet(
         state = actions.sheet,
         overlay = actions.overlay,
-        header = { if (running != null) CardHeader(vm, editable = false, actions.sheet) },
         footer = {
             Column(modifier = Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusArea(status = status, message = message)
                 if (running != null) {
-                    RouteEditHint(vm, running)
-                    ActionRow(vm, running, actions)
+                    (routeEditHint(vm, running) ?: runningNote(running))?.let { StatusNote(it) }
+                    ActionRow(vm, running, actions, compact = !actions.sheet.showsBody)
                 } else {
                     if (check?.isCoolingDown == true) {
                         AutoStartSwitch(vm.autoStartAfterCooldown) { vm.autoStartAfterCooldown = it }
@@ -81,8 +87,11 @@ internal fun ControlCard(
             }
         },
         body = {
+            // 不是全開時一律從頂端看起，收回半開才不會停在捲到一半的地方。
+            val scroll = rememberScrollState()
+            LaunchedEffect(actions.sheet.level) { if (actions.sheet.level != SheetLevel.FULL) scroll.scrollTo(0) }
             // 外層負責捲動；內層量出內容的實際高度，面板展開時就貼合內容、不留空白。
-            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(modifier = Modifier.weight(1f).verticalScroll(scroll)) {
                 Column(
                     modifier = Modifier
                         .padding(bottom = 8.dp)
@@ -90,7 +99,7 @@ internal fun ControlCard(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (running != null) {
-                        RunningBody(vm, settings, running)
+                        RunningBody(vm, settings, running, actions.sheet)
                     } else {
                         ReadyTabs(vm, settings)
                         check?.let { CooldownInfo(it) }
@@ -110,29 +119,21 @@ private fun readyCooldown(vm: DriftViewModel, settings: SettingsStore): Cooldown
     return if (settings.cooldownEnabled) rememberCooldownCheck(store, target) else null
 }
 
-/** 模擬中也能調速度（MapScreen 會把新速度送給服務），但不切換路線規劃方式；路徑點在暫停中才可以編輯。 */
-@Composable
-private fun RunningBody(vm: DriftViewModel, settings: SettingsStore, running: MockLocationStatus.Running) {
-    SpeedSection(vm, settings, usesSpeed(vm), changesPlanning = false)
-    HorizontalDivider()
-    when (vm.mode) {
-        DriftMode.AROUND -> AroundSection(vm, editable = false)
-        DriftMode.JOYSTICK -> JoystickSection()
-        else -> RouteSection(vm, settings, editable = running.paused)
-    }
-}
-
 /** 面板訊息中屬於正常進度提示（不是錯誤）的字串。 */
 private val INFO_MESSAGES = setOf(R.string.start_after_planning, R.string.route_apply_wait)
 
 private fun MockLocationStatus.isProblem() =
     this is MockLocationStatus.NeedsMockApp || this is MockLocationStatus.Failed
 
-/** 開始模擬時收合成 PEEK，停止後維持使用者拉到的位置；PEEK 放不下錯誤訊息與引導按鈕，出現時自動升到 HALF。 */
+/** 開始模擬時半開成標準儀表，停止後收回一列；PEEK 放不下錯誤訊息與引導按鈕，出現時自動升到 HALF。 */
 @Composable
 private fun SheetAutoLevel(sheet: SheetState, running: Boolean, needsAttention: Boolean) {
     val scope = rememberCoroutineScope()
-    LaunchedEffect(running) { if (running) sheet.settle(SheetLevel.PEEK, scope) }
+    var wasRunning by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(running) {
+        if (running != wasRunning) sheet.settle(if (running) SheetLevel.HALF else SheetLevel.PEEK, scope)
+        wasRunning = running
+    }
     LaunchedEffect(needsAttention) {
         if (needsAttention && sheet.level == SheetLevel.PEEK) sheet.settle(SheetLevel.HALF, scope)
     }
@@ -159,7 +160,7 @@ internal fun SpeedSection(vm: DriftViewModel, settings: SettingsStore, editable:
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TransportRow(vm, settings, editable, changesPlanning)
         ValueRow(R.string.speed_label, stringResource(R.string.speed_value, vm.speedKmh))
-        LabeledSlider(vm.speedKmh, 1.0..MAX_SPEED_KMH, editable) { vm.speedKmh = it }
+        LabeledSlider(vm.speedKmh, MIN_SPEED_KMH..MAX_SPEED_KMH, editable) { vm.speedKmh = it }
     }
 }
 
@@ -172,7 +173,6 @@ private fun StatusArea(status: MockLocationStatus, message: Int?) {
         Text(stringResource(it), color = color)
     }
     when (status) {
-        is MockLocationStatus.Running -> RunningInfo(status)
         is MockLocationStatus.Holding -> Text(
             stringResource(R.string.holding_hint),
             style = MaterialTheme.typography.bodySmall
@@ -187,7 +187,7 @@ private fun StatusArea(status: MockLocationStatus, message: Int?) {
             stringResource(R.string.error_generic, status.message ?: "-"),
             color = MaterialTheme.colorScheme.error
         )
-        MockLocationStatus.Stopped -> Unit
+        is MockLocationStatus.Running, MockLocationStatus.Stopped -> Unit
     }
 }
 

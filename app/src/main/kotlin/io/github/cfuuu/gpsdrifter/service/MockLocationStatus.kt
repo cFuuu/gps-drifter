@@ -44,7 +44,13 @@ sealed interface MockLocationStatus {
         /** 設定的圈數；0 代表不限。 */
         val maxLaps: Int = 0,
         /** 設定的圈數已跑完，位置停在終點。 */
-        val finished: Boolean = false
+        val finished: Boolean = false,
+        /** 這一圈已走的比例（0–1）；不是路線時為 0。 */
+        val lapFraction: Float = 0f,
+        /** 這一圈還有多遠（公尺）。 */
+        val lapMetersLeft: Double = 0.0,
+        /** 估計還要幾秒跑完設定的圈數；無法估計（不限圈數、等待繼續、原路返回）時為 null。 */
+        val secondsLeft: Long? = null
     )
 
     /** 已停止模擬，但位置停留在最後的模擬點持續送出，直到使用者選擇回到真實位置。 */

@@ -1,6 +1,7 @@
 package io.github.cfuuu.gpsdrifter.simulation
 
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.random.Random
 
@@ -154,6 +155,23 @@ class RoutePatrolDrift(
     /** 設定了圈數且已跑完。 */
     val isFinished: Boolean
         get() = maxLaps > 0 && traveled >= maxLaps * lapLengthMeters - EPS
+
+    /** 這一圈還有多遠（公尺）；圈數跑完時為 0。 */
+    val lapMetersLeft: Double
+        get() = if (isFinished) 0.0 else (lapStart + lapLengthMeters - traveled).coerceAtLeast(0.0)
+
+    /**
+     * 估計還要幾秒跑完設定的圈數：剩餘距離除以設定速度，加上途中各停留點的停留秒數。
+     * 不限圈數、抵達後要等「繼續」或正在原路返回時無法估計，回傳 null。
+     */
+    val secondsLeft: Double?
+        get() {
+            if (maxLaps == 0 || options.waitAtStops || isReturning) return null
+            if (isFinished) return 0.0
+            val end = maxLaps * lapLengthMeters
+            val stopsAhead = stops.sumOf { passesBetween(it.offset, lapLengthMeters, traveled, end) }
+            return (end - traveled) / baseSpeed + dwellLeft + stopsAhead * options.dwellSeconds
+        }
 
     /**
      * 模擬中換成新的選項；停留點維持開始時的設定。
@@ -311,6 +329,13 @@ class RoutePatrolDrift(
             cumulative[from]
         }
     }
+}
+
+/** 每 [period] 重複一次、位於 [offset] 的停留點，在 [from]、[to] 之間（兩端都不含）會經過幾次。 */
+private fun passesBetween(offset: Double, period: Double, from: Double, to: Double): Int {
+    val passed = floor((from - offset) / period + EPS).toInt()
+    val last = ceil((to - offset) / period - EPS).toInt() - 1
+    return (last - passed).coerceAtLeast(0)
 }
 
 private const val MAX_VARIATION = 0.9

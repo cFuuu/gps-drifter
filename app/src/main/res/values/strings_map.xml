@@ -52,7 +52,6 @@
     <string name="plan_straight">Straight</string>
     <string name="route_plan_retry">Plan again</string>
     <string name="route_summary">One lap %1$s, about %2$s</string>
-    <string name="route_options">More options</string>
     <string name="option_laps">Laps (back and forth counts as one)</string>
     <string name="option_variation">Speed variation</string>
     <string name="option_dwell">Pause at each waypoint (seconds)</string>
