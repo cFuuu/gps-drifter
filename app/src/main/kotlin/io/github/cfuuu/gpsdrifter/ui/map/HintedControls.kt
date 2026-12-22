@@ -2,9 +2,13 @@ package io.github.cfuuu.gpsdrifter.ui.map
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -12,9 +16,11 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.coroutines.launch
 
 /** 長按會顯示 [text] 的提示框；同時讓純圖示的控制項有名稱可讀。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,5 +70,22 @@ internal fun IconChoiceChip(
 internal fun HintedIconButton(label: String, icon: ImageVector, enabled: Boolean = true, onClick: () -> Unit) {
     Hint(label) {
         OutlinedIconButton(onClick = onClick, enabled = enabled) { Icon(icon, contentDescription = label) }
+    }
+}
+
+/** ⓘ 圖示：點一下顯示 [text] 的說明，平常不佔版面。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun InfoHint(text: String) {
+    val state = rememberTooltipState(isPersistent = true)
+    val scope = rememberCoroutineScope()
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip { Text(text) } },
+        state = state
+    ) {
+        IconButton(onClick = { scope.launch { state.show() } }) {
+            Icon(Icons.Outlined.Info, contentDescription = text, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
