@@ -37,6 +37,18 @@ class DriftViewModel : ViewModel() {
             modeState = value
             discardRoad()
         }
+    private var modeRestored = false
+
+    /**
+     * App 開啟時沿用上次的模式。只在第一次呼叫時生效，畫面重建（例如旋轉）不會蓋掉使用者之後的選擇；
+     * 沒存過或名稱無法辨識時維持預設。
+     */
+    fun restoreLastMode(savedName: String?) {
+        if (modeRestored) return
+        modeRestored = true
+        DriftMode.entries.firstOrNull { it.name == savedName }?.let { mode = it }
+    }
+
     var center by mutableStateOf<GeoPoint?>(null)
     var radiusMeters by mutableDoubleStateOf(50.0)
 

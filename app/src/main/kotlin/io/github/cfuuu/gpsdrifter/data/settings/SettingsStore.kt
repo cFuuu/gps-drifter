@@ -34,6 +34,11 @@ class SettingsStore(context: Context) {
     var themeMode by mutableStateOf(enumPref("theme_mode", ThemeMode.SYSTEM))
         private set
 
+    /** 上次使用的模式名稱，App 重開後沿用；還沒存過時為 null。 */
+    var lastModeName: String?
+        get() = prefs.getString("drift_mode", null)
+        set(value) = prefs.edit { putString("drift_mode", value) }
+
     /** Last map view, so the app reopens where the user left off (those tiles are already cached). */
     fun savedCamera(): Pair<io.github.cfuuu.gpsdrifter.simulation.GeoPoint, Double>? {
         if (!prefs.contains("cam_lat")) return null

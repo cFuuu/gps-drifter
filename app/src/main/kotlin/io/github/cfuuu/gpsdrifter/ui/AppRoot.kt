@@ -16,12 +16,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -57,6 +59,7 @@ fun AppRoot(vm: DriftViewModel) {
     val settings = remember { SettingsStore(context) }
     val library = remember { LibraryStore(context) }
     ReloadOnResume(library)
+    RememberMode(vm, settings)
     var tab by rememberSaveable { mutableStateOf(Tab.MAP) }
 
     // 收藏頁開啟時的分頁：從底部列進入是地點，地圖儲存後按「查看」則是剛存的那一類。
@@ -128,6 +131,12 @@ private fun favoritesLoaders(vm: DriftViewModel, onLoaded: () -> Unit) = PageLoa
         onLoaded()
     }
 )
+
+/** 模式一有變動（切換、載入喜好點、還原執行中的路線）就記下來，下次開啟時由 MainActivity 還原。 */
+@Composable
+private fun RememberMode(vm: DriftViewModel, settings: SettingsStore) {
+    LaunchedEffect(vm) { snapshotFlow { vm.mode }.collect { settings.lastModeName = it.name } }
+}
 
 /** 在背景時服務可能改過蘑菇點（懸浮窗記錄），回到前景時重新讀取。 */
 @Composable
