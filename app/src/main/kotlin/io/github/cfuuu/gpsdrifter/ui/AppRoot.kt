@@ -13,10 +13,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -24,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
@@ -32,12 +36,16 @@ import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
 import io.github.cfuuu.gpsdrifter.ui.library.FavoritesScreen
 import io.github.cfuuu.gpsdrifter.ui.library.PageLoaders
 import io.github.cfuuu.gpsdrifter.ui.library.TAB_PLACES
+import io.github.cfuuu.gpsdrifter.ui.map.LocalControlsHidden
 import io.github.cfuuu.gpsdrifter.ui.map.LocalOpenFavorites
 import io.github.cfuuu.gpsdrifter.ui.map.MapScreen
+import io.github.cfuuu.gpsdrifter.ui.map.SheetLevel
+import io.github.cfuuu.gpsdrifter.ui.map.SheetState
 import io.github.cfuuu.gpsdrifter.ui.settings.SettingsScreen
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 import io.github.cfuuu.gpsdrifter.ui.theme.GpsDrifterTheme
 import io.github.cfuuu.gpsdrifter.ui.theme.isAppDark
+import kotlinx.coroutines.CoroutineScope
 
 private enum class Tab(val label: Int, val icon: ImageVector) {
     MAP(R.string.tab_map, Icons.Filled.Map),
@@ -56,12 +64,9 @@ fun AppRoot(vm: DriftViewModel) {
     val library = remember { LibraryStore(context) }
     ReloadOnResume(library)
     RememberMode(vm, settings)
-    var tab by rememberSaveable { mutableStateOf(Tab.MAP) }
+    val nav = rememberNavigation()
 
-    // 收藏頁開啟時的分頁：從底部列進入是地點，地圖儲存後按「查看」則是剛存的那一類。
-    var favoritesPage by rememberSaveable { mutableIntStateOf(TAB_PLACES) }
-
-    BackHandler(enabled = tab != Tab.MAP) { tab = Tab.MAP }
+    BackHandler(enabled = nav.tab != Tab.MAP, onBack = nav::back)
 
     val dark = isAppDark(settings.themeMode)
     GpsDrifterTheme(dark = dark) {
@@ -70,31 +75,25 @@ fun AppRoot(vm: DriftViewModel) {
             bottomBar = {
                 AppNavigationBar {
                     Tab.entries.forEach { t ->
-                        AppNavigationItem(t.icon, stringResource(t.label), selected = tab == t) {
-                            if (t == Tab.FAVORITES) favoritesPage = TAB_PLACES
-                            tab = t
+                        AppNavigationItem(t.icon, stringResource(t.label), selected = nav.tab == t) {
+                            nav.onTabClick(t)
                         }
                     }
                 }
             }
         ) { inner ->
             Box(modifier = Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
-                // 地圖頁儲存後按「查看」：切到收藏頁的對應分頁。
-                val openFavorites: (Int) -> Unit = { page ->
-                    favoritesPage = page
-                    tab = Tab.FAVORITES
-                }
-                CompositionLocalProvider(LocalOpenFavorites provides openFavorites) {
+                // 資料夾鈕或儲存後按「查看」：收藏面板半開在對應分頁。
+                val openFavorites: (Int) -> Unit = { nav.openFavorites(it, SheetLevel.HALF) }
+                CompositionLocalProvider(
+                    LocalOpenFavorites provides openFavorites,
+                    LocalControlsHidden provides (nav.tab == Tab.FAVORITES)
+                ) {
                     MapScreen(vm = vm, settings = settings, library = library, darkMap = dark)
                 }
-                when (tab) {
+                when (nav.tab) {
                     Tab.MAP -> Unit
-                    Tab.FAVORITES -> FavoritesScreen(
-                        store = library,
-                        loaders = favoritesLoaders(vm) { tab = Tab.MAP },
-                        defaultPoint = { settings.savedCamera()?.first },
-                        initialPage = favoritesPage
-                    )
+                    Tab.FAVORITES -> FavoritesPanel(nav, vm, settings, library, inner.calculateBottomPadding())
                     Tab.SETTINGS -> SettingsScreen(settings = settings)
                 }
             }
@@ -102,7 +101,80 @@ fun AppRoot(vm: DriftViewModel) {
     }
 }
 
-/** 點收藏頁的項目時載入到地圖，載入後呼叫 [onLoaded]（回到地圖頁）。 */
+/**
+ * 目前的分頁與收藏面板的開法。收藏是蓋在地圖上的面板：從底部列進入是地點、近全開；
+ * 資料夾鈕或「查看」是對應分頁、半開。每次開啟都是新的面板狀態（由 0 升起），關閉時先收到底再回到地圖。
+ */
+@Stable
+private class Navigation(private val saved: MutableState<Tab>, private val scope: CoroutineScope) {
+    val tab get() = saved.value
+    var favoritesPage by mutableIntStateOf(TAB_PLACES)
+        private set
+    var favoritesLevel by mutableStateOf(SheetLevel.FULL)
+        private set
+    var favoritesSheet by mutableStateOf(SheetState(SheetLevel.PEEK))
+        private set
+
+    fun onTabClick(target: Tab) {
+        when {
+            tab == Tab.FAVORITES && target == Tab.FAVORITES -> favoritesSheet.settle(SheetLevel.FULL, scope)
+            tab == Tab.FAVORITES && target == Tab.MAP -> closeFavorites()
+            target == Tab.FAVORITES -> openFavorites(TAB_PLACES, SheetLevel.FULL)
+            else -> saved.value = target
+        }
+    }
+
+    fun openFavorites(page: Int, level: SheetLevel) {
+        favoritesPage = page
+        favoritesLevel = level
+        favoritesSheet = SheetState(SheetLevel.PEEK)
+        saved.value = Tab.FAVORITES
+    }
+
+    /** 以動畫收起；收到底後由面板呼叫 [onFavoritesClosed]。 */
+    fun closeFavorites() = favoritesSheet.settle(SheetLevel.PEEK, scope)
+
+    fun onFavoritesClosed() {
+        saved.value = Tab.MAP
+    }
+
+    fun back() {
+        if (tab == Tab.FAVORITES) closeFavorites() else saved.value = Tab.MAP
+    }
+}
+
+@Composable
+private fun rememberNavigation(): Navigation {
+    val saved = rememberSaveable { mutableStateOf(Tab.MAP) }
+    val scope = rememberCoroutineScope()
+    return remember(saved, scope) { Navigation(saved, scope) }
+}
+
+@Composable
+private fun FavoritesPanel(
+    nav: Navigation,
+    vm: DriftViewModel,
+    settings: SettingsStore,
+    library: LibraryStore,
+    bottomInset: Dp
+) {
+    OverlayPanel(
+        state = nav.favoritesSheet,
+        openTo = nav.favoritesLevel,
+        bottomInset = bottomInset,
+        onClosed = nav::onFavoritesClosed
+    ) { dragArea ->
+        FavoritesScreen(
+            store = library,
+            loaders = favoritesLoaders(vm, nav::closeFavorites),
+            defaultPoint = { settings.savedCamera()?.first },
+            initialPage = nav.favoritesPage,
+            modifier = dragArea
+        )
+    }
+}
+
+/** 點收藏頁的項目時載入到地圖（鏡頭移到該處），載入後呼叫 [onLoaded]（收起面板）。 */
 private fun favoritesLoaders(vm: DriftViewModel, onLoaded: () -> Unit) = PageLoaders(
     place = {
         vm.loadPlace(it.point)

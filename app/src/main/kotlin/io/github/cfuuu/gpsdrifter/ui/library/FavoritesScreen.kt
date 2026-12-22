@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -22,7 +21,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,12 +62,13 @@ internal sealed interface Dialog {
 
 internal class MenuAction(val labelRes: Int, val danger: Boolean = false, val onClick: () -> Unit)
 
-/** 收藏頁；[loaders] 為點清單項目時載入到地圖的動作。 */
+/** 收藏頁內容（放在地圖上的面板裡）；[loaders] 為點清單項目時載入到地圖的動作；[modifier] 套在最外層（面板用它讓分頁列與空白處可拖曳）。 */
 @Composable
 internal fun FavoritesScreen(
     store: LibraryStore,
     defaultPoint: () -> GeoPoint?,
     loaders: PageLoaders,
+    modifier: Modifier = Modifier,
     initialPage: Int = TAB_PLACES
 ) {
     // 分頁狀態由 pager 保存（可左右滑動），分段按鈕與滑動同步；[initialPage] 供地圖儲存後「查看」直接開到對應分頁。
@@ -100,28 +99,26 @@ internal fun FavoritesScreen(
     )
     val showFab = hasFab(tab) && selected.isEmpty()
 
-    Surface(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-                FavoritesTabs(tab) { scope.launch { pager.animateScrollToPage(it) } }
-                HorizontalPager(
-                    state = pager,
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.Top,
-                    userScrollEnabled = selected.isEmpty()
-                ) { FavoritesPage(it, store, tools, ctx) }
-            }
-            if (showFab) {
-                FloatingActionButton(
-                    onClick = { adding = true },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-                ) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_place)) }
-            }
-            SnackbarHost(
-                hostState = snackbar,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (showFab) FAB_CLEARANCE else 0.dp)
-            )
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            FavoritesTabs(tab) { scope.launch { pager.animateScrollToPage(it) } }
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.Top,
+                userScrollEnabled = selected.isEmpty()
+            ) { FavoritesPage(it, store, tools, ctx) }
         }
+        if (showFab) {
+            FloatingActionButton(
+                onClick = { adding = true },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+            ) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_place)) }
+        }
+        SnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (showFab) FAB_CLEARANCE else 0.dp)
+        )
     }
 
     when (val target = dialog) {
