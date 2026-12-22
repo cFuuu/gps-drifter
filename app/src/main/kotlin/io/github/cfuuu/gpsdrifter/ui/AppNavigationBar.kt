@@ -1,6 +1,8 @@
 package io.github.cfuuu.gpsdrifter.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +22,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,10 +55,18 @@ internal fun AppNavigationBar(content: @Composable RowScope.() -> Unit) {
 @Composable
 internal fun RowScope.AppNavigationItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    // 按下的波紋只畫在選取底色上，比照 Google Maps，不填滿整格
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .weight(1f)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .selectable(
+                selected = selected,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick
+            )
             .heightIn(min = BAR_MIN_HEIGHT)
             .padding(top = 4.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
@@ -64,6 +76,7 @@ internal fun RowScope.AppNavigationItem(icon: ImageVector, label: String, select
             modifier = Modifier
                 .size(INDICATOR)
                 .clip(CircleShape)
+                .indication(interaction, ripple())
                 .background(if (selected) scheme.secondaryContainer else Color.Transparent),
             contentAlignment = Alignment.Center
         ) {
