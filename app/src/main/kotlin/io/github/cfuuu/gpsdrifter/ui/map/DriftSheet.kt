@@ -26,6 +26,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,6 +55,9 @@ enum class SheetLevel { PEEK, HALF, FULL }
 private val FALLBACK_PEEK_HEIGHT = 208.dp
 private val TOP_RESERVE = 80.dp
 private val FLOATING_GAP = 8.dp
+
+/** 浮動按鈕上方空間不足時，在這段距離內淡出。 */
+private val FLOATING_FADE = 24.dp
 private val BODY_GAP = 8.dp
 private val HANDLE_WIDTH = 36.dp
 private val HANDLE_AREA = 24.dp
@@ -148,15 +152,19 @@ class SheetState(initial: SheetLevel) {
 fun rememberSheetState(initial: SheetLevel): SheetState =
     rememberSaveable(saver = SheetState.Saver) { SheetState(initial) }
 
+/** 跟著面板上緣移動、畫在地圖上的元件：[floating] 浮動按鈕，[notice] 其上方的提示（Snackbar）。 */
+class SheetOverlay(val floating: @Composable () -> Unit, val notice: @Composable () -> Unit)
+
 /**
  * 蓋在地圖上的三段式面板：[header] 與握把可拖曳或點擊切換層級，[body] 可捲動並佔滿剩餘高度，[footer] 固定在底部
- * （收合時只剩標題與 footer）。[floating] 浮動按鈕固定在面板上緣右側，隨面板移動。
- * 面板以外的區域不攔截觸控，地圖手勢照常運作。
+ * （收合時只剩標題與 footer）。[floating] 浮動按鈕固定在面板上緣右側，隨面板移動；
+ * 面板拉高到上方放不下時淡出隱藏（不可點），以免被頂端的搜尋列蓋住。[notice]（Snackbar）放在浮動按鈕上方，
+ * 不跟著隱藏。面板以外的區域不攔截觸控，地圖手勢照常運作。
  */
 @Composable
 fun DriftSheet(
     state: SheetState,
-    floating: @Composable () -> Unit,
+    overlay: SheetOverlay,
     header: @Composable () -> Unit,
     footer: @Composable () -> Unit,
     body: @Composable ColumnScope.() -> Unit
@@ -175,12 +183,31 @@ fun DriftSheet(
         state.updateHeights(SheetHeights(peek, half, fullLevel))
         val sheetHeight: Dp = with(density) { state.heightPx.toDp() }
 
+        // 面板上緣到搜尋列下緣的空間放不下浮動按鈕時淡出；隱藏時不組合，按鈕也就點不到。
+        var floatingPx by remember { mutableFloatStateOf(0f) }
+        val spaceAbove = containerPx - state.heightPx - statusTop - with(density) { TOP_RESERVE.toPx() }
+        val floatingNeeded = floatingPx + with(density) { FLOATING_GAP.toPx() }
+        val floatingAlpha = ((spaceAbove - floatingNeeded) / with(density) { FLOATING_FADE.toPx() }).coerceIn(0f, 1f)
+        val floatingShown = floatingAlpha > 0f
+        if (floatingShown) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = sheetHeight + FLOATING_GAP, end = FLOATING_GAP)
+                    .onSizeChanged { floatingPx = it.height.toFloat() }
+                    .alpha(floatingAlpha)
+            ) {
+                overlay.floating()
+            }
+        }
+        val noticeBottom = sheetHeight + FLOATING_GAP +
+            if (floatingShown) with(density) { floatingPx.toDp() } + FLOATING_GAP else 0.dp
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(bottom = sheetHeight + FLOATING_GAP, end = FLOATING_GAP)
+                .padding(bottom = noticeBottom, start = FLOATING_GAP, end = FLOATING_GAP)
         ) {
-            floating()
+            overlay.notice()
         }
         SheetSurface(state, Modifier.align(Alignment.BottomCenter).height(sheetHeight), header, footer, body)
     }

@@ -409,21 +409,23 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                 onApplyRoute = { running?.let { message = applyRouteEdit(context, scope, vm, settings, it) } },
                 sheet = sheet,
                 onClearPoints = clearPoints,
-                floating = {
-                    // Snackbar 放在浮動按鈕上方，跟著面板上緣移動，不會被面板蓋住。
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
-                        SnackbarHost(snackbar, modifier = Modifier.padding(start = 8.dp))
-                        if (running != null) FollowButton(vm)
-                        // 真實位置用紅底白圖示，與藍色系的「跟隨模擬位置」區分。
-                        SmallFloatingActionButton(
-                            onClick = ::onMyLocationClicked,
-                            containerColor = Color(REAL_LOCATION_RED),
-                            contentColor = Color.White
-                        ) {
-                            Icon(Icons.Filled.MyLocation, contentDescription = stringResource(R.string.my_location))
+                // Snackbar 放在浮動按鈕上方，跟著面板上緣移動，不會被面板蓋住。
+                overlay = SheetOverlay(
+                    notice = { SnackbarHost(snackbar) },
+                    floating = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
+                            if (running != null) FollowButton(vm)
+                            // 真實位置用紅底白圖示，與藍色系的「跟隨模擬位置」區分。
+                            SmallFloatingActionButton(
+                                onClick = ::onMyLocationClicked,
+                                containerColor = Color(REAL_LOCATION_RED),
+                                contentColor = Color.White
+                            ) {
+                                Icon(Icons.Filled.MyLocation, contentDescription = stringResource(R.string.my_location))
+                            }
                         }
                     }
-                }
+                )
             )
         )
 
