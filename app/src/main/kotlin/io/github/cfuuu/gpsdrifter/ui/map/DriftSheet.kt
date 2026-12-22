@@ -152,12 +152,16 @@ class SheetState(initial: SheetLevel) {
 fun rememberSheetState(initial: SheetLevel): SheetState =
     rememberSaveable(saver = SheetState.Saver) { SheetState(initial) }
 
-/** 跟著面板上緣移動、畫在地圖上的元件：[floating] 浮動按鈕，[notice] 其上方的提示（Snackbar）。 */
-class SheetOverlay(val floating: @Composable () -> Unit, val notice: @Composable () -> Unit)
+/** 跟著面板上緣移動、畫在地圖上的元件：[start]、[end] 左右兩側的浮動按鈕，[notice] 其上方的提示（Snackbar）。 */
+class SheetOverlay(
+    val start: @Composable () -> Unit,
+    val end: @Composable () -> Unit,
+    val notice: @Composable () -> Unit
+)
 
 /**
  * 蓋在地圖上的三段式面板：[header] 與握把可拖曳或點擊切換層級，[body] 可捲動並佔滿剩餘高度，[footer] 固定在底部
- * （收合時只剩標題與 footer）。[floating] 浮動按鈕固定在面板上緣右側，隨面板移動；
+ * （收合時只剩標題與 footer）。浮動按鈕固定在面板上緣左右兩側，隨面板移動；
  * 面板拉高到上方放不下時淡出隱藏（不可點），以免被頂端的搜尋列蓋住。[notice]（Snackbar）放在浮動按鈕上方，
  * 不跟著隱藏。面板以外的區域不攔截觸控，地圖手勢照常運作。
  */
@@ -183,21 +187,23 @@ fun DriftSheet(
         state.updateHeights(SheetHeights(peek, half, fullLevel))
         val sheetHeight: Dp = with(density) { state.heightPx.toDp() }
 
-        // 面板上緣到搜尋列下緣的空間放不下浮動按鈕時淡出；隱藏時不組合，按鈕也就點不到。
-        var floatingPx by remember { mutableFloatStateOf(0f) }
+        // 面板上緣到搜尋列下緣的空間放不下浮動按鈕時，左右一起淡出；隱藏時不組合，按鈕也就點不到。
+        var startPx by remember { mutableFloatStateOf(0f) }
+        var endPx by remember { mutableFloatStateOf(0f) }
+        val floatingPx = maxOf(startPx, endPx)
         val spaceAbove = containerPx - state.heightPx - statusTop - with(density) { TOP_RESERVE.toPx() }
         val floatingNeeded = floatingPx + with(density) { FLOATING_GAP.toPx() }
         val floatingAlpha = ((spaceAbove - floatingNeeded) / with(density) { FLOATING_FADE.toPx() }).coerceIn(0f, 1f)
         val floatingShown = floatingAlpha > 0f
         if (floatingShown) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(bottom = sheetHeight + FLOATING_GAP, end = FLOATING_GAP)
-                    .onSizeChanged { floatingPx = it.height.toFloat() }
-                    .alpha(floatingAlpha)
-            ) {
-                overlay.floating()
+            val floating = Modifier
+                .padding(bottom = sheetHeight + FLOATING_GAP, start = FLOATING_GAP, end = FLOATING_GAP)
+                .alpha(floatingAlpha)
+            Box(Modifier.align(Alignment.BottomStart).then(floating).onSizeChanged { startPx = it.height.toFloat() }) {
+                overlay.start()
+            }
+            Box(Modifier.align(Alignment.BottomEnd).then(floating).onSizeChanged { endPx = it.height.toFloat() }) {
+                overlay.end()
             }
         }
         val noticeBottom = sheetHeight + FLOATING_GAP +
@@ -222,7 +228,13 @@ private fun SheetSurface(
     body: @Composable ColumnScope.() -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    // 收合時只看得到圖示、摘要與按鈕。
+    // 標題與底部都可以拖曳；準備中收合時幾乎只有底部那一列。
+    val drag = Modifier.draggable(
+        state = rememberDraggableState { state.dragBy(it) },
+        orientation = Orientation.Vertical,
+        onDragStopped = { state.settleFrom(it, scope) }
+    )
+    // 收合時只看得到標題與底部。
     val showBody = state.heightPx > state.peekPx + 1f
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -236,11 +248,7 @@ private fun SheetSurface(
                 modifier = Modifier
                     .wrapContentHeight(align = Alignment.Top, unbounded = true)
                     .onSizeChanged { state.headerPx = it.height.toFloat() }
-                    .draggable(
-                        state = rememberDraggableState { state.dragBy(it) },
-                        orientation = Orientation.Vertical,
-                        onDragStopped = { state.settleFrom(it, scope) }
-                    )
+                    .then(drag)
                     .clickable { state.cycle(scope) }
             ) {
                 DragHandle()
@@ -252,6 +260,7 @@ private fun SheetSurface(
                 modifier = Modifier
                     .wrapContentHeight(align = Alignment.Top, unbounded = true)
                     .onSizeChanged { state.footerPx = it.height.toFloat() }
+                    .then(drag)
             ) { footer() }
         }
     }

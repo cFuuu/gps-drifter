@@ -2,4 +2,15 @@
 <resources>
   <string name="hint_route_insert">Tap the route line to insert a point between two points; tap a numbered pin to remove it.</string>
   <string name="sheet_handle">Drag to resize the panel</string>
+  <string name="points_count_short">%1$d pts</string>
+  <string name="mode_switch">Change mode, now %1$s</string>
+  <string name="mode_selected">In use</string>
+  <string name="mode_around_short">Drift near one point</string>
+  <string name="mode_loop_short">Circle back to the start</string>
+  <string name="mode_ping_pong_short">Turn around at the end</string>
+  <string name="mode_joystick_short">Steer it yourself</string>
+  <string name="panel_tab_route">Route</string>
+  <string name="panel_tab_area">Area</string>
+  <string name="panel_tab_speed">Speed</string>
+  <string name="panel_tab_options">Options</string>
 </resources>

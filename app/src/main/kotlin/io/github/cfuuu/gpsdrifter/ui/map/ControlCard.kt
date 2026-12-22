@@ -26,6 +26,7 @@ import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
+import io.github.cfuuu.gpsdrifter.simulation.CooldownCheck
 import io.github.cfuuu.gpsdrifter.ui.state.DriftMode
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 
@@ -39,9 +40,7 @@ internal class ControlActions(
     val onApplyRoute: () -> Unit,
     val sheet: SheetState,
     /** 浮動按鈕與其上方的提示；面板拉高時浮動按鈕會隱藏，提示不會。 */
-    val overlay: SheetOverlay,
-    /** 清除全部路徑點（含復原提示）。 */
-    val onClearPoints: () -> Unit
+    val overlay: SheetOverlay
 )
 
 private const val MAX_RADIUS_METERS = 1000.0
@@ -50,7 +49,7 @@ private const val RADIUS_NEAR = 50.0
 private const val RADIUS_MID = 200.0
 private const val RADIUS_FAR = 500.0
 
-/** 地圖下方的三段式控制面板：收合只留標題、狀態與按鈕；展開後有模式、半徑或路線、速度。 */
+/** 地圖下方的控制面板：準備中收合只有一列（見 [ReadyBar]），展開後以分頁顯示細項；模擬中顯示狀態與操作。 */
 @Composable
 internal fun ControlCard(
     vm: DriftViewModel,
@@ -60,26 +59,25 @@ internal fun ControlCard(
     actions: ControlActions
 ) {
     val running = status as? MockLocationStatus.Running
-    val editable = running == null
-
-    // 路徑點在暫停中也可以編輯（模式與規劃方式仍鎖住），按「套用路線」後才換到執行中的模擬。
-    val pointsEditable = editable || running?.paused == true
     SheetAutoLevel(actions.sheet, running != null, message != null || status.isProblem())
-
-    val context = LocalContext.current
-    val store = remember { CooldownStore(context) }
-    val target = if (vm.mode.isRoute) vm.anchors.firstOrNull() else vm.center
-    val check = if (settings.cooldownEnabled && editable) rememberCooldownCheck(store, target) else null
+    val check = if (running == null) readyCooldown(vm, settings) else null
 
     DriftSheet(
         state = actions.sheet,
         overlay = actions.overlay,
-        header = { CardHeader(vm, editable, pointsEditable, actions.sheet, actions.onClearPoints) },
+        header = { if (running != null) CardHeader(vm, editable = false, actions.sheet) },
         footer = {
             Column(modifier = Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusArea(status = status, message = message)
-                RouteEditHint(vm, running)
-                ActionRow(vm, running, check, actions)
+                if (running != null) {
+                    RouteEditHint(vm, running)
+                    ActionRow(vm, running, actions)
+                } else {
+                    if (check?.isCoolingDown == true) {
+                        AutoStartSwitch(vm.autoStartAfterCooldown) { vm.autoStartAfterCooldown = it }
+                    }
+                    ReadyBar(vm, check, actions)
+                }
             }
         },
         body = {
@@ -87,28 +85,41 @@ internal fun ControlCard(
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Column(
                     modifier = Modifier
-                        .padding(top = 8.dp)
+                        .padding(bottom = 8.dp)
                         .onSizeChanged { actions.sheet.bodyContentPx = it.height.toFloat() },
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // 四個模式共用同一個上半部（交通方式、速度），切換模式時只有下方的專屬內容改變。
-                    // 模擬中也能調速度（MapScreen 會把新速度送給服務），但不切換路線規劃方式。
-                    // 速度、模式專屬內容、冷卻資訊之間用分隔線分區。
-                    SpeedSection(vm, settings, usesSpeed(vm), changesPlanning = editable)
-                    HorizontalDivider()
-                    when (vm.mode) {
-                        DriftMode.AROUND -> AroundSection(vm, editable)
-                        DriftMode.JOYSTICK -> JoystickSection()
-                        else -> RouteSection(vm, settings, pointsEditable)
-                    }
-                    if (check != null) {
-                        HorizontalDivider()
-                        CooldownInfo(check, vm.autoStartAfterCooldown) { vm.autoStartAfterCooldown = it }
+                    if (running != null) {
+                        RunningBody(vm, settings, running)
+                    } else {
+                        ReadyTabs(vm, settings)
+                        check?.let { CooldownInfo(it) }
                     }
                 }
             }
         }
     )
+}
+
+/** 從最後位置到這次起點的冷卻狀態；沒開冷卻提醒或還沒設點時為 null。 */
+@Composable
+private fun readyCooldown(vm: DriftViewModel, settings: SettingsStore): CooldownCheck? {
+    val context = LocalContext.current
+    val store = remember { CooldownStore(context) }
+    val target = if (vm.mode.isRoute) vm.anchors.firstOrNull() else vm.center
+    return if (settings.cooldownEnabled) rememberCooldownCheck(store, target) else null
+}
+
+/** 模擬中也能調速度（MapScreen 會把新速度送給服務），但不切換路線規劃方式；路徑點在暫停中才可以編輯。 */
+@Composable
+private fun RunningBody(vm: DriftViewModel, settings: SettingsStore, running: MockLocationStatus.Running) {
+    SpeedSection(vm, settings, usesSpeed(vm), changesPlanning = false)
+    HorizontalDivider()
+    when (vm.mode) {
+        DriftMode.AROUND -> AroundSection(vm, editable = false)
+        DriftMode.JOYSTICK -> JoystickSection()
+        else -> RouteSection(vm, settings, editable = running.paused)
+    }
 }
 
 /** 面板訊息中屬於正常進度提示（不是錯誤）的字串。 */
@@ -128,10 +139,10 @@ private fun SheetAutoLevel(sheet: SheetState, running: Boolean, needsAttention: 
 }
 
 /** 原地停留（半徑 0）用不到速度，速度區塊仍然保留位置、只是停用，避免版面跳動。 */
-private fun usesSpeed(vm: DriftViewModel) = vm.mode.isRoute || vm.mode == DriftMode.JOYSTICK || vm.radiusMeters > 0
+internal fun usesSpeed(vm: DriftViewModel) = vm.mode.isRoute || vm.mode == DriftMode.JOYSTICK || vm.radiusMeters > 0
 
 @Composable
-private fun AroundSection(vm: DriftViewModel, editable: Boolean) {
+internal fun AroundSection(vm: DriftViewModel, editable: Boolean) {
     // 中心點只標在地圖上，不列經緯度數字；有沒有設中心點，這一區的高度都一樣。
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ValueRow(R.string.radius_label, stringResource(R.string.radius_value, vm.radiusMeters.toInt()))
@@ -144,7 +155,7 @@ private fun AroundSection(vm: DriftViewModel, editable: Boolean) {
 }
 
 @Composable
-private fun SpeedSection(vm: DriftViewModel, settings: SettingsStore, editable: Boolean, changesPlanning: Boolean) {
+internal fun SpeedSection(vm: DriftViewModel, settings: SettingsStore, editable: Boolean, changesPlanning: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TransportRow(vm, settings, editable, changesPlanning)
         ValueRow(R.string.speed_label, stringResource(R.string.speed_value, vm.speedKmh))
