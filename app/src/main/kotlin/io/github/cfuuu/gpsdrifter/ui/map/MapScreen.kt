@@ -24,6 +24,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.GpsNotFixed
@@ -410,14 +411,18 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             message = message,
             actions = ControlActions(
                 onStart = ::onStartClicked,
-                onSave = { saving = it },
                 onRemovePoint = { anchorToRemove = it },
                 onApplyRoute = { running?.let { message = applyRouteEdit(context, scope, vm, settings, it) } },
                 sheet = sheet,
                 // Snackbar 放在浮動按鈕上方，跟著面板上緣移動，不會被面板蓋住。
                 overlay = SheetOverlay(
                     notice = { SnackbarHost(snackbar) },
-                    start = { if (pointsEditable) PointButtons(vm, clearPoints) },
+                    start = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (running == null) SaveButton(vm) { saving = it }
+                            if (pointsEditable) PointButtons(vm, clearPoints)
+                        }
+                    },
                     end = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
                             if (running != null) FollowButton(vm)
@@ -678,9 +683,17 @@ private fun fetchWithTimeout(context: Context, onResult: (GeoPoint?) -> Unit) {
 @Composable
 private fun PointButtons(vm: DriftViewModel, onClear: () -> Unit) {
     if (vm.anchors.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MapButton(R.string.route_undo, Icons.AutoMirrored.Filled.Undo, vm::undoPoint)
-        MapButton(R.string.route_clear, Icons.Filled.DeleteSweep, onClear)
+    MapButton(R.string.route_undo, Icons.AutoMirrored.Filled.Undo, vm::undoPoint)
+    MapButton(R.string.route_clear, Icons.Filled.DeleteSweep, onClear)
+}
+
+/** 把目前的路線或地點存到喜好點；還沒有可以存的內容時不顯示。 */
+@Composable
+private fun SaveButton(vm: DriftViewModel, onSave: (SaveTarget) -> Unit) {
+    if (vm.mode.isRoute) {
+        if (vm.anchors.size >= 2) MapButton(R.string.save_route, Icons.Filled.BookmarkAdd) { onSave(SaveTarget.ROUTE) }
+    } else if (vm.center != null) {
+        MapButton(R.string.save_place, Icons.Filled.BookmarkAdd) { onSave(SaveTarget.PLACE) }
     }
 }
 

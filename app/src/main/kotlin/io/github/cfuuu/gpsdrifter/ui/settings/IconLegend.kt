@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.UTurnLeft
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +54,8 @@ private val LEGEND: List<LegendItem> = listOf(
     LegendItem(Icons.AutoMirrored.Filled.Undo, R.string.route_undo),
     LegendItem(Icons.Filled.DeleteSweep, R.string.route_clear),
     LegendItem(Icons.Filled.UTurnLeft, R.string.return_to_start),
-    LegendItem(Icons.Filled.BookmarkAdd, R.string.save_place),
+    LegendItem(Icons.Outlined.FolderOpen, R.string.pick_saved_legend),
+    LegendItem(Icons.Filled.BookmarkAdd, R.string.save_legend),
     LegendItem(Icons.Filled.Layers, R.string.layer_switch)
 )
 

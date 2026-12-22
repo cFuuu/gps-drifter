@@ -28,4 +28,8 @@
   <string name="waypoint_remove">刪除第 %1$d 點</string>
   <string name="waypoint_up">上移</string>
   <string name="waypoint_down">下移</string>
+  <string name="pick_route">選擇已存路線</string>
+  <string name="pick_place">選擇喜好地點</string>
+  <string name="pick_saved_legend">選擇已存的路線或地點</string>
+  <string name="save_legend">儲存目前的路線或地點</string>
 </resources>
