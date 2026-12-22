@@ -5,6 +5,9 @@
   <string name="points_count_short">%1$d pts</string>
   <string name="mode_switch">Change mode, now %1$s</string>
   <string name="mode_selected">In use</string>
+  <string name="mode_title">Mode</string>
+  <string name="layer_title">Map type</string>
+  <string name="sheet_close">Close</string>
   <string name="mode_around_short">Drift near one point</string>
   <string name="mode_loop_short">Circle back to the start</string>
   <string name="mode_ping_pong_short">Turn around at the end</string>

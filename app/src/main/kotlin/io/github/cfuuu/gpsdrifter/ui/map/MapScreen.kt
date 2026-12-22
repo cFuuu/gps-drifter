@@ -32,8 +32,6 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
@@ -70,7 +68,6 @@ import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
 import io.github.cfuuu.gpsdrifter.data.health.StepSync
 import io.github.cfuuu.gpsdrifter.data.library.LibraryStore
 import io.github.cfuuu.gpsdrifter.data.library.addMushroom
-import io.github.cfuuu.gpsdrifter.data.map.MapLayer
 import io.github.cfuuu.gpsdrifter.data.settings.RoutePlanning
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.service.MockLocationService
@@ -585,21 +582,8 @@ private fun LayerButton(settings: SettingsStore) {
                 )
             }
         }
-        DropdownMenu(expanded = layerMenu, onDismissRequest = { layerMenu = false }) {
-            for ((layer, label) in listOf(
-                MapLayer.GOOGLE_ROAD to R.string.layer_google_road,
-                MapLayer.GOOGLE_HYBRID to R.string.layer_google_hybrid,
-                MapLayer.GOOGLE_SATELLITE to R.string.layer_google_satellite,
-                MapLayer.OPEN_STREET_MAP to R.string.layer_osm_full
-            )) {
-                DropdownMenuItem(
-                    text = { Text((if (settings.mapLayer == layer) "✓ " else "") + stringResource(label)) },
-                    onClick = {
-                        settings.updateMapLayer(layer)
-                        layerMenu = false
-                    }
-                )
-            }
+        if (layerMenu) {
+            LayerSheet(settings.mapLayer, onPick = settings::updateMapLayer, onDismiss = { layerMenu = false })
         }
     }
 }

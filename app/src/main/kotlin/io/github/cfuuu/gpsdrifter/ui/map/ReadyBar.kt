@@ -10,14 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -117,36 +114,8 @@ private fun ModeButton(vm: DriftViewModel) {
                 )
             }
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DriftMode.entries.forEach { mode ->
-                ModeMenuItem(mode, selected = vm.mode == mode) {
-                    vm.selectMode(mode)
-                    open = false
-                }
-            }
-        }
+        if (open) ModeSheet(vm.mode, onPick = vm::selectMode, onDismiss = { open = false })
     }
-}
-
-@Composable
-private fun ModeMenuItem(mode: DriftMode, selected: Boolean, onClick: () -> Unit) {
-    DropdownMenuItem(
-        text = {
-            Column {
-                Text(stringResource(mode.nameRes()), style = MaterialTheme.typography.titleSmall)
-                Text(
-                    stringResource(mode.shortDescriptionRes()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        leadingIcon = { Icon(mode.icon(), contentDescription = null) },
-        trailingIcon = {
-            if (selected) Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.mode_selected))
-        },
-        onClick = onClick
-    )
 }
 
 /** 開始；冷卻中改顯示倒數，按下會先確認。 */
