@@ -41,6 +41,8 @@ internal class ControlActions(
     val onSave: (SaveTarget) -> Unit,
     /** 暫停中編輯路徑點後按「套用路線」。 */
     val onApplyRoute: () -> Unit,
+    /** 從清單刪除第幾個路徑點（從 0 起算），會先確認。 */
+    val onRemovePoint: (Int) -> Unit,
     val sheet: SheetState,
     /** 浮動按鈕與其上方的提示；面板拉高時浮動按鈕會隱藏，提示不會。 */
     val overlay: SheetOverlay
@@ -99,9 +101,9 @@ internal fun ControlCard(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (running != null) {
-                        RunningBody(vm, settings, running, actions.sheet)
+                        RunningBody(vm, settings, running, actions)
                     } else {
-                        ReadyTabs(vm, settings)
+                        ReadyTabs(vm, settings, actions.onRemovePoint)
                         check?.let { CooldownInfo(it) }
                     }
                 }

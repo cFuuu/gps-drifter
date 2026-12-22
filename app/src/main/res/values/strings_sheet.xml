@@ -23,4 +23,9 @@
   <string name="speed_up">Faster</string>
   <string name="current_position">Current position</string>
   <string name="copy_coordinates">Copy coordinates</string>
+  <string name="leg_to_next">To point %1$d: %2$s</string>
+  <string name="waypoint_drag">Drag point %1$d to reorder</string>
+  <string name="waypoint_remove">Remove point %1$d</string>
+  <string name="waypoint_up">Move up</string>
+  <string name="waypoint_down">Move down</string>
 </resources>

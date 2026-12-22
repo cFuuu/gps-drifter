@@ -23,4 +23,9 @@
   <string name="speed_up">加速</string>
   <string name="current_position">目前座標</string>
   <string name="copy_coordinates">複製座標</string>
+  <string name="leg_to_next">到第 %1$d 點 %2$s</string>
+  <string name="waypoint_drag">拖曳第 %1$d 點以排序</string>
+  <string name="waypoint_remove">刪除第 %1$d 點</string>
+  <string name="waypoint_up">上移</string>
+  <string name="waypoint_down">下移</string>
 </resources>

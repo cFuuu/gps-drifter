@@ -36,14 +36,17 @@ private fun DriftMode.tabs() = when (this) {
 
 /** 準備中展開後的內容。切換模式時若原本的分頁不適用，就回到該模式的第一頁。 */
 @Composable
-internal fun ReadyTabs(vm: DriftViewModel, settings: SettingsStore) {
+internal fun ReadyTabs(vm: DriftViewModel, settings: SettingsStore, onRemovePoint: (Int) -> Unit) {
     var picked by rememberSaveable { mutableStateOf(ReadyTab.ROUTE) }
     val tabs = vm.mode.tabs()
     val tab = picked.takeIf { it in tabs } ?: tabs.firstOrNull()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (tabs.isNotEmpty()) TabRow(tabs, tab) { picked = it }
         when (tab) {
-            ReadyTab.ROUTE -> RouteSetup(vm, settings, editable = true)
+            ReadyTab.ROUTE -> {
+                RouteSetup(vm, settings, editable = true)
+                WaypointList(vm, editable = true, onRemovePoint)
+            }
             ReadyTab.AREA -> AroundSection(vm, editable = true)
             ReadyTab.SPEED -> SpeedSection(vm, settings, usesSpeed(vm), changesPlanning = true)
             ReadyTab.OPTIONS -> RouteOptionsSection(vm, enabled = true)
