@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
@@ -32,11 +33,15 @@ internal fun LapProgress(progress: MockLocationStatus.Progress) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (!progress.finished) {
             Row(modifier = Modifier.fillMaxWidth()) {
-                Text(lap, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                Text(
+                    lap,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
                 Text(
                     stringResource(R.string.lap_left, Formatting.distance(progress.lapMetersLeft)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.labelMedium
                 )
             }
         }

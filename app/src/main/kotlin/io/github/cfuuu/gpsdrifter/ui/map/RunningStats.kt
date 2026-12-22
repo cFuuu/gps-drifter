@@ -2,6 +2,8 @@ package io.github.cfuuu.gpsdrifter.ui.map
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
@@ -13,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.cfuuu.gpsdrifter.R
@@ -58,12 +61,14 @@ private fun Stat(value: String, label: Int, modifier: Modifier) {
         modifier = modifier.semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(value, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            stringResource(label),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            value,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
+        Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -74,23 +79,30 @@ private fun lapCount(progress: MockLocationStatus.Progress) =
 private fun speedNumber(progress: MockLocationStatus.Progress) =
     String.format(Locale.ROOT, "%.1f", progress.speedMetersPerSecond * KMH_PER_MPS)
 
-@Composable
-private fun currentSpeed(progress: MockLocationStatus.Progress) =
-    stringResource(R.string.speed_value, progress.speedMetersPerSecond * KMH_PER_MPS)
-
-/** 收合時的一行數據。 */
+/** 收合時的數據：時間與目前時速並排（放不下時時速換到下一行），下面是距離與圈數。 */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CompactStats(progress: MockLocationStatus.Progress, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                Formatting.duration(elapsedSeconds(progress.startedAtMs)),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier.alignByBaseline()
+            )
+            Text(
+                stringResource(R.string.speed_value, progress.speedMetersPerSecond * KMH_PER_MPS),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier.alignByBaseline()
+            )
+        }
         Text(
-            Formatting.duration(elapsedSeconds(progress.startedAtMs)),
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 1
-        )
-        Text(
-            Formatting.distance(progress.distanceMeters) + " · " + (lapText(progress) ?: currentSpeed(progress)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            listOfNotNull(Formatting.distance(progress.distanceMeters), lapText(progress)).joinToString(" · "),
+            style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
