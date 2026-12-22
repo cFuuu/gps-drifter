@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
@@ -29,9 +30,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
-/** Material 的導覽列固定 80dp 高；這裡只留圖示與文字需要的高度，把空間讓給地圖。字體放大時會自動長高。 */
-private val BAR_MIN_HEIGHT = 52.dp
-private val INDICATOR = DpSize(56.dp, 28.dp)
+/** 比照 Google Maps 實測：內容最小 64dp（上 4、選取底色 32、間隔 4、文字、下 8），字體放大時會自動長高。 */
+private val BAR_MIN_HEIGHT = 64.dp
+private val INDICATOR = DpSize(64.dp, 32.dp)
 
 /** 底部導覽列；系統手勢列的留白另外加在下方。 */
 @Composable
@@ -54,8 +55,9 @@ internal fun RowScope.AppNavigationItem(icon: ImageVector, label: String, select
         modifier = Modifier
             .weight(1f)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .heightIn(min = BAR_MIN_HEIGHT),
-        verticalArrangement = Arrangement.Center,
+            .heightIn(min = BAR_MIN_HEIGHT)
+            .padding(top = 4.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
