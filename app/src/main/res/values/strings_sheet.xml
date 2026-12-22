@@ -13,4 +13,14 @@
   <string name="panel_tab_area">Area</string>
   <string name="panel_tab_speed">Speed</string>
   <string name="panel_tab_options">Options</string>
+  <string name="stat_elapsed">Elapsed</string>
+  <string name="stat_distance">Distance</string>
+  <string name="stat_left">Time left</string>
+  <string name="stat_laps">Laps</string>
+  <string name="stat_speed">km/h now</string>
+  <string name="lap_left">%1$s left in this lap</string>
+  <string name="speed_down">Slower</string>
+  <string name="speed_up">Faster</string>
+  <string name="current_position">Current position</string>
+  <string name="copy_coordinates">Copy coordinates</string>
 </resources>

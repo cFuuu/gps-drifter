@@ -13,4 +13,14 @@
   <string name="panel_tab_area">範圍</string>
   <string name="panel_tab_speed">速度</string>
   <string name="panel_tab_options">選項</string>
+  <string name="stat_elapsed">經過時間</string>
+  <string name="stat_distance">距離</string>
+  <string name="stat_left">預估剩餘</string>
+  <string name="stat_laps">圈數</string>
+  <string name="stat_speed">目前 km/h</string>
+  <string name="lap_left">本圈還有 %1$s</string>
+  <string name="speed_down">減速</string>
+  <string name="speed_up">加速</string>
+  <string name="current_position">目前座標</string>
+  <string name="copy_coordinates">複製座標</string>
 </resources>

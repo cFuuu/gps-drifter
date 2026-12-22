@@ -1,8 +1,6 @@
 package io.github.cfuuu.gpsdrifter.ui.map
 
 import android.content.Context
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
@@ -46,15 +44,14 @@ internal fun SyncLiveRoute(vm: DriftViewModel, running: MockLocationStatus.Runni
 
 /** 暫停中的路線提示：可以編輯路徑點；編輯後要套用或還原才能繼續，道路還在規劃時先等規劃完成。 */
 @Composable
-internal fun RouteEditHint(vm: DriftViewModel, running: MockLocationStatus.Running?) {
-    val pausedRoute = running?.takeIf { it.paused && it.route != null }
-    if (pausedRoute == null || !vm.mode.isRoute) return
+internal fun routeEditHint(vm: DriftViewModel, running: MockLocationStatus.Running): String? {
+    if (!running.paused || running.route == null || !vm.mode.isRoute) return null
     val text = when {
-        !pausedRoute.hasRouteEdit(vm) -> R.string.route_edit_hint
+        !running.hasRouteEdit(vm) -> R.string.route_edit_hint
         vm.planning -> R.string.route_apply_wait
         else -> R.string.route_edit_pending
     }
-    Text(stringResource(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+    return stringResource(text)
 }
 
 /**

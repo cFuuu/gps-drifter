@@ -33,7 +33,6 @@
     <string name="resume">繼續</string>
     <string name="save_place">收藏此點</string>
     <string name="save_route">儲存路線</string>
-    <string name="points_count">%1$d 個路徑點</string>
     <string name="route_undo">復原</string>
     <string name="route_clear">清除</string>
     <plurals name="points_cleared">
@@ -51,8 +50,6 @@
     <string name="bad_speed">速度必須是正數。</string>
 
     <!-- Status -->
-    <string name="status_running">模擬定位中：%1$.5f, %2$.5f</string>
-    <string name="status_paused">已暫停：%1$.5f, %2$.5f</string>
     <string name="steps_written">已寫入步數：%1$d</string>
     <string name="error_location_permission">需要定位權限才能執行模擬。</string>
     <string name="error_need_mock_app">尚未被選為模擬位置應用程式。請開啟「開發人員選項」，在「選取模擬位置應用程式」中選擇「GPS Drifter」。</string>
