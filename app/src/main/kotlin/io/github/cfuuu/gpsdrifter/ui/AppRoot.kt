@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +66,8 @@ fun AppRoot(vm: DriftViewModel) {
     ReloadOnResume(library)
     RememberMode(vm, settings)
     val nav = rememberNavigation()
+    // 以 State 傳下去，只在擺放階段讀取：開關面板時地圖頁不重組。
+    val controlsHidden = remember(nav) { derivedStateOf { nav.panelOpen } }
 
     BackHandler(enabled = nav.panelOpen, onBack = nav::closePanel)
 
@@ -87,7 +90,7 @@ fun AppRoot(vm: DriftViewModel) {
                 val openFavorites: (Int) -> Unit = { nav.openFavorites(it, SheetLevel.HALF) }
                 CompositionLocalProvider(
                     LocalOpenFavorites provides openFavorites,
-                    LocalControlsHidden provides nav.panelOpen
+                    LocalControlsHidden provides controlsHidden
                 ) {
                     MapScreen(vm = vm, settings = settings, library = library, darkMap = dark)
                 }
@@ -98,9 +101,9 @@ fun AppRoot(vm: DriftViewModel) {
 }
 
 /**
- * 目前的分頁與面板的開法。喜好點與設定都是蓋在地圖上的面板：從底部列進入是近全開（喜好點從地點分頁開始）；
- * 資料夾鈕或「查看」是喜好點的對應分頁、半開。從地圖開啟時面板由 0 升起，在兩個面板間切換時沿用同一個面板；
- * 關閉時先收到底再回到地圖。
+ * 目前的分頁與面板的開法（比照 Google Maps 實測）：喜好點與設定都是蓋在地圖上的面板，點底部列時直接出現或消失、
+ * 不播滑動動畫，選取也立即切換；只有拖曳時面板跟著手指移動，拉到底才關閉。
+ * 從底部列進入是近全開（喜好點從地點分頁開始）；資料夾鈕或「查看」是喜好點的對應分頁、半開。
  */
 @Stable
 private class Navigation(private val saved: MutableState<Tab>, private val scope: CoroutineScope) {
@@ -108,20 +111,17 @@ private class Navigation(private val saved: MutableState<Tab>, private val scope
     val panelOpen get() = tab != Tab.MAP
     var favoritesPage by mutableIntStateOf(TAB_PLACES)
         private set
-    var openLevel by mutableStateOf(SheetLevel.FULL)
-        private set
-    var sheet by mutableStateOf(SheetState(SheetLevel.PEEK))
+    var sheet by mutableStateOf(SheetState(SheetLevel.FULL))
         private set
 
     fun onTabClick(target: Tab) {
-        if (target == Tab.FAVORITES && target != tab) favoritesPage = TAB_PLACES
-        when {
-            target == Tab.MAP -> if (panelOpen) closePanel()
-            panelOpen -> {
-                saved.value = target
-                sheet.settle(SheetLevel.FULL, scope)
+        when (target) {
+            Tab.MAP -> closePanel()
+            tab -> sheet.settle(SheetLevel.FULL, scope)
+            else -> {
+                if (target == Tab.FAVORITES) favoritesPage = TAB_PLACES
+                open(target, SheetLevel.FULL)
             }
-            else -> open(target, SheetLevel.FULL)
         }
     }
 
@@ -130,16 +130,14 @@ private class Navigation(private val saved: MutableState<Tab>, private val scope
         open(Tab.FAVORITES, level)
     }
 
+    /** 新的面板狀態直接停在 [level]，不從 0 升起。 */
     private fun open(target: Tab, level: SheetLevel) {
-        openLevel = level
-        sheet = SheetState(SheetLevel.PEEK)
+        sheet = SheetState(level)
         saved.value = target
     }
 
-    /** 以動畫收起；收到底後由面板呼叫 [onPanelClosed]。 */
-    fun closePanel() = sheet.settle(SheetLevel.PEEK, scope)
-
-    fun onPanelClosed() {
+    /** 直接回到地圖（點底部列、返回鍵、載入項目）；拖到底關閉時由面板呼叫。 */
+    fun closePanel() {
         saved.value = Tab.MAP
     }
 }
@@ -162,9 +160,8 @@ private fun TabPanel(
 ) {
     OverlayPanel(
         state = nav.sheet,
-        openTo = nav.openLevel,
         bottomInset = bottomInset,
-        onClosed = nav::onPanelClosed
+        onClosed = nav::closePanel
     ) { dragArea ->
         if (nav.tab == Tab.SETTINGS) {
             SettingsScreen(settings = settings)
