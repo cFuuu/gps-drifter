@@ -12,6 +12,7 @@
     <string name="map_no_results">No results (check your connection)</string>
     <string name="my_location">My location</string>
     <string name="location_unavailable">Could not get your location.</string>
+    <string name="real_location_while_moving">Showing your real location from before the simulation started. The simulation keeps running.</string>
     <string name="layer_google_road">Google Street</string>
     <string name="layer_google_hybrid">Google Hybrid</string>
     <string name="layer_google_satellite">Google Satellite</string>

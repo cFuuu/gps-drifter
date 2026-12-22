@@ -34,6 +34,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -52,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -106,6 +108,7 @@ private const val REAL_LOCATION_RED = 0xFFD93025
 @Composable
 fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore, darkMap: Boolean) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val status = MockLocationState.status
     val running = status as? MockLocationStatus.Running
@@ -305,21 +308,45 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         return running == null && vm.placeMyLocation(point, startPlaced)
     }
 
-    // 室內常常要等很久才定位得到（最長約 30 秒），先用系統記得的上一個真實位置立刻移過去，再用新定位修正。
-    fun onMyLocationClicked() {
-        if (MockLocationState.status is MockLocationStatus.Holding) {
-            confirmRelease = true
+    /**
+     * 移動模擬中只能看開始模擬前的真實位置：gps、network、fused 都被模擬取代，重新定位只會拿到模擬點。
+     * 只移動鏡頭並關掉跟隨，不影響進行中的模擬。
+     */
+    fun showRealWhileMoving() {
+        val point = lastRealLocation(context) ?: cooldownStore.realOrigin()
+        if (point == null) {
+            message = R.string.location_unavailable
             return
         }
-        withLocationPermission {
-            val last = lastRealLocation(context)
-            val startPlaced = last?.let { showMyLocation(it, startPlaced = false) } ?: false
-            fetchCurrentLocation(context, simulating = running != null) { point ->
-                when {
-                    point != null -> showMyLocation(point, startPlaced)
-                    last == null -> message = R.string.location_unavailable
-                }
+        message = null
+        vm.followLive = false
+        vm.jumpTo(point)
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(
+                message = resources.getString(R.string.real_location_while_moving),
+                duration = SnackbarDuration.Long
+            )
+        }
+    }
+
+    // 室內常常要等很久才定位得到（最長約 30 秒），先用系統記得的上一個真實位置立刻移過去，再用新定位修正。
+    fun locateReal() {
+        val last = lastRealLocation(context)
+        val startPlaced = last?.let { showMyLocation(it, startPlaced = false) } ?: false
+        fetchCurrentLocation(context) { point ->
+            when {
+                point != null -> showMyLocation(point, startPlaced)
+                last == null -> message = R.string.location_unavailable
             }
+        }
+    }
+
+    fun onMyLocationClicked() {
+        when (MockLocationState.status) {
+            is MockLocationStatus.Holding -> confirmRelease = true
+            is MockLocationStatus.Running -> withLocationPermission(::showRealWhileMoving)
+            else -> withLocationPermission(::locateReal)
         }
     }
 
@@ -591,11 +618,11 @@ private val staleMockCleared = AtomicBoolean(false)
 
 /** Reads the phone's current position once. Note: while a simulation runs this returns the simulated position. */
 @SuppressLint("MissingPermission") // Callers check hasLocationPermission() first.
-private fun fetchCurrentLocation(context: Context, simulating: Boolean, onResult: (GeoPoint?) -> Unit) {
+private fun fetchCurrentLocation(context: Context, onResult: (GeoPoint?) -> Unit) {
     try {
         val fused = LocationServices.getFusedLocationProviderClient(context)
         // 不是被選定的模擬位置 App 時 setMockMode 會失敗；continueWithTask 不論成敗都會接著定位。
-        val ready = if (simulating || staleMockCleared.getAndSet(true)) {
+        val ready = if (staleMockCleared.getAndSet(true)) {
             Tasks.forResult<Void>(null)
         } else {
             fused.setMockMode(true).continueWithTask { fused.setMockMode(false) }
@@ -636,7 +663,7 @@ private fun fetchWithTimeout(context: Context, onResult: (GeoPoint?) -> Unit) {
         }
     }
     handler.postDelayed({ finish(null) }, REAL_LOCATION_TIMEOUT_MS)
-    fetchCurrentLocation(context, simulating = false, finish)
+    fetchCurrentLocation(context, finish)
 }
 
 @Composable
