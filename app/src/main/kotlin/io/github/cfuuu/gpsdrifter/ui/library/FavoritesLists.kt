@@ -4,7 +4,6 @@ import android.content.res.Resources
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,8 +20,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -53,6 +49,8 @@ import io.github.cfuuu.gpsdrifter.data.library.restoreRecent
 import io.github.cfuuu.gpsdrifter.data.library.restoreRoute
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
+import io.github.cfuuu.gpsdrifter.ui.AppSheet
+import io.github.cfuuu.gpsdrifter.ui.AppSheetItem
 import io.github.cfuuu.gpsdrifter.ui.map.ModeIcons
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -268,30 +266,25 @@ internal fun EntryCard(content: EntryContent, actions: List<MenuAction>, selecti
                 Text(content.title, style = MaterialTheme.typography.titleSmall)
                 Text(content.subtitle, style = MaterialTheme.typography.bodySmall)
             }
-            if (!selecting) EntryMenu(actions)
+            if (!selecting) EntryMenu(content.title, actions)
         }
     }
 }
 
+/** 卡片的「⋮」：由下往上的面板，標題是項目名稱，刪除等危險動作用警示色。 */
 @Composable
-private fun EntryMenu(actions: List<MenuAction>) {
+private fun EntryMenu(title: String, actions: List<MenuAction>) {
     var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    IconButton(onClick = { open = true }) {
+        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options))
+    }
+    if (open) {
+        AppSheet(title, onDismiss = { open = false }) { close ->
             actions.forEach { action ->
-                DropdownMenuItem(
-                    text = {
-                        val color = if (action.danger) MaterialTheme.colorScheme.error else Color.Unspecified
-                        Text(stringResource(action.labelRes), color = color)
-                    },
-                    onClick = {
-                        open = false
-                        action.onClick()
-                    }
-                )
+                AppSheetItem(stringResource(action.labelRes), danger = action.danger) {
+                    action.onClick()
+                    close()
+                }
             }
         }
     }

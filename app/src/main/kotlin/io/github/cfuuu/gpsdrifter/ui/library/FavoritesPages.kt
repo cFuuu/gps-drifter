@@ -1,6 +1,5 @@
 package io.github.cfuuu.gpsdrifter.ui.library
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,12 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.BookmarkAdd
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +54,8 @@ import io.github.cfuuu.gpsdrifter.data.library.restoreRecents
 import io.github.cfuuu.gpsdrifter.data.library.restoreRoutes
 import io.github.cfuuu.gpsdrifter.service.MushroomAlarms
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.ui.AppSheet
+import io.github.cfuuu.gpsdrifter.ui.AppSheetItem
 import kotlinx.coroutines.launch
 
 internal const val TAB_PLACES = 0
@@ -333,24 +331,20 @@ private fun SelectionBar(spec: HeaderSpec, ctx: PageContext) {
     }
 }
 
-/** 排序按鈕與選單，目前的排序依據打勾。 */
+/** 排序按鈕；點一下由下往上開排序面板，目前的排序依據打勾，選了就套用並關閉。 */
 @Composable
 private fun SortMenu(sort: SortChoice) {
     var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.sort))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    IconButton(onClick = { open = true }) {
+        Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.sort))
+    }
+    if (open) {
+        AppSheet(stringResource(R.string.sort), onDismiss = { open = false }) { close ->
             sort.labels.forEachIndexed { index, label ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(label)) },
-                    trailingIcon = { if (index == sort.selected) Icon(Icons.Filled.Check, contentDescription = null) },
-                    onClick = {
-                        open = false
-                        sort.onSelect(index)
-                    }
-                )
+                AppSheetItem(stringResource(label), selected = index == sort.selected) {
+                    sort.onSelect(index)
+                    close()
+                }
             }
         }
     }
