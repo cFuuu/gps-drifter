@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
@@ -35,6 +37,7 @@ import kotlinx.coroutines.launch
 /** 分段按鈕上代表「自訂」的值。 */
 private const val CUSTOM = -1
 private const val CUSTOM_MIN_SECONDS = 5
+private val LabelPadding = PaddingValues(horizontal = 4.dp)
 
 // 自訂秒數：至少 5 秒，最多到設定允許的上限。
 private val CUSTOM_RANGE = CUSTOM_MIN_SECONDS..SettingsStore.MUSHROOM_LEAD_RANGE.last
@@ -65,7 +68,9 @@ internal fun MushroomLeadPicker(settings: SettingsStore) {
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 // 不顯示打勾，五個短標籤才放得下。
                 icon = {},
-                label = { Text(leadLabel(context, option), maxLines = 1) }
+                // 預設左右留白太大，字體放大時「30 秒」會從空格換行，只剩看得到的「30」。
+                contentPadding = LabelPadding,
+                label = { Text(leadLabel(context, option), maxLines = 1, softWrap = false) }
             )
         }
     }
@@ -104,7 +109,8 @@ private fun ExactAlarmHint(enabled: Boolean) {
 private fun leadLabel(context: Context, option: Int): String = when (option) {
     CUSTOM -> context.getString(R.string.settings_mushroom_lead_custom)
     0 -> context.getString(R.string.settings_mushroom_lead_off)
-    else -> leadText(context, option.toLong())
+    // 選項很窄，數字與單位之間不留空格。
+    else -> leadText(context, option.toLong()).replace(" ", "")
 }
 
 // 只有 Android 12 以上會走到這裡（以下版本不需要權限，canExact 恆為 true）。
