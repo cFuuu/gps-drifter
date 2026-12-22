@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.GpsNotFixed
 import androidx.compose.material.icons.filled.Layers
@@ -52,6 +54,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -360,6 +363,9 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
 
     val sheet = rememberSheetState(SheetLevel.PEEK)
 
+    // 暫停中的路線可以編輯路徑點，按「套用路線」後才生效。
+    val pointsEditable = vm.mode.isRoute && (running == null || running.paused)
+
     Box(modifier = Modifier.fillMaxSize()) {
         OsmMap(
             style = MapStyle(settings.mapLayer, darkMap),
@@ -384,9 +390,8 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             ),
             editing = MapEditing(
                 input = when {
-                    // 暫停中的路線可以編輯路徑點，按「套用路線」後才生效。
-                    running != null && !(running.paused && vm.mode.isRoute) -> EditInput.NONE
-                    vm.mode.isRoute -> EditInput.TAP
+                    pointsEditable -> EditInput.TAP
+                    running != null -> EditInput.NONE
                     else -> EditInput.LONG_PRESS
                 },
                 onLongPress = vm::onMapTap,
@@ -408,11 +413,11 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                 onSave = { saving = it },
                 onApplyRoute = { running?.let { message = applyRouteEdit(context, scope, vm, settings, it) } },
                 sheet = sheet,
-                onClearPoints = clearPoints,
                 // Snackbar 放在浮動按鈕上方，跟著面板上緣移動，不會被面板蓋住。
                 overlay = SheetOverlay(
                     notice = { SnackbarHost(snackbar) },
-                    floating = {
+                    start = { if (pointsEditable) PointButtons(vm, clearPoints) },
+                    end = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
                             if (running != null) FollowButton(vm)
                             // 真實位置用紅底白圖示，與藍色系的「跟隨模擬位置」區分。
@@ -666,6 +671,28 @@ private fun fetchWithTimeout(context: Context, onResult: (GeoPoint?) -> Unit) {
     }
     handler.postDelayed({ finish(null) }, REAL_LOCATION_TIMEOUT_MS)
     fetchCurrentLocation(context, finish)
+}
+
+/** 路線模式有路徑點時，地圖左下的復原一點與全部清除。 */
+@Composable
+private fun PointButtons(vm: DriftViewModel, onClear: () -> Unit) {
+    if (vm.anchors.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MapButton(R.string.route_undo, Icons.AutoMirrored.Filled.Undo, vm::undoPoint)
+        MapButton(R.string.route_clear, Icons.Filled.DeleteSweep, onClear)
+    }
+}
+
+@Composable
+private fun MapButton(label: Int, icon: ImageVector, onClick: () -> Unit) {
+    val text = stringResource(label)
+    Hint(text) {
+        SmallFloatingActionButton(
+            onClick = onClick,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.primary
+        ) { Icon(icon, contentDescription = text) }
+    }
 }
 
 @Composable

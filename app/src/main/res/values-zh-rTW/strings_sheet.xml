@@ -2,4 +2,15 @@
 <resources>
   <string name="hint_route_insert">點一下路線可在兩個點之間插入新路徑點；點一下編號標記可刪除該點。</string>
   <string name="sheet_handle">拖曳可調整面板高度</string>
+  <string name="points_count_short">%1$d 點</string>
+  <string name="mode_switch">切換模式，目前為%1$s</string>
+  <string name="mode_selected">目前使用中</string>
+  <string name="mode_around_short">在一個點附近漂移</string>
+  <string name="mode_loop_short">繞一圈回到起點</string>
+  <string name="mode_ping_pong_short">走到終點再折返</string>
+  <string name="mode_joystick_short">自己控制方向</string>
+  <string name="panel_tab_route">路線</string>
+  <string name="panel_tab_area">範圍</string>
+  <string name="panel_tab_speed">速度</string>
+  <string name="panel_tab_options">選項</string>
 </resources>

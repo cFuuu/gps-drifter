@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.SportsEsports
@@ -24,17 +22,11 @@ import io.github.cfuuu.gpsdrifter.ui.state.DriftMode
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 
 /**
- * 面板收合時仍看得到的部分：四個平均分配的模式圖示，加一行摘要。
+ * 模擬中面板收合時仍看得到的部分：四個平均分配的模式圖示，加一行摘要。
  * 摘要右側的箭頭提示可以上拉展開細項。
  */
 @Composable
-internal fun CardHeader(
-    vm: DriftViewModel,
-    editable: Boolean,
-    pointsEditable: Boolean,
-    sheet: SheetState,
-    onClearPoints: () -> Unit
-) {
+internal fun CardHeader(vm: DriftViewModel, editable: Boolean, sheet: SheetState) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ModeChips(vm, editable)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -45,13 +37,6 @@ internal fun CardHeader(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            // 路線模式有路徑點時，復原與清除放在收合時也看得到的地方。
-            if (vm.mode.isRoute && vm.anchors.isNotEmpty()) {
-                val undo = stringResource(R.string.route_undo)
-                val clear = stringResource(R.string.route_clear)
-                HintedIconButton(undo, Icons.AutoMirrored.Filled.Undo, pointsEditable, vm::undoPoint)
-                HintedIconButton(clear, Icons.Filled.DeleteSweep, pointsEditable, onClearPoints)
-            }
             Icon(
                 if (sheet.level == SheetLevel.FULL) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
                 contentDescription = stringResource(R.string.sheet_handle)
@@ -61,15 +46,36 @@ internal fun CardHeader(
 }
 
 /** 每個模式自己的名稱，讓切換模式時文字也跟著不同。 */
-private fun DriftMode.nameRes() = when (this) {
+internal fun DriftMode.nameRes() = when (this) {
     DriftMode.AROUND -> R.string.mode_around
     DriftMode.ROUTE_LOOP -> R.string.mode_loop
     DriftMode.ROUTE_PING_PONG -> R.string.mode_ping_pong
     DriftMode.JOYSTICK -> R.string.mode_joystick
 }
 
+internal fun DriftMode.icon() = when (this) {
+    DriftMode.AROUND -> ModeIcons.Around
+    DriftMode.ROUTE_LOOP -> ModeIcons.Loop
+    DriftMode.ROUTE_PING_PONG -> ModeIcons.PingPong
+    DriftMode.JOYSTICK -> Icons.Filled.SportsEsports
+}
+
+/** 模式選單裡的一句說明；完整說明在圖示說明頁（mode_*_desc）。 */
+internal fun DriftMode.shortDescriptionRes() = when (this) {
+    DriftMode.AROUND -> R.string.mode_around_short
+    DriftMode.ROUTE_LOOP -> R.string.mode_loop_short
+    DriftMode.ROUTE_PING_PONG -> R.string.mode_ping_pong_short
+    DriftMode.JOYSTICK -> R.string.mode_joystick_short
+}
+
+/** 使用者切換模式。搖桿的最高速度以單車速度起跳，步行速度太慢。 */
+internal fun DriftViewModel.selectMode(picked: DriftMode) {
+    mode = picked
+    if (picked == DriftMode.JOYSTICK && speedKmh < SpeedPresets.JOG) speedKmh = SpeedPresets.BIKE
+}
+
 /** 還沒設點時要做的第一步；完整的模式說明在圖示說明頁（mode_*_desc）。 */
-private fun DriftMode.actionHintRes() = when (this) {
+internal fun DriftMode.actionHintRes() = when (this) {
     DriftMode.AROUND -> R.string.mode_hint_set_center
     DriftMode.ROUTE_LOOP, DriftMode.ROUTE_PING_PONG -> R.string.mode_hint_add_points
     DriftMode.JOYSTICK -> R.string.mode_hint_set_start
@@ -95,22 +101,13 @@ private fun summaryText(vm: DriftViewModel): String {
 @Composable
 private fun ModeChips(vm: DriftViewModel, editable: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        for ((mode, icon) in listOf(
-            DriftMode.AROUND to ModeIcons.Around,
-            DriftMode.ROUTE_LOOP to ModeIcons.Loop,
-            DriftMode.ROUTE_PING_PONG to ModeIcons.PingPong,
-            DriftMode.JOYSTICK to Icons.Filled.SportsEsports
-        )) {
+        for (mode in DriftMode.entries) {
             IconChoiceChip(
-                choice = IconChoice(icon, stringResource(mode.nameRes())),
+                choice = IconChoice(mode.icon(), stringResource(mode.nameRes())),
                 selected = vm.mode == mode,
                 enabled = editable,
                 modifier = Modifier.weight(1f),
-                onClick = {
-                    vm.mode = mode
-                    // 搖桿的最高速度以單車速度起跳，步行速度太慢。
-                    if (mode == DriftMode.JOYSTICK && vm.speedKmh < SpeedPresets.JOG) vm.speedKmh = SpeedPresets.BIKE
-                }
+                onClick = { vm.selectMode(mode) }
             )
         }
     }

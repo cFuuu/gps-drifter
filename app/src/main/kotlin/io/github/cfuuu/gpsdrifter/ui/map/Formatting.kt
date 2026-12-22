@@ -22,6 +22,9 @@ internal object Formatting {
         }
     }
 
+    /** 讓「17.0 km/h」這類數值換行時整組移到下一行，不會從空格或斜線斷開。 */
+    fun unbroken(value: String): String = value.replace(" ", "\u00A0").replace("/", "\u2060/\u2060")
+
     /** 不到 1 公里顯示公尺，否則顯示一位小數的公里。 */
     fun distance(meters: Double): String = if (meters < METERS_PER_KM) {
         "${meters.coerceAtLeast(0.0).roundToInt()} m"

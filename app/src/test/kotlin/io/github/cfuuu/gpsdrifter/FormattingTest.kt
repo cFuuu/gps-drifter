@@ -23,6 +23,11 @@ class FormattingTest {
     fun negativeDurationIsZero() = assertEquals("00:00", Formatting.duration(-5))
 
     @Test
+    fun unbrokenValueHasNoBreakPoints() {
+        assertEquals("17.0\u00A0km\u2060/\u2060h", Formatting.unbroken("17.0 km/h"))
+    }
+
+    @Test
     fun distanceUnits() {
         assertEquals("0 m", Formatting.distance(0.0))
         assertEquals("850 m", Formatting.distance(850.4))

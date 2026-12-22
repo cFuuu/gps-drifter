@@ -1,9 +1,8 @@
 package io.github.cfuuu.gpsdrifter.ui.map
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -15,7 +14,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.cooldown.CooldownStore
 import io.github.cfuuu.gpsdrifter.simulation.Cooldown
@@ -43,41 +42,43 @@ internal fun rememberCooldownCheck(store: CooldownStore, target: GeoPoint?): Coo
 /** 停止模擬時位置會跳回真實位置：回傳該次移動的距離與建議冷卻秒數，不需要冷卻就回傳 null。 */
 internal fun stopJump(store: CooldownStore, current: GeoPoint): Pair<Double, Long>? = store.stopJump(current)
 
-/** 控制卡裡的冷卻資訊與「冷卻後自動開始」開關。 */
+/** 面板展開時的冷卻資訊：移動距離、需要冷卻多久與剩餘時間。 */
 @Composable
-internal fun CooldownInfo(check: CooldownCheck, autoStart: Boolean, onAutoStartChange: (Boolean) -> Unit) {
+internal fun CooldownInfo(check: CooldownCheck) {
     if (check.requiredSeconds == 0L) return
     val distance = Formatting.distance(check.distanceMeters)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (check.isCoolingDown) {
-            Text(
-                stringResource(
-                    R.string.cooldown_waiting,
-                    distance,
-                    Formatting.duration(check.requiredSeconds),
-                    Formatting.duration(check.remainingSeconds)
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                // 冷卻倒數是提醒不是錯誤，用中性的次要色。
-                color = MaterialTheme.colorScheme.secondary
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    stringResource(R.string.cooldown_auto_start),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(checked = autoStart, onCheckedChange = onAutoStartChange)
-            }
-        } else {
-            Text(
-                stringResource(R.string.cooldown_done, distance),
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
+    if (check.isCoolingDown) {
+        Text(
+            stringResource(
+                R.string.cooldown_waiting,
+                distance,
+                Formatting.duration(check.requiredSeconds),
+                Formatting.duration(check.remainingSeconds)
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            // 冷卻倒數是提醒不是錯誤，用中性的次要色。
+            color = MaterialTheme.colorScheme.secondary
+        )
+    } else {
+        Text(stringResource(R.string.cooldown_done, distance), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** 冷卻中收合時也看得到的「冷卻結束後自動開始」開關。 */
+@Composable
+internal fun AutoStartSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            stringResource(R.string.cooldown_auto_start),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
