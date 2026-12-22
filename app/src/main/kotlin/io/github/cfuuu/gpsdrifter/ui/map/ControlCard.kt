@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,7 +16,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,9 +56,6 @@ private const val RADIUS_NEAR = 50.0
 private const val RADIUS_MID = 200.0
 private const val RADIUS_FAR = 500.0
 
-/** 為 true 時不顯示控制面板與浮動按鈕；喜好點或設定面板蓋在地圖上時由 AppRoot 提供。 */
-internal val LocalControlsHidden = compositionLocalOf { false }
-
 /**
  * 地圖下方的控制面板：準備中收合只有一列（見 [ReadyBar]），展開後以分頁顯示細項；
  * 模擬中是儀表：收合為一列，半開有主要數據與調速，全開再加上路線選項等細項。
@@ -70,50 +68,51 @@ internal fun ControlCard(
     message: Int?,
     actions: ControlActions
 ) {
-    if (LocalControlsHidden.current) return
     val running = status as? MockLocationStatus.Running
     SheetAutoLevel(actions.sheet, running != null, message != null || status.isProblem())
     val check = if (running == null) readyCooldown(vm, settings) else null
 
-    DriftSheet(
-        state = actions.sheet,
-        overlay = actions.overlay,
-        footer = {
-            Column(modifier = Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatusArea(status = status, message = message)
-                if (running != null) {
-                    (routeEditHint(vm, running) ?: runningNote(running))?.let { StatusNote(it) }
-                    ActionRow(vm, running, actions, compact = !actions.sheet.showsBody)
-                } else {
-                    if (check?.isCoolingDown == true) {
-                        AutoStartSwitch(vm.autoStartAfterCooldown) { vm.autoStartAfterCooldown = it }
-                    }
-                    ReadyBar(vm, check, actions)
-                }
-            }
-        },
-        body = {
-            // 不是全開時一律從頂端看起，收回半開才不會停在捲到一半的地方。
-            val scroll = rememberScrollState()
-            LaunchedEffect(actions.sheet.level) { if (actions.sheet.level != SheetLevel.FULL) scroll.scrollTo(0) }
-            // 外層負責捲動；內層量出內容的實際高度，面板展開時就貼合內容、不留空白。
-            Column(modifier = Modifier.weight(1f).verticalScroll(scroll)) {
-                Column(
-                    modifier = Modifier
-                        .padding(bottom = 8.dp)
-                        .onSizeChanged { actions.sheet.bodyContentPx = it.height.toFloat() },
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+    Box(modifier = Modifier.fillMaxSize().placedUnless(LocalControlsHidden.current)) {
+        DriftSheet(
+            state = actions.sheet,
+            overlay = actions.overlay,
+            footer = {
+                Column(modifier = Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusArea(status = status, message = message)
                     if (running != null) {
-                        RunningBody(vm, settings, running, actions)
+                        (routeEditHint(vm, running) ?: runningNote(running))?.let { StatusNote(it) }
+                        ActionRow(vm, running, actions, compact = !actions.sheet.showsBody)
                     } else {
-                        ReadyTabs(vm, settings, actions.onRemovePoint)
-                        check?.let { CooldownInfo(it) }
+                        if (check?.isCoolingDown == true) {
+                            AutoStartSwitch(vm.autoStartAfterCooldown) { vm.autoStartAfterCooldown = it }
+                        }
+                        ReadyBar(vm, check, actions)
+                    }
+                }
+            },
+            body = {
+                // 不是全開時一律從頂端看起，收回半開才不會停在捲到一半的地方。
+                val scroll = rememberScrollState()
+                LaunchedEffect(actions.sheet.level) { if (actions.sheet.level != SheetLevel.FULL) scroll.scrollTo(0) }
+                // 外層負責捲動；內層量出內容的實際高度，面板展開時就貼合內容、不留空白。
+                Column(modifier = Modifier.weight(1f).verticalScroll(scroll)) {
+                    Column(
+                        modifier = Modifier
+                            .padding(bottom = 8.dp)
+                            .onSizeChanged { actions.sheet.bodyContentPx = it.height.toFloat() },
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (running != null) {
+                            RunningBody(vm, settings, running, actions)
+                        } else {
+                            ReadyTabs(vm, settings, actions.onRemovePoint)
+                            check?.let { CooldownInfo(it) }
+                        }
                     }
                 }
             }
-        }
-    )
+        )
+    }
 }
 
 /** 從最後位置到這次起點的冷卻狀態；沒開冷卻提醒或還沒設點時為 null。 */
