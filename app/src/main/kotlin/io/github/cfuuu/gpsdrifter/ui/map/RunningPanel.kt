@@ -48,8 +48,9 @@ internal fun RunningBody(
     vm: DriftViewModel,
     settings: SettingsStore,
     running: MockLocationStatus.Running,
-    sheet: SheetState
+    actions: ControlActions
 ) {
+    val sheet = actions.sheet
     DisposableEffect(sheet) { onDispose { sheet.halfContentPx = 0f } }
     val adjustable = running.speedKmh != null
     Column(
@@ -67,6 +68,7 @@ internal fun RunningBody(
         vm.mode == DriftMode.JOYSTICK -> JoystickSection()
         vm.mode.isRoute -> {
             if (!running.hasRouteEdit(vm)) RouteSetup(vm, settings, editable = running.paused)
+            WaypointList(vm, editable = running.paused, actions.onRemovePoint)
             RouteOptionsSection(vm, enabled = true)
         }
     }

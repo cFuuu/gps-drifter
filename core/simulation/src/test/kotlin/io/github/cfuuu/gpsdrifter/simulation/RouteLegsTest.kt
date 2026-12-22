@@ -44,4 +44,26 @@ class RouteLegsTest {
         assertTrue(RouteLegs.distancesFromPrevious(emptyList(), null).isEmpty())
         assertEquals(listOf<Double?>(null), RouteLegs.distancesFromPrevious(listOf(a), null))
     }
+
+    @Test
+    fun distancesToNextCloseTheLoop() {
+        val a = GeoPoint(25.0, 121.5)
+        val b = GeoMath.offset(a, 300.0, 90.0)
+        val c = GeoMath.offset(b, 400.0, 0.0)
+        val loop = RouteLegs.distancesToNext(listOf(a, b, c), null, loop = true)
+        assertEquals(listOf(300, 400, 500), loop.map { Math.round(it!!).toInt() })
+        // 沿道路時最後一段是整條路線剩下的長度。
+        val path = listOf(a, b, c, b, a)
+        val road = RouteLegs.distancesToNext(listOf(a, b, c), path, loop = true)
+        assertEquals(listOf(300, 400, 700), road.map { Math.round(it!!).toInt() })
+    }
+
+    @Test
+    fun distancesToNextEndWithoutALoop() {
+        val a = GeoPoint(25.0, 121.5)
+        val b = GeoMath.offset(a, 300.0, 90.0)
+        assertEquals(null, RouteLegs.distancesToNext(listOf(a, b), null, loop = false).last())
+        assertEquals(listOf<Double?>(null), RouteLegs.distancesToNext(listOf(a), null, loop = true))
+        assertEquals(emptyList<Double?>(), RouteLegs.distancesToNext(emptyList(), null, loop = true))
+    }
 }

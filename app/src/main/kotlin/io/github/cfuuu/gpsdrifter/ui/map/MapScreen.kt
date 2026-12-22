@@ -411,6 +411,7 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             actions = ControlActions(
                 onStart = ::onStartClicked,
                 onSave = { saving = it },
+                onRemovePoint = { anchorToRemove = it },
                 onApplyRoute = { running?.let { message = applyRouteEdit(context, scope, vm, settings, it) } },
                 sheet = sheet,
                 // Snackbar 放在浮動按鈕上方，跟著面板上緣移動，不會被面板蓋住。

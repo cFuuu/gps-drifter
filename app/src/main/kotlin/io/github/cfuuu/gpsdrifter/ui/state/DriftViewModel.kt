@@ -336,6 +336,13 @@ class DriftViewModel : ViewModel() {
         discardRoad()
     }
 
+    /** 把第 [from] 個路徑點移到第 [to] 個的位置；道路路徑作廢，會由自動規劃重算。 */
+    fun reorderAnchor(from: Int, to: Int) {
+        if (from == to || from !in anchors.indices || to !in anchors.indices) return
+        anchors = anchors.toMutableList().also { it.add(to, it.removeAt(from)) }
+        discardRoad()
+    }
+
     fun removeAnchor(index: Int) {
         if (index !in anchors.indices) return
         anchors = anchors.filterIndexed { i, _ -> i != index }
