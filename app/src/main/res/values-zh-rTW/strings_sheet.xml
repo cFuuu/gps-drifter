@@ -5,6 +5,9 @@
   <string name="points_count_short">%1$d 點</string>
   <string name="mode_switch">切換模式，目前為%1$s</string>
   <string name="mode_selected">目前使用中</string>
+  <string name="mode_title">模式</string>
+  <string name="layer_title">地圖類型</string>
+  <string name="sheet_close">關閉</string>
   <string name="mode_around_short">在一個點附近漂移</string>
   <string name="mode_loop_short">繞一圈回到起點</string>
   <string name="mode_ping_pong_short">走到終點再折返</string>
