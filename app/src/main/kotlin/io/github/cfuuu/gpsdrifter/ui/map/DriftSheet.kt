@@ -279,11 +279,12 @@ private fun SheetSurface(
     }
 }
 
+/** 面板頂端的握把；[modifier] 可掛上拖曳與點擊。 */
 @Composable
-private fun DragHandle() {
+internal fun DragHandle(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.sheet_handle)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(HANDLE_AREA)
             .semantics { contentDescription = description },

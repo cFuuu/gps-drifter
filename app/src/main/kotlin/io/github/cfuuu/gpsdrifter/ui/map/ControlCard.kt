@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,9 @@ private const val RADIUS_NEAR = 50.0
 private const val RADIUS_MID = 200.0
 private const val RADIUS_FAR = 500.0
 
+/** 為 true 時不顯示控制面板與浮動按鈕；喜好點面板蓋在地圖上時由 AppRoot 提供。 */
+internal val LocalControlsHidden = compositionLocalOf { false }
+
 /**
  * 地圖下方的控制面板：準備中收合只有一列（見 [ReadyBar]），展開後以分頁顯示細項；
  * 模擬中是儀表：收合為一列，半開有主要數據與調速，全開再加上路線選項等細項。
@@ -66,6 +70,7 @@ internal fun ControlCard(
     message: Int?,
     actions: ControlActions
 ) {
+    if (LocalControlsHidden.current) return
     val running = status as? MockLocationStatus.Running
     SheetAutoLevel(actions.sheet, running != null, message != null || status.isProblem())
     val check = if (running == null) readyCooldown(vm, settings) else null
