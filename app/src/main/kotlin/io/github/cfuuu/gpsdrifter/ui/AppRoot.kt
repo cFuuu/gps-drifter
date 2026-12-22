@@ -66,7 +66,7 @@ fun AppRoot(vm: DriftViewModel) {
     RememberMode(vm, settings)
     val nav = rememberNavigation()
 
-    BackHandler(enabled = nav.tab != Tab.MAP, onBack = nav::back)
+    BackHandler(enabled = nav.panelOpen, onBack = nav::closePanel)
 
     val dark = isAppDark(settings.themeMode)
     GpsDrifterTheme(dark = dark) {
@@ -87,59 +87,60 @@ fun AppRoot(vm: DriftViewModel) {
                 val openFavorites: (Int) -> Unit = { nav.openFavorites(it, SheetLevel.HALF) }
                 CompositionLocalProvider(
                     LocalOpenFavorites provides openFavorites,
-                    LocalControlsHidden provides (nav.tab == Tab.FAVORITES)
+                    LocalControlsHidden provides nav.panelOpen
                 ) {
                     MapScreen(vm = vm, settings = settings, library = library, darkMap = dark)
                 }
-                when (nav.tab) {
-                    Tab.MAP -> Unit
-                    Tab.FAVORITES -> FavoritesPanel(nav, vm, settings, library, inner.calculateBottomPadding())
-                    Tab.SETTINGS -> SettingsScreen(settings = settings)
-                }
+                if (nav.panelOpen) TabPanel(nav, vm, settings, library, inner.calculateBottomPadding())
             }
         }
     }
 }
 
 /**
- * 目前的分頁與收藏面板的開法。收藏是蓋在地圖上的面板：從底部列進入是地點、近全開；
- * 資料夾鈕或「查看」是對應分頁、半開。每次開啟都是新的面板狀態（由 0 升起），關閉時先收到底再回到地圖。
+ * 目前的分頁與面板的開法。喜好點與設定都是蓋在地圖上的面板：從底部列進入是近全開（喜好點從地點分頁開始）；
+ * 資料夾鈕或「查看」是喜好點的對應分頁、半開。從地圖開啟時面板由 0 升起，在兩個面板間切換時沿用同一個面板；
+ * 關閉時先收到底再回到地圖。
  */
 @Stable
 private class Navigation(private val saved: MutableState<Tab>, private val scope: CoroutineScope) {
     val tab get() = saved.value
+    val panelOpen get() = tab != Tab.MAP
     var favoritesPage by mutableIntStateOf(TAB_PLACES)
         private set
-    var favoritesLevel by mutableStateOf(SheetLevel.FULL)
+    var openLevel by mutableStateOf(SheetLevel.FULL)
         private set
-    var favoritesSheet by mutableStateOf(SheetState(SheetLevel.PEEK))
+    var sheet by mutableStateOf(SheetState(SheetLevel.PEEK))
         private set
 
     fun onTabClick(target: Tab) {
+        if (target == Tab.FAVORITES && target != tab) favoritesPage = TAB_PLACES
         when {
-            tab == Tab.FAVORITES && target == Tab.FAVORITES -> favoritesSheet.settle(SheetLevel.FULL, scope)
-            tab == Tab.FAVORITES && target == Tab.MAP -> closeFavorites()
-            target == Tab.FAVORITES -> openFavorites(TAB_PLACES, SheetLevel.FULL)
-            else -> saved.value = target
+            target == Tab.MAP -> if (panelOpen) closePanel()
+            panelOpen -> {
+                saved.value = target
+                sheet.settle(SheetLevel.FULL, scope)
+            }
+            else -> open(target, SheetLevel.FULL)
         }
     }
 
     fun openFavorites(page: Int, level: SheetLevel) {
         favoritesPage = page
-        favoritesLevel = level
-        favoritesSheet = SheetState(SheetLevel.PEEK)
-        saved.value = Tab.FAVORITES
+        open(Tab.FAVORITES, level)
     }
 
-    /** 以動畫收起；收到底後由面板呼叫 [onFavoritesClosed]。 */
-    fun closeFavorites() = favoritesSheet.settle(SheetLevel.PEEK, scope)
+    private fun open(target: Tab, level: SheetLevel) {
+        openLevel = level
+        sheet = SheetState(SheetLevel.PEEK)
+        saved.value = target
+    }
 
-    fun onFavoritesClosed() {
+    /** 以動畫收起；收到底後由面板呼叫 [onPanelClosed]。 */
+    fun closePanel() = sheet.settle(SheetLevel.PEEK, scope)
+
+    fun onPanelClosed() {
         saved.value = Tab.MAP
-    }
-
-    fun back() {
-        if (tab == Tab.FAVORITES) closeFavorites() else saved.value = Tab.MAP
     }
 }
 
@@ -150,8 +151,9 @@ private fun rememberNavigation(): Navigation {
     return remember(saved, scope) { Navigation(saved, scope) }
 }
 
+/** 喜好點或設定的面板，依目前分頁換內容。 */
 @Composable
-private fun FavoritesPanel(
+private fun TabPanel(
     nav: Navigation,
     vm: DriftViewModel,
     settings: SettingsStore,
@@ -159,18 +161,22 @@ private fun FavoritesPanel(
     bottomInset: Dp
 ) {
     OverlayPanel(
-        state = nav.favoritesSheet,
-        openTo = nav.favoritesLevel,
+        state = nav.sheet,
+        openTo = nav.openLevel,
         bottomInset = bottomInset,
-        onClosed = nav::onFavoritesClosed
+        onClosed = nav::onPanelClosed
     ) { dragArea ->
-        FavoritesScreen(
-            store = library,
-            loaders = favoritesLoaders(vm, nav::closeFavorites),
-            defaultPoint = { settings.savedCamera()?.first },
-            initialPage = nav.favoritesPage,
-            modifier = dragArea
-        )
+        if (nav.tab == Tab.SETTINGS) {
+            SettingsScreen(settings = settings)
+        } else {
+            FavoritesScreen(
+                store = library,
+                loaders = favoritesLoaders(vm, nav::closePanel),
+                defaultPoint = { settings.savedCamera()?.first },
+                initialPage = nav.favoritesPage,
+                modifier = dragArea
+            )
+        }
     }
 }
 

@@ -55,7 +55,7 @@ private const val RADIUS_NEAR = 50.0
 private const val RADIUS_MID = 200.0
 private const val RADIUS_FAR = 500.0
 
-/** 為 true 時不顯示控制面板與浮動按鈕；喜好點面板蓋在地圖上時由 AppRoot 提供。 */
+/** 為 true 時不顯示控制面板與浮動按鈕；喜好點或設定面板蓋在地圖上時由 AppRoot 提供。 */
 internal val LocalControlsHidden = compositionLocalOf { false }
 
 /**
