@@ -1,7 +1,21 @@
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+/** 建置時的 git 資訊；沒有 git 或不是 git 目錄（例如原始碼壓縮檔）時回傳 unknown，不讓建置失敗。 */
+fun gitInfo(vararg args: String): String = runCatching {
+    providers.exec {
+        commandLine("git", *args)
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim()
+}.getOrDefault("").ifEmpty { "unknown" }
+
+// 只精確到分鐘，避免 BuildConfig 每次建置都變動。
+val buildTime: String = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
 
 android {
     namespace = "io.github.cfuuu.gpsdrifter"
@@ -16,6 +30,10 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+
+        buildConfigField("String", "GIT_HASH", "\"${gitInfo("rev-parse", "--short", "HEAD")}\"")
+        buildConfigField("String", "GIT_BRANCH", "\"${gitInfo("rev-parse", "--abbrev-ref", "HEAD")}\"")
+        buildConfigField("String", "BUILD_TIME", "\"$buildTime\"")
     }
 
     buildTypes {
@@ -24,7 +42,7 @@ android {
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
+                "proguard-rules.pro"
             )
         }
     }
@@ -41,6 +59,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <baseline version="1.0">
-    <file name="build.gradle.kts">
-        <error line="27" column="37" source="standard:trailing-comma-on-call-site" />
-    </file>
     <file name="src/main/kotlin/io/github/cfuuu/gpsdrifter/data/health/StepSync.kt">
         <error line="42" column="110" source="standard:trailing-comma-on-call-site" />
         <error line="43" column="18" source="standard:trailing-comma-on-call-site" />
