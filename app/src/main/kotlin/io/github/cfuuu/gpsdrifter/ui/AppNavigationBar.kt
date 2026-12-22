@@ -1,6 +1,8 @@
 package io.github.cfuuu.gpsdrifter.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
@@ -19,7 +22,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,9 +34,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
-/** Material 的導覽列固定 80dp 高；這裡只留圖示與文字需要的高度，把空間讓給地圖。字體放大時會自動長高。 */
-private val BAR_MIN_HEIGHT = 52.dp
-private val INDICATOR = DpSize(56.dp, 28.dp)
+/** 比照 Google Maps 實測：內容最小 64dp（上 4、選取底色 32、間隔 4、文字、下 8），字體放大時會自動長高。 */
+private val BAR_MIN_HEIGHT = 64.dp
+private val INDICATOR = DpSize(64.dp, 32.dp)
 
 /** 底部導覽列；系統手勢列的留白另外加在下方。 */
 @Composable
@@ -50,18 +55,28 @@ internal fun AppNavigationBar(content: @Composable RowScope.() -> Unit) {
 @Composable
 internal fun RowScope.AppNavigationItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    // 按下的波紋只畫在選取底色上，比照 Google Maps，不填滿整格
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .weight(1f)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .heightIn(min = BAR_MIN_HEIGHT),
-        verticalArrangement = Arrangement.Center,
+            .selectable(
+                selected = selected,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick
+            )
+            .heightIn(min = BAR_MIN_HEIGHT)
+            .padding(top = 4.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
                 .size(INDICATOR)
                 .clip(CircleShape)
+                .indication(interaction, ripple())
                 .background(if (selected) scheme.secondaryContainer else Color.Transparent),
             contentAlignment = Alignment.Center
         ) {
