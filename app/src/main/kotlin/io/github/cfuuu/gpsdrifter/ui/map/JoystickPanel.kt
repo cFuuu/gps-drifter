@@ -22,21 +22,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.github.cfuuu.gpsdrifter.R
-import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 
-/** 搖桿模式：起點、使用說明，以及「顯示在其他應用程式上層」權限狀態。 */
+/** 搖桿模式：使用說明，以及「顯示在其他應用程式上層」權限狀態。 */
 @Composable
-internal fun JoystickSection(vm: DriftViewModel) {
+internal fun JoystickSection() {
     val context = LocalContext.current
     val canDraw = rememberCanDrawOverlays()
-    val center = vm.center
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (center != null) {
-            Text(
-                stringResource(R.string.center_label, center.latitude, center.longitude),
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
         Text(stringResource(R.string.joystick_hint), style = MaterialTheme.typography.bodySmall)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(

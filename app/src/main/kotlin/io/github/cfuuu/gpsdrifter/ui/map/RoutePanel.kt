@@ -58,18 +58,12 @@ private const val KMH_TO_MPS = 3.6
 internal fun RouteSection(vm: DriftViewModel, settings: SettingsStore, editable: Boolean) {
     var optionsOpen by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (vm.anchors.isNotEmpty()) {
-            Text(stringResource(R.string.points_count, vm.anchors.size), style = MaterialTheme.typography.bodySmall)
-        }
+        // 點數已在收合時的摘要裡，這裡不再重複。
         PlanStatus(vm, settings.routePlanning)
-        if (vm.anchors.size >= 2) {
-            Text(stringResource(R.string.hint_route_insert), style = MaterialTheme.typography.bodySmall)
-        }
         RouteButtons(vm, settings, editable, optionsOpen) { optionsOpen = !optionsOpen }
         if (vm.planFailed) {
             Text(stringResource(R.string.route_plan_failed), color = MaterialTheme.colorScheme.error)
         }
-        RouteSummary(vm)
         // 進階選項在模擬中也可以改，會即時送給執行中的模擬。
         RouteOptionsSection(vm, enabled = true, open = optionsOpen)
     }
@@ -102,7 +96,10 @@ private fun RouteButtons(
     }
 }
 
-/** 目前怎麼連接各路徑點：直線、規劃中、或已沿哪種道路規劃；規劃失敗另有錯誤訊息。 */
+/**
+ * 目前怎麼連接各路徑點（直線、規劃中、或已沿哪種道路規劃），後面接一圈的長度與時間；
+ * 行尾的 ⓘ 點一下才顯示插入、刪除路徑點的操作說明。規劃失敗另有錯誤訊息。
+ */
 @Composable
 private fun PlanStatus(vm: DriftViewModel, planning: RoutePlanning) {
     if (vm.anchors.size < 2 || vm.planFailed) return
@@ -117,19 +114,25 @@ private fun PlanStatus(vm: DriftViewModel, planning: RoutePlanning) {
         vm.roadPath != null -> stringResource(R.string.plan_status_road, stringResource(road))
         else -> stringResource(R.string.plan_status_planning, stringResource(road))
     }
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+    val summary = routeSummary(vm)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (summary == null) text else "$text · $summary",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f)
+        )
+        InfoHint(stringResource(R.string.hint_route_insert))
+    }
 }
 
-/** 一圈的長度與以目前速度走完要多久。 */
+/** 一圈的長度與以目前速度走完要多久；還算不出來時為 null。 */
 @Composable
-private fun RouteSummary(vm: DriftViewModel) {
+private fun routeSummary(vm: DriftViewModel): String? {
     val meters = vm.lapLengthMeters()
-    if (meters <= 0.0 || vm.speedKmh <= 0.0) return
+    if (meters <= 0.0 || vm.speedKmh <= 0.0) return null
     val seconds = (meters / (vm.speedKmh / KMH_TO_MPS)).toLong()
-    Text(
-        stringResource(R.string.route_summary, Formatting.distance(meters), Formatting.duration(seconds)),
-        style = MaterialTheme.typography.bodySmall
-    )
+    return stringResource(R.string.route_summary, Formatting.distance(meters), Formatting.duration(seconds))
 }
 
 // 各選項的可選值（圈數 0 = 不限、浮動 0 = 固定、停留 0 = 不停留）。

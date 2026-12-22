@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -91,13 +92,18 @@ internal fun ControlCard(
                 ) {
                     // 四個模式共用同一個上半部（交通方式、速度），切換模式時只有下方的專屬內容改變。
                     // 模擬中也能調速度（MapScreen 會把新速度送給服務），但不切換路線規劃方式。
+                    // 速度、模式專屬內容、冷卻資訊之間用分隔線分區。
                     SpeedSection(vm, settings, usesSpeed(vm), changesPlanning = editable)
+                    HorizontalDivider()
                     when (vm.mode) {
                         DriftMode.AROUND -> AroundSection(vm, editable)
-                        DriftMode.JOYSTICK -> JoystickSection(vm)
+                        DriftMode.JOYSTICK -> JoystickSection()
                         else -> RouteSection(vm, settings, pointsEditable)
                     }
-                    if (check != null) CooldownInfo(check, vm.autoStartAfterCooldown) { vm.autoStartAfterCooldown = it }
+                    if (check != null) {
+                        HorizontalDivider()
+                        CooldownInfo(check, vm.autoStartAfterCooldown) { vm.autoStartAfterCooldown = it }
+                    }
                 }
             }
         }
@@ -125,14 +131,8 @@ private fun usesSpeed(vm: DriftViewModel) = vm.mode.isRoute || vm.mode == DriftM
 
 @Composable
 private fun AroundSection(vm: DriftViewModel, editable: Boolean) {
-    val center = vm.center
+    // 中心點只標在地圖上，不列經緯度數字；有沒有設中心點，這一區的高度都一樣。
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (center != null) {
-            Text(
-                stringResource(R.string.center_label, center.latitude, center.longitude),
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
         ValueRow(R.string.radius_label, stringResource(R.string.radius_value, vm.radiusMeters.toInt()))
         LabeledSlider(vm.radiusMeters, 0.0..MAX_RADIUS_METERS, editable) { vm.radiusMeters = it }
         Presets(
