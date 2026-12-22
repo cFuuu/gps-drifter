@@ -38,7 +38,8 @@ internal class ControlActions(
     /** 暫停中編輯路徑點後按「套用路線」。 */
     val onApplyRoute: () -> Unit,
     val sheet: SheetState,
-    val floating: @Composable () -> Unit,
+    /** 浮動按鈕與其上方的提示；面板拉高時浮動按鈕會隱藏，提示不會。 */
+    val overlay: SheetOverlay,
     /** 清除全部路徑點（含復原提示）。 */
     val onClearPoints: () -> Unit
 )
@@ -72,7 +73,7 @@ internal fun ControlCard(
 
     DriftSheet(
         state = actions.sheet,
-        floating = actions.floating,
+        overlay = actions.overlay,
         header = { CardHeader(vm, editable, pointsEditable, actions.sheet, actions.onClearPoints) },
         footer = {
             Column(modifier = Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
