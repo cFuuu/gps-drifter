@@ -35,10 +35,9 @@ import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 
 internal enum class SaveTarget { PLACE, ROUTE }
 
-/** 控制卡與地圖頁其他部分的連結：開始、儲存兩個動作，以及面板狀態與跟著面板移動的浮動按鈕。 */
+/** 控制卡與地圖頁其他部分的連結：開始與編輯路線的動作，以及面板狀態與跟著面板移動的浮動按鈕。 */
 internal class ControlActions(
     val onStart: () -> Unit,
-    val onSave: (SaveTarget) -> Unit,
     /** 暫停中編輯路徑點後按「套用路線」。 */
     val onApplyRoute: () -> Unit,
     /** 從清單刪除第幾個路徑點（從 0 起算），會先確認。 */

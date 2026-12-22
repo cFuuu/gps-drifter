@@ -10,11 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,6 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.simulation.CooldownCheck
+import io.github.cfuuu.gpsdrifter.ui.library.TAB_PLACES
+import io.github.cfuuu.gpsdrifter.ui.library.TAB_ROUTES
 import io.github.cfuuu.gpsdrifter.ui.state.DriftMode
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 
@@ -47,7 +49,7 @@ private val SIDE_BUTTON_WIDTH = 76.dp
 private val BAR_HEIGHT = 48.dp
 private val TightPadding = PaddingValues(horizontal = 4.dp)
 
-/** 準備中固定在面板底部的一列：切換模式、目前設定的摘要（點一下展開或收合面板）、儲存與開始。 */
+/** 準備中固定在面板底部的一列：切換模式、目前設定的摘要（點一下展開或收合面板）、挑選已存的項目與開始。 */
 @Composable
 internal fun ReadyBar(vm: DriftViewModel, check: CooldownCheck?, actions: ControlActions) {
     val scope = rememberCoroutineScope()
@@ -73,7 +75,7 @@ internal fun ReadyBar(vm: DriftViewModel, check: CooldownCheck?, actions: Contro
                 overflow = TextOverflow.Ellipsis
             )
         }
-        SaveButton(vm, actions)
+        PickSavedButton(vm.mode.isRoute)
         StartButton(check, actions.onStart)
     }
 }
@@ -192,13 +194,13 @@ private fun AutoStartEffect(vm: DriftViewModel, check: CooldownCheck?, actions: 
     }
 }
 
+/** 從已存的項目挑一個來用：路線模式開喜好點的路線頁，其他模式開地點頁；選取後會載入並回到地圖。 */
 @Composable
-private fun SaveButton(vm: DriftViewModel, actions: ControlActions) {
-    val isRoute = vm.mode.isRoute
+private fun PickSavedButton(isRoute: Boolean) {
+    val openFavorites = LocalOpenFavorites.current
     HintedIconButton(
-        label = stringResource(if (isRoute) R.string.save_route else R.string.save_place),
-        icon = Icons.Filled.BookmarkAdd,
-        enabled = if (isRoute) vm.anchors.size >= 2 else vm.center != null,
-        onClick = { actions.onSave(if (isRoute) SaveTarget.ROUTE else SaveTarget.PLACE) }
+        label = stringResource(if (isRoute) R.string.pick_route else R.string.pick_place),
+        icon = Icons.Outlined.FolderOpen,
+        onClick = { openFavorites(if (isRoute) TAB_ROUTES else TAB_PLACES) }
     )
 }
