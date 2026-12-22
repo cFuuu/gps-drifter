@@ -124,6 +124,8 @@
     <string name="manual_steps_view">View in Health Connect</string>
     <string name="manual_steps_no_read">Reading steps is not allowed, so time already counted by your phone could not be skipped. Health Connect only counts the preferred source when records overlap, so these steps may not appear in your total.</string>
     <string name="settings_note">Android always flags mock locations, so other apps can still detect them.</string>
+    <string name="build_info">Version %1$s</string>
+    <string name="build_info_copied">Copied version info</string>
     <string name="health_rationale">GPS Drifter can write the steps and distance of a simulated walk to Health Connect. Every record is marked as a manual entry. When you add steps manually, it reads that day\'s step records only to skip time that is already counted. You can turn this off in Settings at any time.</string>
 
     <!-- Notification -->

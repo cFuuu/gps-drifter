@@ -171,6 +171,7 @@ fun SettingsScreen(settings: SettingsStore) {
             DeveloperOptionsCard()
             IconLegendCard()
             Text(stringResource(R.string.settings_note), style = MaterialTheme.typography.bodySmall)
+            BuildInfoRow()
         }
     }
 }
