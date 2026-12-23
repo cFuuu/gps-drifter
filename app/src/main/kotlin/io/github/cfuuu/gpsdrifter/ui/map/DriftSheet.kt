@@ -171,18 +171,13 @@ class SheetState(initial: SheetLevel) {
 fun rememberSheetState(initial: SheetLevel): SheetState =
     rememberSaveable(saver = SheetState.Saver) { SheetState(initial) }
 
-/** 跟著面板上緣移動、畫在地圖上的元件：[start]、[end] 左右兩側的浮動按鈕，[notice] 其上方的提示（Snackbar）。 */
-class SheetOverlay(
-    val start: @Composable () -> Unit,
-    val end: @Composable () -> Unit,
-    val notice: @Composable () -> Unit
-)
+/** 跟著面板上緣移動、畫在地圖左右兩側的浮動按鈕。 */
+class SheetOverlay(val start: @Composable () -> Unit, val end: @Composable () -> Unit)
 
 /**
  * 蓋在地圖上的三段式面板：握把可拖曳或點擊切換層級，[body] 可捲動並佔滿剩餘高度，[footer] 固定在底部
  * （收合時只剩握把與 footer，兩者都可拖曳）。浮動按鈕固定在面板上緣左右兩側，隨面板移動；
- * 面板拉高到上方放不下時淡出隱藏（不可點），以免被頂端的搜尋列蓋住。[notice]（Snackbar）放在浮動按鈕上方，
- * 不跟著隱藏。面板以外的區域不攔截觸控，地圖手勢照常運作。
+ * 面板拉高到上方放不下時淡出隱藏（不可點），以免被頂端的搜尋列蓋住。面板以外的區域不攔截觸控，地圖手勢照常運作。
  */
 @Composable
 fun DriftSheet(
@@ -220,15 +215,6 @@ fun DriftSheet(
             Box(Modifier.align(Alignment.BottomEnd).then(floating).onSizeChanged { endPx = it.height.toFloat() }) {
                 overlay.end()
             }
-        }
-        val noticeBottom = sheetHeight + FLOATING_GAP +
-            if (floatingShown) with(density) { floatingPx.toDp() } + FLOATING_GAP else 0.dp
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = noticeBottom, start = FLOATING_GAP, end = FLOATING_GAP)
-        ) {
-            overlay.notice()
         }
         SheetSurface(state, Modifier.align(Alignment.BottomCenter).height(sheetHeight), footer, body)
     }

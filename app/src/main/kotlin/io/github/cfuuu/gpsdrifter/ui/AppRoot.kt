@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -67,6 +68,7 @@ fun AppRoot(vm: DriftViewModel) {
     ReloadOnResume(library)
     RememberMode(vm, settings)
     val nav = rememberNavigation()
+    val notices = rememberNotices()
     // 以 State 傳下去，只在擺放階段讀取：開關面板時地圖頁不重組。
     val controlsHidden = remember(nav) { derivedStateOf { nav.panelOpen } }
 
@@ -74,28 +76,34 @@ fun AppRoot(vm: DriftViewModel) {
 
     val dark = isAppDark(settings.themeMode)
     GpsDrifterTheme(dark = dark) {
-        Scaffold(
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = {
-                AppNavigationBar {
-                    Tab.entries.forEach { t ->
-                        AppNavigationItem(t.icon, stringResource(t.label), selected = nav.tab == t) {
-                            nav.onTabClick(t)
+        // 提示列疊在最上層，才能蓋在底部導覽列上。
+        CompositionLocalProvider(LocalNotices provides notices) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Scaffold(
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                    bottomBar = {
+                        AppNavigationBar {
+                            Tab.entries.forEach { t ->
+                                AppNavigationItem(t.icon, stringResource(t.label), selected = nav.tab == t) {
+                                    nav.onTabClick(t)
+                                }
+                            }
                         }
                     }
+                ) { inner ->
+                    Box(modifier = Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
+                        // 資料夾鈕或儲存後按「查看」：收藏面板半開在對應分頁。
+                        val openFavorites: (Int) -> Unit = { nav.openFavorites(it) }
+                        CompositionLocalProvider(
+                            LocalOpenFavorites provides openFavorites,
+                            LocalControlsHidden provides controlsHidden
+                        ) {
+                            MapScreen(vm = vm, settings = settings, library = library, darkMap = dark)
+                        }
+                        if (nav.panelOpen) TabPanel(nav, vm, settings, library, inner.calculateBottomPadding())
+                    }
                 }
-            }
-        ) { inner ->
-            Box(modifier = Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
-                // 資料夾鈕或儲存後按「查看」：收藏面板半開在對應分頁。
-                val openFavorites: (Int) -> Unit = { nav.openFavorites(it) }
-                CompositionLocalProvider(
-                    LocalOpenFavorites provides openFavorites,
-                    LocalControlsHidden provides controlsHidden
-                ) {
-                    MapScreen(vm = vm, settings = settings, library = library, darkMap = dark)
-                }
-                if (nav.panelOpen) TabPanel(nav, vm, settings, library, inner.calculateBottomPadding())
+                NoticeHost(notices, Modifier.align(Alignment.BottomCenter))
             }
         }
     }

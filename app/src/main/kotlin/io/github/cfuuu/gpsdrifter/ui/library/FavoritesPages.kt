@@ -15,14 +15,12 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +54,7 @@ import io.github.cfuuu.gpsdrifter.service.MushroomAlarms
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.ui.AppSheet
 import io.github.cfuuu.gpsdrifter.ui.AppSheetItem
-import kotlinx.coroutines.launch
+import io.github.cfuuu.gpsdrifter.ui.Notices
 
 // 分頁由左到右的順序；[FavoritesTabs] 的標籤要照同樣的順序。
 internal const val TAB_MUSHROOMS = 0
@@ -74,8 +72,8 @@ private val RECENT_SORT_LABELS = listOf(R.string.sort_time_newest, R.string.sort
 private val MUSHROOM_SORT_LABELS =
     listOf(R.string.sort_ready, R.string.sort_name, R.string.sort_distance, R.string.sort_newest)
 
-/** 每一頁共用的工具：刪除復原提示、GPX 匯入匯出、Snackbar。 */
-internal class PageTools(val undo: UndoNotifier, val gpx: GpxTransfer, val snackbar: SnackbarHostState)
+/** 每一頁共用的工具：刪除復原提示、GPX 匯入匯出、提示列。 */
+internal class PageTools(val undo: UndoNotifier, val gpx: GpxTransfer, val notices: Notices)
 
 /** 點清單項目時載入到地圖。 */
 internal class PageLoaders(
@@ -186,7 +184,6 @@ private fun RecentsPage(store: LibraryStore, tools: PageTools, ctx: PageContext)
     val sorts = ctx.sorting.store
     val items = LibrarySort.recents(store.library.recents, sorts.recents)
     val res = LocalResources.current
-    val scope = rememberCoroutineScope()
     PageHeader(
         HeaderSpec(
             R.plurals.count_recents,
@@ -202,7 +199,7 @@ private fun RecentsPage(store: LibraryStore, tools: PageTools, ctx: PageContext)
                     val chosen = items.filter { it.id in ids }
                     store.promoteRecents(chosen) { promotedName(res, it) }
                     val message = res.getQuantityString(R.plurals.promoted_count, chosen.size, chosen.size)
-                    scope.launch { tools.snackbar.showSnackbar(message) }
+                    tools.notices.show(message)
                 }
             )
         ),
@@ -217,7 +214,6 @@ private fun MushroomsPage(store: LibraryStore, tools: PageTools, ctx: PageContex
     val sorts = ctx.sorting.store
     val context = LocalContext.current
     val res = LocalResources.current
-    val scope = rememberCoroutineScope()
     var query by rememberQuery()
     val all = store.library.mushrooms
     val spots = all.matching(query) { it.name }
@@ -241,11 +237,11 @@ private fun MushroomsPage(store: LibraryStore, tools: PageTools, ctx: PageContex
                     val chosen = spots.filter { it.id in ids }
                     store.addPlacesFromMushrooms(chosen)
                     val message = res.getQuantityString(R.plurals.added_places_count, chosen.size, chosen.size)
-                    scope.launch { tools.snackbar.showSnackbar(message) }
+                    tools.notices.show(message)
                 }
             ),
             SearchBox(query, all.size) { query = it }
-        ) { MushroomImportButton(store, tools.snackbar) },
+        ) { MushroomImportButton(store, tools.notices) },
         ctx
     )
     val config = MushroomListConfig(

@@ -45,7 +45,7 @@ internal class ControlActions(
     /** 從清單刪除第幾個路徑點（從 0 起算），會先確認。 */
     val onRemovePoint: (Int) -> Unit,
     val sheet: SheetState,
-    /** 浮動按鈕與其上方的提示；面板拉高時浮動按鈕會隱藏，提示不會。 */
+    /** 地圖左右兩側的浮動按鈕；面板拉高到放不下時會隱藏。 */
     val overlay: SheetOverlay
 )
 

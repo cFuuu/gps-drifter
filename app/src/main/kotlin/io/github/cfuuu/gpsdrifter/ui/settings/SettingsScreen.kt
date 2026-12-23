@@ -1,6 +1,5 @@
 package io.github.cfuuu.gpsdrifter.ui.settings
 
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -60,6 +59,7 @@ import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
 import io.github.cfuuu.gpsdrifter.service.MushroomAlarms
 import io.github.cfuuu.gpsdrifter.simulation.DriftStrength
 import io.github.cfuuu.gpsdrifter.simulation.PlantingArea
+import io.github.cfuuu.gpsdrifter.ui.LocalNotices
 import io.github.cfuuu.gpsdrifter.ui.map.openDeveloperOptions
 import io.github.cfuuu.gpsdrifter.ui.map.openOverlaySettings
 import io.github.cfuuu.gpsdrifter.ui.map.rememberCanDrawOverlays
@@ -252,6 +252,8 @@ private val MushroomRespawnRule = NumberRule.ofInt(SettingsStore.MUSHROOM_RESPAW
 private fun FlowerCoverageCard(settings: SettingsStore) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val notices = LocalNotices.current
+    val cleared = stringResource(R.string.settings_flower_cleared)
     var refreshKey by remember { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
     val running = MockLocationState.status is MockLocationStatus.Running
@@ -295,7 +297,7 @@ private fun FlowerCoverageCard(settings: SettingsStore) {
             scope.launch {
                 withContext(Dispatchers.IO) { TrackLog(context.applicationContext).clear() }
                 refreshKey++
-                Toast.makeText(context, R.string.settings_flower_cleared, Toast.LENGTH_SHORT).show()
+                notices.show(cleared)
             }
         }
     }

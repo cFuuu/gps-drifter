@@ -36,8 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -76,6 +74,7 @@ import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
 import io.github.cfuuu.gpsdrifter.simulation.DriftSpec
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
+import io.github.cfuuu.gpsdrifter.ui.LocalNotices
 import io.github.cfuuu.gpsdrifter.ui.NameDialog
 import io.github.cfuuu.gpsdrifter.ui.library.TAB_MUSHROOMS
 import io.github.cfuuu.gpsdrifter.ui.library.TAB_PLACES
@@ -124,9 +123,9 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
     var pendingSpec by remember { mutableStateOf<DriftSpec?>(null) }
     var afterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
     var anchorToRemove by remember { mutableStateOf<Int?>(null) }
-    val snackbar = remember { SnackbarHostState() }
-    val clearPoints = rememberClearPointsWithUndo(vm, snackbar)
-    val showSaved = rememberSavedNotice(snackbar)
+    val notices = LocalNotices.current
+    val clearPoints = rememberClearPointsWithUndo(vm)
+    val showSaved = rememberSavedNotice()
 
     // 停留中按「目前位置」：先確認，解除模擬後再定位真實位置。
     var confirmRelease by remember { mutableStateOf(false) }
@@ -322,13 +321,7 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
         message = null
         vm.followLive = false
         vm.jumpTo(point)
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(
-                message = resources.getString(R.string.real_location_while_moving),
-                duration = SnackbarDuration.Long
-            )
-        }
+        notices.show(resources.getString(R.string.real_location_while_moving), duration = SnackbarDuration.Long)
     }
 
     // 室內常常要等很久才定位得到（最長約 30 秒），先用系統記得的上一個真實位置立刻移過去，再用新定位修正。
@@ -411,9 +404,7 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
                 onRemovePoint = { anchorToRemove = it },
                 onApplyRoute = { running?.let { message = applyRouteEdit(context, scope, vm, settings, it) } },
                 sheet = sheet,
-                // Snackbar 放在浮動按鈕上方，跟著面板上緣移動，不會被面板蓋住。
                 overlay = SheetOverlay(
-                    notice = { SnackbarHost(snackbar) },
                     start = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (running == null) SaveButton(vm) { saving = it }
