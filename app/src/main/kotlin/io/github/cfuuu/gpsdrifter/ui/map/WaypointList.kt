@@ -19,6 +19,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -47,6 +50,10 @@ import kotlin.math.roundToInt
 private val ROW_HEIGHT = 48.dp
 private val BADGE_SIZE = 28.dp
 
+/** 拖曳中的列進入面板上下緣這段距離就自動捲動，最快每秒捲這麼多。 */
+private val SCROLL_EDGE = 56.dp
+private val SCROLL_SPEED = 480.dp
+
 /** 拖曳中的列與目前的位移；放開才真的換順序，過程中不會反覆重新規劃道路。 */
 private class WaypointDrag(private val rowPx: Float) {
     var from by mutableIntStateOf(NONE)
@@ -61,6 +68,11 @@ private class WaypointDrag(private val rowPx: Float) {
     fun move(deltaPx: Float) {
         offsetPx += deltaPx
     }
+
+    /** 拖曳中的列的中心，離清單頂端多遠。 */
+    val centerPx get() = (from + HALF) * rowPx + offsetPx
+
+    val active get() = from != NONE
 
     fun target(count: Int) = dropIndex(from, offsetPx, rowPx, count)
 
@@ -83,6 +95,7 @@ private class WaypointDrag(private val rowPx: Float) {
 
     private companion object {
         const val NONE = -1
+        const val HALF = 0.5f
     }
 }
 
@@ -104,7 +117,9 @@ internal fun WaypointList(vm: DriftViewModel, editable: Boolean, onRemove: (Int)
     val legs = remember(points, vm.roadPath, vm.mode) {
         RouteLegs.distancesToNext(points, vm.roadPath, loop = vm.mode == DriftMode.ROUTE_LOOP)
     }
-    Column {
+    var listTop by remember { mutableFloatStateOf(0f) }
+    AutoScrollWhileDragging(drag) { listTop }
+    Column(modifier = Modifier.onGloballyPositioned { listTop = it.positionInWindow().y }) {
         points.indices.forEach { index ->
             val grab = Modifier.pointerInput(drag, index) {
                 detectVerticalDragGestures(
@@ -131,6 +146,18 @@ internal fun WaypointList(vm: DriftViewModel, editable: Boolean, onRemove: (Int)
                 onRemove = { onRemove(index) }.takeIf { editable }
             )
         }
+    }
+}
+
+/** 拖到面板上下緣時捲動內容；列要跟著手指，所以捲了多少就把位移補回多少。[listTop] 為清單頂端的視窗座標。 */
+@Composable
+private fun AutoScrollWhileDragging(drag: WaypointDrag, listTop: () -> Float) {
+    val panel = LocalPanelScroll.current ?: return
+    val density = LocalDensity.current
+    LaunchedEffect(panel, drag, drag.active) {
+        if (!drag.active) return@LaunchedEffect
+        val (edge, speed) = with(density) { SCROLL_EDGE.toPx() to SCROLL_SPEED.toPx() }
+        panel.autoScroll(edge, speed, centerY = { listTop() + drag.centerPx }, onScrolled = drag::move)
     }
 }
 
