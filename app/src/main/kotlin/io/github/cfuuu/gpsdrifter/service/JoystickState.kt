@@ -30,7 +30,15 @@ internal object JoystickPlacement {
             onChange?.invoke()
         }
 
-    /** 高度改變時呼叫；由搖桿視窗在顯示期間登記。 */
+    /** 喜好點或設定面板蓋在地圖上時為 true：搖桿會擋住內容，先藏起來。 */
+    var hidden = false
+        set(value) {
+            if (value == field) return
+            field = value
+            onChange?.invoke()
+        }
+
+    /** 高度或顯示狀態改變時呼叫；由搖桿視窗在顯示期間登記。 */
     var onChange: (() -> Unit)? = null
 }
 

@@ -73,11 +73,12 @@ internal fun openOverlaySettings(context: Context) {
     }
 }
 
-/** 搖桿模擬中，把控制面板與底部列的高度告訴懸浮搖桿，讓它停在面板上方；離開 App 時歸零。 */
+/** 搖桿模擬中，讓懸浮搖桿停在控制面板上方，喜好點或設定面板開著時隱藏；離開 App 時恢復原狀。 */
 @Composable
 internal fun KeepJoystickAbovePanel(sheet: SheetState) {
     val rootView = LocalView.current.rootView
     val scope = rememberCoroutineScope()
+    val controlsHidden = LocalControlsHidden.current
     // 地圖頁下緣到視窗底部的距離，也就是底部導覽列的高度。
     var belowPx by remember { mutableFloatStateOf(0f) }
     Spacer(
@@ -85,11 +86,13 @@ internal fun KeepJoystickAbovePanel(sheet: SheetState) {
     )
     LifecycleStartEffect(sheet) {
         val job = scope.launch {
+            launch { snapshotFlow { controlsHidden.value }.collect { JoystickPlacement.hidden = it } }
             snapshotFlow { (belowPx + sheet.heightPx).roundToInt() }.collect { JoystickPlacement.coveredPx = it }
         }
         onStopOrDispose {
             job.cancel()
             JoystickPlacement.coveredPx = 0
+            JoystickPlacement.hidden = false
         }
     }
 }

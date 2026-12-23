@@ -49,6 +49,7 @@ internal class JoystickOverlay(private val context: Context) {
             view = joystick
             JoystickPlacement.onChange = {
                 params.y = bottomOffset(size, margin)
+                joystick.shown = !JoystickPlacement.hidden
                 windowManager.updateViewLayout(joystick, params)
             }
             true
@@ -88,6 +89,15 @@ private class JoystickView(context: Context) : View(context) {
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = withAlpha(WHITE, THUMB_ALPHA) }
     private var thumbX = 0f
     private var thumbY = 0f
+
+    /** 隱藏時視窗也不接收觸控；正在推的搖桿一併放開，不會繼續移動。 */
+    var shown = true
+        set(value) {
+            if (value == field) return
+            field = value
+            if (!value) releaseThumb()
+            visibility = if (value) VISIBLE else GONE
+        }
 
     override fun onDraw(canvas: Canvas) {
         val cx = width / 2f
