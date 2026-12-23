@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.ui.hidingKeyboard
 import java.util.Locale
 
 private fun coordinateText(value: Double?): String = if (value == null) "" else String.format(Locale.US, "%.5f", value)
@@ -32,8 +33,9 @@ internal fun AddPlaceDialog(
     var lat by rememberSaveable { mutableStateOf(coordinateText(defaultPoint?.latitude)) }
     var lon by rememberSaveable { mutableStateOf(coordinateText(defaultPoint?.longitude)) }
     val point = GeoPoint.parseOrNull(lat, lon)
+    val close = hidingKeyboard(onDismiss)
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         title = { Text(stringResource(title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -63,10 +65,10 @@ internal fun AddPlaceDialog(
         confirmButton = {
             TextButton(
                 enabled = name.isNotBlank() && point != null,
-                onClick = { point?.let { onConfirm(name.trim(), it) } }
+                onClick = hidingKeyboard { point?.let { onConfirm(name.trim(), it) } }
             ) { Text(stringResource(R.string.ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } }
     )
 }
 
