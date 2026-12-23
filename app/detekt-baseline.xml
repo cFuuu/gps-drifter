@@ -19,16 +19,12 @@
     <ID>FunctionNaming:MapScreen.kt$@Suppress("DEPRECATION") // The replacement overload needs SliderState plumbing that adds nothing here. @Composable private fun LabeledSlider(value: Double, range: ClosedFloatingPointRange&lt;Double&gt;, enabled: Boolean, onChange: (Double) -&gt; Unit)</ID>
     <ID>FunctionNaming:NameDialog.kt$@Composable fun NameDialog(title: String, initial: String, onConfirm: (String) -&gt; Unit, onDismiss: () -&gt; Unit)</ID>
     <ID>FunctionNaming:OsmMap.kt$@Composable fun OsmMap( layer: MapLayer, dark: Boolean, center: GeoPoint?, radiusMeters: Double?, anchors: List&lt;GeoPoint&gt;, path: List&lt;GeoPoint&gt;?, livePoint: GeoPoint?, initialCamera: GeoPoint, initialZoom: Double, onCameraChanged: (GeoPoint, Double) -&gt; Unit, jump: CameraJump?, onTap: (GeoPoint) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable fun SettingsScreen(settings: SettingsStore)</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun Radio(label: Int, selected: Boolean, onSelect: () -&gt; Unit)</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun SettingsCard(icon: ImageVector, title: Int, content: @Composable () -&gt; Unit)</ID>
     <ID>FunctionNaming:Theme.kt$@Composable fun GpsDrifterTheme(dark: Boolean, content: @Composable () -&gt; Unit)</ID>
     <ID>LongMethod:FavoritesScreen.kt$@Composable fun FavoritesScreen( store: LibraryStore, onLoadPlace: (FavoritePlace) -&gt; Unit, onLoadRoute: (SavedRoute) -&gt; Unit, )</ID>
     <ID>LongMethod:MapScreen.kt$@Composable fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore, darkMap: Boolean)</ID>
     <ID>LongMethod:MapScreen.kt$@Composable private fun ControlCard( vm: DriftViewModel, settings: SettingsStore, status: MockLocationStatus, message: Int?, onStart: () -&gt; Unit, onSave: (SaveTarget) -&gt; Unit, )</ID>
     <ID>LongMethod:MapScreen.kt$@Composable private fun TopBar(vm: DriftViewModel, settings: SettingsStore, modifier: Modifier = Modifier)</ID>
     <ID>LongMethod:OsmMap.kt$@Composable fun OsmMap( layer: MapLayer, dark: Boolean, center: GeoPoint?, radiusMeters: Double?, anchors: List&lt;GeoPoint&gt;, path: List&lt;GeoPoint&gt;?, livePoint: GeoPoint?, initialCamera: GeoPoint, initialZoom: Double, onCameraChanged: (GeoPoint, Double) -&gt; Unit, jump: CameraJump?, onTap: (GeoPoint) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>LongMethod:SettingsScreen.kt$@Composable fun SettingsScreen(settings: SettingsStore)</ID>
     <ID>LongParameterList:MapScreen.kt$( vm: DriftViewModel, settings: SettingsStore, status: MockLocationStatus, message: Int?, onStart: () -&gt; Unit, onSave: (SaveTarget) -&gt; Unit, )</ID>
     <ID>LongParameterList:OsmMap.kt$( layer: MapLayer, dark: Boolean, center: GeoPoint?, radiusMeters: Double?, anchors: List&lt;GeoPoint&gt;, path: List&lt;GeoPoint&gt;?, livePoint: GeoPoint?, initialCamera: GeoPoint, initialZoom: Double, onCameraChanged: (GeoPoint, Double) -&gt; Unit, jump: CameraJump?, onTap: (GeoPoint) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>LongParameterList:SpecBuilder.kt$SpecBuilder$( mode: DriftMode, center: GeoPoint?, radiusMeters: Double, anchors: List&lt;GeoPoint&gt;, roadPath: List&lt;GeoPoint&gt;?, speedKmh: Double, strength: DriftStrength, )</ID>
@@ -175,16 +171,6 @@
     <ID>MaxLineLength:PaletteContrastTest.kt$PaletteContrastTest$fun text(label: String, fg: Int, bg: Int)</ID>
     <ID>MaxLineLength:PaletteContrastTest.kt$PaletteContrastTest$fun ui(label: String, fg: Int, bg: Int)</ID>
     <ID>MaxLineLength:RoutePlanner.kt$RoutePlanner$val coordinates = root.getJSONArray("routes").getJSONObject(0).getJSONObject("geometry").getJSONArray("coordinates")</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.layer_google_hybrid, settings.mapLayer == MapLayer.GOOGLE_HYBRID) { settings.updateMapLayer(MapLayer.GOOGLE_HYBRID) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.layer_google_road, settings.mapLayer == MapLayer.GOOGLE_ROAD) { settings.updateMapLayer(MapLayer.GOOGLE_ROAD) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.layer_google_satellite, settings.mapLayer == MapLayer.GOOGLE_SATELLITE) { settings.updateMapLayer(MapLayer.GOOGLE_SATELLITE) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.layer_osm_full, settings.mapLayer == MapLayer.OPEN_STREET_MAP) { settings.updateMapLayer(MapLayer.OPEN_STREET_MAP) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.theme_dark, settings.themeMode == ThemeMode.DARK) { settings.updateThemeMode(ThemeMode.DARK) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.theme_light, settings.themeMode == ThemeMode.LIGHT) { settings.updateThemeMode(ThemeMode.LIGHT) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$Radio(R.string.theme_system, settings.themeMode == ThemeMode.SYSTEM) { settings.updateThemeMode(ThemeMode.SYSTEM) }</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onSelect, role = Role.RadioButton).padding(vertical = 4.dp)</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$stringResource(if (healthAvailable) R.string.settings_steps_desc else R.string.settings_hc_unavailable)</ID>
-    <ID>MaxLineLength:SettingsScreen.kt$val</ID>
     <ID>MaxLineLength:SettingsStore.kt$SettingsStore$fun updateDriftStrength(value: DriftStrength)</ID>
     <ID>MaxLineLength:SettingsStore.kt$SettingsStore$fun updateRoutePlanning(value: RoutePlanning)</ID>
     <ID>MaxLineLength:SettingsStore.kt$SettingsStore$io.github.cfuuu.gpsdrifter.simulation.GeoPoint(prefs.getFloat("cam_lat", 0f).toDouble(), prefs.getFloat("cam_lon", 0f).toDouble())</ID>

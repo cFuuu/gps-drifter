@@ -46,7 +46,6 @@
     <string name="settings_mushroom_screenshot">Record mushrooms from screenshots</string>
     <string name="settings_mushroom_screenshot_desc">While simulating, take a screenshot of a mushroom\'s details in the game and the time left is recorded. Only screenshots taken in the last 60 seconds are read, on this phone; nothing is uploaded or saved.</string>
     <string name="settings_mushroom_screenshot_denied">Photo access was not allowed. Allow \"Photos and videos\" in the system settings to use this.</string>
-    <string name="settings_mushroom_screenshot_open_settings">Open app settings</string>
     <string name="capture_failed">Could not read the screenshot</string>
     <string name="capture_no_timer">No time left found</string>
     <string name="capture_recorded">✓ %1$s · respawns in %2$s</string>

@@ -24,7 +24,6 @@
     <string name="holding_hint">Simulation stopped; your position is held at the last spot. Tap My location to return to your real location.</string>
     <string name="stop_warn_confirm">Go back</string>
     <string name="settings_cooldown">Movement cooldown</string>
-    <string name="settings_cooldown_desc">Shows how long to wait after a big jump (by distance), and warns before stopping. It only makes movement look more natural and does not guarantee you will not be detected.</string>
     <string name="settings_flower">Flower planting heatmap</string>
     <string name="settings_flower_desc">Shows the cells your simulated walks covered in the last 7 days (zoom in to see them). Uses only this app\'s own track and community-documented rules, so it is an estimate.</string>
     <string name="settings_flower_squad">Squad size (1–40)</string>

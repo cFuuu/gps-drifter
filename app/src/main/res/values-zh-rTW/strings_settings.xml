@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="settings_group_simulation">模擬</string>
+  <string name="settings_group_game">蘑菇與種花</string>
+  <string name="settings_group_steps">步數</string>
+  <string name="settings_group_display">外觀與地圖</string>
+  <string name="settings_group_system">系統與說明</string>
+  <string name="settings_cooldown_short">依移動距離提示建議等待時間，不保證不被偵測</string>
+  <string name="settings_floating_short">切到其他 App 時顯示暫停、停止與調速</string>
+  <string name="settings_flower_short">近 7 天走過的種花格子，僅供估算</string>
+  <string name="settings_flower_manage">種花隊伍與軌跡</string>
+  <string name="settings_squad_value">%1$d 隻</string>
+  <string name="settings_mushroom_screenshot_short">在手機上辨識，不上傳也不另存</string>
+  <string name="settings_mushroom_radius_value">半徑 %1$d 公尺</string>
+  <string name="settings_mushroom_respawn_value">%1$d 分後重生</string>
+  <string name="settings_mushroom_lead_value">提前 %1$s</string>
+  <string name="settings_locked_running">%1$s（模擬中無法變更）</string>
+  <string name="manual_steps_needs_sync">先開啟寫入 Health Connect</string>
+</resources>

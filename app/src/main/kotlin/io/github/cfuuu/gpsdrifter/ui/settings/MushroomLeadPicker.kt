@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,8 +30,6 @@ import io.github.cfuuu.gpsdrifter.R
 import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.service.MushroomAlarms
 import io.github.cfuuu.gpsdrifter.service.leadText
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 /** 分段按鈕上代表「自訂」的值。 */
 private const val CUSTOM = -1
@@ -44,16 +41,14 @@ private val CUSTOM_RANGE = CUSTOM_MIN_SECONDS..SettingsStore.MUSHROOM_LEAD_RANGE
 
 /** 重生前提醒：關閉、20 秒、30 秒、1 分或自訂秒數；改了就重新排定還在倒數的提醒。 */
 @Composable
-internal fun MushroomLeadPicker(settings: SettingsStore) {
+internal fun MushroomLeadPicker(settings: SettingsStore, onReschedule: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val presets = SettingsStore.MUSHROOM_LEAD_PRESETS
     var custom by rememberSaveable { mutableStateOf(settings.mushroomLeadSeconds !in presets) }
     var customText by rememberSaveable { mutableStateOf(settings.mushroomLeadSeconds.toString()) }
     val apply = { seconds: Int ->
         settings.mushroomLeadSeconds = seconds
-        scope.launch(Dispatchers.IO) { MushroomAlarms.rescheduleAll(context.applicationContext) }
-        Unit
+        onReschedule()
     }
     Text(stringResource(R.string.settings_mushroom_lead))
     val options = presets + CUSTOM
@@ -115,7 +110,7 @@ private fun leadLabel(context: Context, option: Int): String = when (option) {
 
 // 只有 Android 12 以上會走到這裡（以下版本不需要權限，canExact 恆為 true）。
 @android.annotation.SuppressLint("InlinedApi")
-private fun openExactAlarmSettings(context: Context) {
+internal fun openExactAlarmSettings(context: Context) {
     context.startActivity(
         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
     )
