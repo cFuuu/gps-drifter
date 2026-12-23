@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +24,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -93,20 +96,28 @@ internal fun ControlCard(
             body = {
                 // 不是全開時一律從頂端看起，收回半開才不會停在捲到一半的地方。
                 val scroll = rememberScrollState()
+                val panelScroll = remember(scroll) { PanelScroll(scroll) }
                 LaunchedEffect(actions.sheet.level) { if (actions.sheet.level != SheetLevel.FULL) scroll.scrollTo(0) }
                 // 外層負責捲動；內層量出內容的實際高度，面板展開時就貼合內容、不留空白。
-                Column(modifier = Modifier.weight(1f).verticalScroll(scroll)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .onGloballyPositioned { panelScroll.viewport = it.boundsInWindow() }
+                        .verticalScroll(scroll)
+                ) {
                     Column(
                         modifier = Modifier
                             .padding(bottom = 8.dp)
                             .onSizeChanged { actions.sheet.bodyContentPx = it.height.toFloat() },
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        if (running != null) {
-                            RunningBody(vm, settings, running, actions)
-                        } else {
-                            ReadyTabs(vm, settings, actions.onRemovePoint)
-                            check?.let { CooldownInfo(it) }
+                        CompositionLocalProvider(LocalPanelScroll provides panelScroll) {
+                            if (running != null) {
+                                RunningBody(vm, settings, running, actions)
+                            } else {
+                                ReadyTabs(vm, settings, actions.onRemovePoint)
+                                check?.let { CooldownInfo(it) }
+                            }
                         }
                     }
                 }
