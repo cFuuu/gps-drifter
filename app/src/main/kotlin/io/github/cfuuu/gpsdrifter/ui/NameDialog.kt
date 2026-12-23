@@ -40,8 +40,9 @@ fun NameDialog(
     }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    val close = hidingKeyboard(onDismiss)
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         title = { Text(title) },
         text = {
             Column {
@@ -58,10 +59,13 @@ fun NameDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = field.text.isNotBlank(), onClick = { onConfirm(field.text.trim()) }) {
+            TextButton(
+                enabled = field.text.isNotBlank(),
+                onClick = hidingKeyboard { onConfirm(field.text.trim()) }
+            ) {
                 Text(stringResource(R.string.ok))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } }
     )
 }

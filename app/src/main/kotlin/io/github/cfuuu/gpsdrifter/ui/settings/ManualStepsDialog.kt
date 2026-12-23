@@ -33,6 +33,7 @@ import io.github.cfuuu.gpsdrifter.service.MockLocationState
 import io.github.cfuuu.gpsdrifter.service.MockLocationStatus
 import io.github.cfuuu.gpsdrifter.simulation.ManualSteps
 import io.github.cfuuu.gpsdrifter.simulation.TimeSpan
+import io.github.cfuuu.gpsdrifter.ui.hidingKeyboard
 import io.github.cfuuu.gpsdrifter.ui.map.Formatting
 import java.time.Instant
 import java.time.LocalDate
@@ -122,8 +123,9 @@ private fun openHealthConnectData(context: Context) {
 private fun ManualStepsDialog(strideMeters: Double, onDismiss: () -> Unit, onConfirm: (Long) -> Unit) {
     var text by remember { mutableStateOf("") }
     val steps = text.toLongOrNull()?.takeIf { it in 1..ManualSteps.MAX_STEPS }
+    val close = hidingKeyboard(onDismiss)
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         title = { Text(stringResource(R.string.manual_steps)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -150,12 +152,12 @@ private fun ManualStepsDialog(strideMeters: Double, onDismiss: () -> Unit, onCon
             }
         },
         confirmButton = {
-            TextButton(enabled = steps != null, onClick = { steps?.let(onConfirm) }) {
+            TextButton(enabled = steps != null, onClick = hidingKeyboard { steps?.let(onConfirm) }) {
                 Text(stringResource(R.string.manual_steps_add))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+            TextButton(onClick = close) { Text(stringResource(android.R.string.cancel)) }
         }
     )
 }

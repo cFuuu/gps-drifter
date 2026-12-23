@@ -18,6 +18,7 @@ import io.github.cfuuu.gpsdrifter.data.library.MushroomSpot
 import io.github.cfuuu.gpsdrifter.data.library.setMushroomCleared
 import io.github.cfuuu.gpsdrifter.service.MushroomAlarms
 import io.github.cfuuu.gpsdrifter.simulation.DurationText
+import io.github.cfuuu.gpsdrifter.ui.hidingKeyboard
 
 private const val MAX_INPUT_CHARS = 16
 
@@ -27,8 +28,9 @@ internal fun MushroomTimerDialog(store: LibraryStore, spot: MushroomSpot, onClos
     val context = LocalContext.current
     var text by rememberSaveable { mutableStateOf("") }
     val remainingMs = DurationText.parse(text)
+    val close = hidingKeyboard(onClose)
     AlertDialog(
-        onDismissRequest = onClose,
+        onDismissRequest = close,
         title = { Text(stringResource(R.string.mushroom_set_timer)) },
         text = {
             Column {
@@ -50,10 +52,10 @@ internal fun MushroomTimerDialog(store: LibraryStore, spot: MushroomSpot, onClos
                     val battleEnd = System.currentTimeMillis() + (remainingMs ?: 0L)
                     store.setMushroomCleared(spot.id, battleEnd)
                     MushroomAlarms.schedule(context, spot.copy(clearedAtMs = battleEnd))
-                    onClose()
+                    close()
                 }
             ) { Text(stringResource(R.string.ok)) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } }
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } }
     )
 }
