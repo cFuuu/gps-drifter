@@ -41,12 +41,17 @@ internal class JoystickOverlay(private val context: Context) {
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.START
             x = margin
-            y = margin
+            y = bottomOffset(size, margin)
         }
         val joystick = JoystickView(context)
         return try {
             windowManager.addView(joystick, params)
             view = joystick
+            JoystickPlacement.onChange = {
+                params.y = bottomOffset(size, margin)
+                joystick.shown = !JoystickPlacement.hidden
+                windowManager.updateViewLayout(joystick, params)
+            }
             true
         } catch (_: WindowManager.BadTokenException) {
             false
@@ -55,7 +60,11 @@ internal class JoystickOverlay(private val context: Context) {
         }
     }
 
+    private fun bottomOffset(size: Int, margin: Int) =
+        joystickBottom(JoystickPlacement.coveredPx, margin, size, context.resources.displayMetrics.heightPixels)
+
     fun hide() {
+        JoystickPlacement.onChange = null
         view?.let {
             try {
                 windowManager.removeView(it)
@@ -80,6 +89,15 @@ private class JoystickView(context: Context) : View(context) {
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = withAlpha(WHITE, THUMB_ALPHA) }
     private var thumbX = 0f
     private var thumbY = 0f
+
+    /** 隱藏時視窗也不接收觸控；正在推的搖桿一併放開，不會繼續移動。 */
+    var shown = true
+        set(value) {
+            if (value == field) return
+            field = value
+            if (!value) releaseThumb()
+            visibility = if (value) VISIBLE else GONE
+        }
 
     override fun onDraw(canvas: Canvas) {
         val cx = width / 2f

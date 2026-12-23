@@ -428,6 +428,8 @@ fun MapScreen(vm: DriftViewModel, settings: SettingsStore, library: LibraryStore
             )
         )
 
+        if (running != null && vm.mode == DriftMode.JOYSTICK) KeepJoystickAbovePanel(sheet)
+
         TopBar(
             vm = vm,
             settings = settings,
