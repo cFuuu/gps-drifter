@@ -41,12 +41,16 @@ internal class JoystickOverlay(private val context: Context) {
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.START
             x = margin
-            y = margin
+            y = bottomOffset(size, margin)
         }
         val joystick = JoystickView(context)
         return try {
             windowManager.addView(joystick, params)
             view = joystick
+            JoystickPlacement.onChange = {
+                params.y = bottomOffset(size, margin)
+                windowManager.updateViewLayout(joystick, params)
+            }
             true
         } catch (_: WindowManager.BadTokenException) {
             false
@@ -55,7 +59,11 @@ internal class JoystickOverlay(private val context: Context) {
         }
     }
 
+    private fun bottomOffset(size: Int, margin: Int) =
+        joystickBottom(JoystickPlacement.coveredPx, margin, size, context.resources.displayMetrics.heightPixels)
+
     fun hide() {
+        JoystickPlacement.onChange = null
         view?.let {
             try {
                 windowManager.removeView(it)
