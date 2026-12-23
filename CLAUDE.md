@@ -5,7 +5,7 @@ Android（Kotlin + Compose + Gradle KTS）。模組：
 - `core/simulation/`：純 Kotlin 漂移與移動引擎，不依賴 Android；新邏輯優先放這裡以便單元測試
 
 ## 開發流程（Issue → Branch → PR）
-1. 從 Issue 開始：`gh issue view <N> --json title,body,labels`（只用 `--json`，不讀留言串）
+1. 從 Issue 開始：`gh issue view <N> --json title,body,labels`（只用 `--json`，不讀留言串；除錯或查舊問題時例外，除錯備忘寫在留言裡，用 `gh issue view <N> --comments` 讀）
    - 使用者口頭交代的功能或 bug 若還沒有 Issue，AI 先用 `gh issue create` 建立再開工
    - 每個 Issue 只處理一件事，做完由 PR 的 `Closes #N` 關閉
 2. 開分支：`git switch main && git pull --rebase && git switch -c <type>/<N>-<kebab-slug>`
@@ -22,7 +22,7 @@ Android（Kotlin + Compose + Gradle KTS）。模組：
 - `chore/`、`build/`、`ci/` 類變更可不綁 Issue
 
 ## 可直推 main 的變更（不開分支、不發 PR）
-僅限 CI 本來就不會建置的檔案：`*.md`（含本檔）、`.gitmessage`、`docs/**`、`.github/ISSUE_TEMPLATE/**`、`.github/pull_request_template.md`
+僅限 CI 本來就不會建置的檔案：`*.md`（含本檔）、`.gitmessage`、`docs/**`、`.github/pull_request_template.md`
 - commit type 用 `Docs:` 或 `Chore:`；push 前照樣 `git pull --rebase`
 - 只要動到程式碼、資源、Gradle 或 workflow，一律走 PR
 - `secrets.yml` 的 gitleaks 會在直推後掃描，失敗時立即修正
@@ -54,7 +54,6 @@ Android（Kotlin + Compose + Gradle KTS）。模組：
 ## 地端 CI 與日誌（省 Token）
 - `pwsh -File scripts/local-ci.ps1 [--clean]`：跑完整 CI 任務組（靜態檢查 → 單元測試 → 打包），`pre-push` hook 會自動執行；失敗時完整日誌寫入 `.ci-error.log`，用 `/fix-ci` 修復
 - 讀 `.ci-error.log` 或任何建置日誌時，禁止一次讀取整份大型檔案：先擷取錯誤段落（Grep `FAILED` / `Exception` / `What went wrong`）或最後 50 行（`Get-Content -Tail 50`）
-- 修復完成且地端 CI 全部 `[PASS]` 後，提醒使用者執行 `/clear` 釋放上下文
 
 ## 其他
 - Public repo：Issue / PR / commit 不得放真實座標、裝置序號、帳號或金鑰
