@@ -6,7 +6,6 @@ import android.net.Uri
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,6 +32,7 @@ import io.github.cfuuu.gpsdrifter.service.MushroomAlarms
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
 import io.github.cfuuu.gpsdrifter.simulation.MushroomPhase
 import io.github.cfuuu.gpsdrifter.simulation.MushroomTimeline
+import io.github.cfuuu.gpsdrifter.ui.Notices
 import io.github.cfuuu.gpsdrifter.ui.map.Formatting
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -153,7 +153,7 @@ internal fun formatCountdown(ms: Long): String = Formatting.duration((ms + TICK_
 
 /** 蘑菇分頁的匯入按鈕：選一個文字或 CSV 檔，一行一個點。 */
 @Composable
-internal fun MushroomImportButton(store: LibraryStore, snackbar: SnackbarHostState) {
+internal fun MushroomImportButton(store: LibraryStore, notices: Notices) {
     val resolver = LocalContext.current.contentResolver
     val res = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -164,7 +164,7 @@ internal fun MushroomImportButton(store: LibraryStore, snackbar: SnackbarHostSta
                 if (spots.isNotEmpty()) {
                     store.importMushrooms(spots) { res.getString(R.string.mushroom_default_name, it) }
                 }
-                snackbar.showSnackbar(res.getQuantityString(R.plurals.mushroom_imported, spots.size, spots.size))
+                notices.show(res.getQuantityString(R.plurals.mushroom_imported, spots.size, spots.size))
             }
         }
     }

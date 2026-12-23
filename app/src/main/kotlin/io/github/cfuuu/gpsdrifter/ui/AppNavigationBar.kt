@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
 /** 比照 Google Maps 實測：內容最小 64dp（上 4、選取底色 32、間隔 4、文字、下 8），字體放大時會自動長高。 */
-private val BAR_MIN_HEIGHT = 64.dp
+internal val BAR_MIN_HEIGHT = 64.dp
 private val INDICATOR = DpSize(64.dp, 32.dp)
 
 /** 底部導覽列；系統手勢列的留白另外加在下方。 */

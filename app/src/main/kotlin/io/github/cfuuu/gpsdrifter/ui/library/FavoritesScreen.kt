@@ -17,10 +17,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,11 +42,10 @@ import io.github.cfuuu.gpsdrifter.data.library.SavedRoute
 import io.github.cfuuu.gpsdrifter.data.library.addMushroom
 import io.github.cfuuu.gpsdrifter.data.library.renameMushroom
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.ui.LocalNotices
 import io.github.cfuuu.gpsdrifter.ui.NameDialog
+import io.github.cfuuu.gpsdrifter.ui.Notices
 import kotlinx.coroutines.launch
-
-/** 讓 Snackbar 不被右下角 FAB 擋住的底部間距。 */
-private val FAB_CLEARANCE = 88.dp
 
 internal sealed interface Dialog {
     data class RenamePlace(val item: FavoritePlace) : Dialog
@@ -82,9 +77,9 @@ internal fun FavoritesScreen(
     var selected by remember { mutableStateOf(emptySet<Long>()) }
     LaunchedEffect(tab) { selected = emptySet() }
     BackHandler(enabled = selected.isNotEmpty()) { selected = emptySet() }
-    val snackbar = remember { SnackbarHostState() }
+    val notices = LocalNotices.current
     val sortStore = remember { LibrarySortStore(context) }
-    val tools = PageTools(rememberUndoNotifier(snackbar), rememberGpxTransfer(store, snackbar), snackbar)
+    val tools = PageTools(rememberUndoNotifier(notices), rememberGpxTransfer(store, notices), notices)
     val ctx = PageContext(
         loaders = loaders,
         onDialog = { dialog = it },
@@ -115,10 +110,6 @@ internal fun FavoritesScreen(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
             ) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_place)) }
         }
-        SnackbarHost(
-            hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (showFab) FAB_CLEARANCE else 0.dp)
-        )
     }
 
     when (val target = dialog) {
@@ -147,7 +138,7 @@ private fun AddEntryDialog(store: LibraryStore, tab: Int, defaultPoint: GeoPoint
 /** 有新增按鈕的分頁：地點與蘑菇。 */
 private fun hasFab(tab: Int) = tab == TAB_PLACES || tab == TAB_MUSHROOMS
 
-/** 顯示「已刪除」Snackbar；按下「復原」時呼叫 onUndo。 */
+/** 顯示「已刪除」提示；按下「復原」時呼叫 onUndo。 */
 internal class UndoNotifier(private val res: Resources, private val post: (String, () -> Unit) -> Unit) {
     /** 刪除單一項目。 */
     fun show(name: String, onUndo: () -> Unit) = post(res.getString(R.string.deleted_item, name), onUndo)
@@ -162,20 +153,11 @@ internal class UndoNotifier(private val res: Resources, private val post: (Strin
 }
 
 @Composable
-private fun rememberUndoNotifier(snackbar: SnackbarHostState): UndoNotifier {
+private fun rememberUndoNotifier(notices: Notices): UndoNotifier {
     val resources = LocalResources.current
-    val scope = rememberCoroutineScope()
-    return remember(snackbar) {
+    return remember(notices) {
         UndoNotifier(resources) { message, onUndo ->
-            scope.launch {
-                snackbar.currentSnackbarData?.dismiss()
-                val result = snackbar.showSnackbar(
-                    message = message,
-                    actionLabel = resources.getString(R.string.undo),
-                    duration = SnackbarDuration.Short
-                )
-                if (result == SnackbarResult.ActionPerformed) onUndo()
-            }
+            notices.show(message, resources.getString(R.string.undo), onAction = onUndo)
         }
     }
 }

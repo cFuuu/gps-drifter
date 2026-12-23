@@ -4,7 +4,6 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +19,7 @@ import io.github.cfuuu.gpsdrifter.data.library.SavedRoute
 import io.github.cfuuu.gpsdrifter.data.library.importGpx
 import io.github.cfuuu.gpsdrifter.simulation.Gpx
 import io.github.cfuuu.gpsdrifter.simulation.GpxFile
+import io.github.cfuuu.gpsdrifter.ui.Notices
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -66,7 +66,7 @@ private suspend fun writeText(resolver: ContentResolver, uri: Uri, text: String)
     }
 
 @Composable
-fun rememberGpxTransfer(store: LibraryStore, snackbar: SnackbarHostState): GpxTransfer {
+internal fun rememberGpxTransfer(store: LibraryStore, notices: Notices): GpxTransfer {
     val resolver = LocalContext.current.contentResolver
     val res = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -86,7 +86,7 @@ fun rememberGpxTransfer(store: LibraryStore, snackbar: SnackbarHostState): GpxTr
                     )
                     res.getString(R.string.gpx_imported, file.routes.size, file.waypoints.size)
                 }
-                snackbar.showSnackbar(text)
+                notices.show(text)
             }
         }
     }
@@ -97,7 +97,7 @@ fun rememberGpxTransfer(store: LibraryStore, snackbar: SnackbarHostState): GpxTr
         if (uri != null && text != null) {
             scope.launch {
                 val ok = writeText(resolver, uri, text)
-                snackbar.showSnackbar(res.getString(if (ok) R.string.gpx_exported else R.string.gpx_export_failed))
+                notices.show(res.getString(if (ok) R.string.gpx_exported else R.string.gpx_export_failed))
             }
         }
     }
