@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="settings_group_simulation">Simulation</string>
+  <string name="settings_group_game">Mushrooms and flowers</string>
+  <string name="settings_group_steps">Steps</string>
+  <string name="settings_group_display">Appearance and map</string>
+  <string name="settings_group_system">System and help</string>
+  <string name="settings_cooldown_short">Suggests how long to wait by distance. No guarantee against detection.</string>
+  <string name="settings_floating_short">Pause, stop and speed controls over other apps</string>
+  <string name="settings_flower_short">Cells covered in the last 7 days, an estimate</string>
+  <string name="settings_flower_manage">Flower squad and track</string>
+  <string name="settings_squad_value">%1$d in squad</string>
+  <string name="settings_mushroom_screenshot_short">Read on this phone, never uploaded or saved</string>
+  <string name="settings_mushroom_radius_value">Within %1$d m</string>
+  <string name="settings_mushroom_respawn_value">respawns in %1$d min</string>
+  <string name="settings_mushroom_lead_value">%1$s early</string>
+  <string name="settings_locked_running">%1$s (locked while simulating)</string>
+  <string name="manual_steps_needs_sync">Turn on Health Connect first</string>
+</resources>

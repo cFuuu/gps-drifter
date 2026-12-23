@@ -6,9 +6,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,11 +43,11 @@ import kotlinx.coroutines.launch
 private const val MS_PER_MINUTE = 60_000L
 private val MAX_DIGITS = ManualSteps.MAX_STEPS.toString().length
 
-/** 設定頁的「手動增加步數」按鈕；需要先開啟步數同步（已取得 Health Connect 權限）。 */
+/** 設定頁的「手動增加步數」；需要先開啟步數同步（已取得 Health Connect 權限）。 */
 @Composable
-internal fun ManualStepsButton(settings: SettingsStore) {
+internal fun ManualStepsSetting(settings: SettingsStore) {
     val context = LocalContext.current
-    // 寫入期間對話框可能已關閉，協程放在按鈕這層，不會跟著對話框被取消。
+    // 寫入期間對話框可能已關閉，協程放在這一層，不會跟著對話框被取消。
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<Long?>(null) }
@@ -61,9 +62,11 @@ internal fun ManualStepsButton(settings: SettingsStore) {
         pending?.let(::add)
         pending = null
     }
-    OutlinedButton(onClick = { open = true }, enabled = settings.stepSyncEnabled) {
-        Text(stringResource(R.string.manual_steps))
-    }
+    ValueSetting(
+        SettingLabel(Icons.AutoMirrored.Filled.DirectionsWalk, R.string.manual_steps),
+        stringResource(R.string.manual_steps_needs_sync).takeIf { !settings.stepSyncEnabled },
+        enabled = settings.stepSyncEnabled
+    ) { open = true }
     if (open) {
         ManualStepsDialog(
             strideMeters = settings.strideMeters,

@@ -44,7 +44,6 @@
     <string name="settings_mushroom_screenshot">截圖自動記錄蘑菇</string>
     <string name="settings_mushroom_screenshot_desc">模擬中在遊戲的蘑菇詳細頁截圖，就會記下剩餘時間。只讀取 60 秒內的新截圖，在手機上辨識，不上傳也不另外存檔。</string>
     <string name="settings_mushroom_screenshot_denied">沒有取得讀取相片的權限，請到系統設定允許「相片和影片」。</string>
-    <string name="settings_mushroom_screenshot_open_settings">開啟 App 設定</string>
     <string name="capture_failed">讀取截圖失敗</string>
     <string name="capture_no_timer">沒讀到剩餘時間</string>
     <string name="capture_recorded">✓ %1$s · %2$s 後重生</string>

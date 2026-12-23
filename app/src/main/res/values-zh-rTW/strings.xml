@@ -85,7 +85,6 @@
     <string name="route_planning_car">汽車</string>
     <string name="route_planning_straight">僅直線穿越</string>
     <string name="settings_floating">懸浮控制窗</string>
-    <string name="settings_floating_desc">模擬中切到其他 App 時，在畫面上方顯示狀態、暫停、停止與調速度的小視窗。</string>
     <string name="settings_floating_grant">允許顯示在其他應用程式上層</string>
     <string name="settings_developer">開發人員選項</string>
     <string name="settings_developer_desc">開啟系統的開發人員選項，例如切換模擬位置應用程式。若無法開啟，請先到「關於手機」連點版本號碼啟用。</string>
