@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="recent_items">最近</string>
+    <string name="recent_items">近期</string>
     <plurals name="count_places">
         <item quantity="other">共 %1$d 個地點</item>
     </plurals>

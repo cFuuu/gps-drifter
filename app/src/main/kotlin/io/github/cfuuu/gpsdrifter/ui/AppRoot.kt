@@ -36,7 +36,7 @@ import io.github.cfuuu.gpsdrifter.data.settings.SettingsStore
 import io.github.cfuuu.gpsdrifter.simulation.PatrolMode
 import io.github.cfuuu.gpsdrifter.ui.library.FavoritesScreen
 import io.github.cfuuu.gpsdrifter.ui.library.PageLoaders
-import io.github.cfuuu.gpsdrifter.ui.library.TAB_PLACES
+import io.github.cfuuu.gpsdrifter.ui.library.TAB_MUSHROOMS
 import io.github.cfuuu.gpsdrifter.ui.map.LocalControlsHidden
 import io.github.cfuuu.gpsdrifter.ui.map.LocalOpenFavorites
 import io.github.cfuuu.gpsdrifter.ui.map.MapScreen
@@ -48,10 +48,11 @@ import io.github.cfuuu.gpsdrifter.ui.theme.GpsDrifterTheme
 import io.github.cfuuu.gpsdrifter.ui.theme.isAppDark
 import kotlinx.coroutines.CoroutineScope
 
-private enum class Tab(val label: Int, val icon: ImageVector) {
-    MAP(R.string.tab_map, Icons.Filled.Map),
-    FAVORITES(R.string.tab_favorites, Icons.Filled.Bookmarks),
-    SETTINGS(R.string.tab_settings, Icons.Filled.Settings)
+/** 底部列的分頁；[openLevel] 為從底部列點入時面板停的高度（地圖沒有面板）。 */
+private enum class Tab(val label: Int, val icon: ImageVector, val openLevel: SheetLevel) {
+    MAP(R.string.tab_map, Icons.Filled.Map, SheetLevel.PEEK),
+    FAVORITES(R.string.tab_favorites, Icons.Filled.Bookmarks, SheetLevel.HALF),
+    SETTINGS(R.string.tab_settings, Icons.Filled.Settings, SheetLevel.FULL)
 }
 
 /**
@@ -87,7 +88,7 @@ fun AppRoot(vm: DriftViewModel) {
         ) { inner ->
             Box(modifier = Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
                 // 資料夾鈕或儲存後按「查看」：收藏面板半開在對應分頁。
-                val openFavorites: (Int) -> Unit = { nav.openFavorites(it, SheetLevel.HALF) }
+                val openFavorites: (Int) -> Unit = { nav.openFavorites(it) }
                 CompositionLocalProvider(
                     LocalOpenFavorites provides openFavorites,
                     LocalControlsHidden provides controlsHidden
@@ -103,13 +104,13 @@ fun AppRoot(vm: DriftViewModel) {
 /**
  * 目前的分頁與面板的開法（比照 Google Maps 實測）：喜好點與設定都是蓋在地圖上的面板，點底部列時直接出現或消失、
  * 不播滑動動畫，選取也立即切換；只有拖曳時面板跟著手指移動，拉到底才關閉。
- * 從底部列進入是近全開（喜好點從地點分頁開始）；資料夾鈕或「查看」是喜好點的對應分頁、半開。
+ * 喜好點一律先半開，往上拉才到近全開：從底部列進入是蘑菇分頁，資料夾鈕或「查看」是對應的分頁。設定從近全開開始。
  */
 @Stable
 private class Navigation(private val saved: MutableState<Tab>, private val scope: CoroutineScope) {
     val tab get() = saved.value
     val panelOpen get() = tab != Tab.MAP
-    var favoritesPage by mutableIntStateOf(TAB_PLACES)
+    var favoritesPage by mutableIntStateOf(TAB_MUSHROOMS)
         private set
     var sheet by mutableStateOf(SheetState(SheetLevel.FULL))
         private set
@@ -117,17 +118,17 @@ private class Navigation(private val saved: MutableState<Tab>, private val scope
     fun onTabClick(target: Tab) {
         when (target) {
             Tab.MAP -> closePanel()
-            tab -> sheet.settle(SheetLevel.FULL, scope)
+            tab -> sheet.settle(target.openLevel, scope)
             else -> {
-                if (target == Tab.FAVORITES) favoritesPage = TAB_PLACES
-                open(target, SheetLevel.FULL)
+                if (target == Tab.FAVORITES) favoritesPage = TAB_MUSHROOMS
+                open(target, target.openLevel)
             }
         }
     }
 
-    fun openFavorites(page: Int, level: SheetLevel) {
+    fun openFavorites(page: Int) {
         favoritesPage = page
-        open(Tab.FAVORITES, level)
+        open(Tab.FAVORITES, Tab.FAVORITES.openLevel)
     }
 
     /** 新的面板狀態直接停在 [level]，不從 0 升起。 */
