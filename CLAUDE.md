@@ -16,6 +16,7 @@ Android（Kotlin + Compose + Gradle KTS）。模組：
    - 標題 `Type: 主旨 (#N)`，body 第一行 `Closes #N`
 6. 看 CI：`gh pr checks --watch`；失敗只看 `gh run view --log-failed | tail -50`
 7. 合併由 auto-merge 處理，AI 不手動合併、不繞過 CI；需要擋下時 `gh pr merge <N> --disable-auto`
+   - CI 已全綠時 `--auto` 會回報 `clean status` 而不合併：先徵求使用者同意，再用 `gh pr merge <N> --squash`。多個 PR 要分開下指令，並逐一用 `gh pr view <N> --json autoMergeRequest,state` 確認
 8. AI 自行收尾，不等使用者通知：`gh pr checks <N> --watch` → `gh pr view <N> --json state` 確認 `MERGED` → `git switch main && git pull --rebase && git branch -D <branch> && git fetch -p`，接著直接進行下一步
    - CI 失敗或 PR 未合併時停下回報，不硬往下做
    - PR 合併後不得再 push 到同一分支（不會進 main）；追加修改一律從最新 main 另開新分支、新 PR
@@ -37,7 +38,7 @@ Android（Kotlin + Compose + Gradle KTS）。模組：
 
 ## 權限例外（覆蓋全域「不 push」）
 - 允許 push feature branch（`git push -u origin HEAD`）
-- 只可直推上方「可直推 main」範圍的檔案；其他禁止 push `main`。一律禁止 force push、禁止在 CI 未通過時合併 PR（只可用 `--auto`）
+- 只可直推上方「可直推 main」範圍的檔案；其他禁止 push `main`。一律禁止 force push、禁止在 CI 未通過時合併 PR（除第 7 步的 `clean status` 例外，只可用 `--auto`）
 
 ## 驗證（精簡輸出，省 token）
 依改動範圍只跑必要任務，加 `-q --console=plain`：
@@ -48,6 +49,7 @@ Android（Kotlin + Compose + Gradle KTS）。模組：
 | `app/**` 資源、UI | 再加 `:app:lintDebug -q` |
 | `gradle/**`、`*.gradle.kts` | `./gradlew check assembleDebug -q` |
 | 任何 `.kt` / `.kts` | 再加 `ktlintCheck detekt -q`（CI 會跑，本機先擋） |
+- 不要對整個專案跑 `ktlintFormat`：會改到二十多個無關檔案；格式問題只修自己動過的檔案
 - 失敗時只讀輸出 `tail -50` 或 `build/reports` 摘要，不貼完整 log
 - 本機需先 `. .\scripts\env.ps1` 設定 JAVA_HOME / ANDROID_HOME
 
