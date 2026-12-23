@@ -69,7 +69,7 @@ internal fun FavoritesScreen(
     defaultPoint: () -> GeoPoint?,
     loaders: PageLoaders,
     modifier: Modifier = Modifier,
-    initialPage: Int = TAB_PLACES
+    initialPage: Int = TAB_MUSHROOMS
 ) {
     // 分頁狀態由 pager 保存（可左右滑動），分段按鈕與滑動同步；[initialPage] 供地圖儲存後「查看」直接開到對應分頁。
     val pager = rememberPagerState(initialPage = initialPage) { TAB_COUNT }
@@ -183,7 +183,7 @@ private fun rememberUndoNotifier(snackbar: SnackbarHostState): UndoNotifier {
 /** 分頁只顯示名稱；各分頁的數量顯示在清單上方。 */
 @Composable
 private fun FavoritesTabs(tab: Int, onSelect: (Int) -> Unit) {
-    val labels = listOf(R.string.favorite_places, R.string.saved_routes, R.string.recent_items, R.string.mushroom_tab)
+    val labels = listOf(R.string.mushroom_tab, R.string.saved_routes, R.string.recent_items, R.string.favorite_places)
     SingleChoiceSegmentedButtonRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
     ) {

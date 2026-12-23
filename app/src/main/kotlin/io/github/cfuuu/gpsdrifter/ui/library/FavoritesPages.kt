@@ -58,10 +58,11 @@ import io.github.cfuuu.gpsdrifter.ui.AppSheet
 import io.github.cfuuu.gpsdrifter.ui.AppSheetItem
 import kotlinx.coroutines.launch
 
-internal const val TAB_PLACES = 0
+// 分頁由左到右的順序；[FavoritesTabs] 的標籤要照同樣的順序。
+internal const val TAB_MUSHROOMS = 0
 internal const val TAB_ROUTES = 1
 internal const val TAB_RECENTS = 2
-internal const val TAB_MUSHROOMS = 3
+internal const val TAB_PLACES = 3
 internal const val TAB_COUNT = 4
 
 // 各頁排序選單的文字，順序必須與對應 enum 的宣告順序一致。
@@ -121,10 +122,10 @@ private class HeaderSpec(
 internal fun FavoritesPage(page: Int, store: LibraryStore, tools: PageTools, ctx: PageContext) {
     Column(modifier = Modifier.fillMaxSize()) {
         when (page) {
-            TAB_PLACES -> PlacesPage(store, tools, ctx)
+            TAB_MUSHROOMS -> MushroomsPage(store, tools, ctx)
             TAB_ROUTES -> RoutesPage(store, tools, ctx)
             TAB_RECENTS -> RecentsPage(store, tools, ctx)
-            else -> MushroomsPage(store, tools, ctx)
+            else -> PlacesPage(store, tools, ctx)
         }
     }
 }
