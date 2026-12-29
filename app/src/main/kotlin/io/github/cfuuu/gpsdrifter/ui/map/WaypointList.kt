@@ -2,7 +2,9 @@ package io.github.cfuuu.gpsdrifter.ui.map
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +34,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
@@ -143,18 +150,16 @@ internal fun WaypointList(vm: DriftViewModel, editable: Boolean, onRemove: (Int)
     Column(modifier = Modifier.onGloballyPositioned { listTop = it.positionInWindow().y }) {
         points.indices.forEach { index ->
             val grab = Modifier.pointerInput(drag, index) {
-                detectVerticalDragGestures(
-                    onDragStart = { drag.start(index) },
-                    onDragCancel = { drag.stop() },
-                    onDragEnd = {
+                detectRowDrag(
+                    onStart = { drag.start(index) },
+                    onMove = drag::move,
+                    onCancel = drag::stop,
+                    onEnd = {
                         val to = drag.target(points.size)
                         drag.stop()
                         vm.reorderAnchor(index, to)
                     }
-                ) { change, delta ->
-                    change.consume()
-                    drag.move(delta)
-                }
+                )
             }
             WaypointRow(
                 text = legText(index, points.size, legs[index]),
@@ -171,6 +176,40 @@ internal fun WaypointList(vm: DriftViewModel, editable: Boolean, onRemove: (Int)
                 onRemove = { onRemove(index) }.takeIf { editable }
             )
         }
+    }
+}
+
+/**
+ * 上下拖曳一列。開始後這根手指的事件全部吃掉，包含只有橫移或沒移動的：
+ * detectVerticalDragGestures 會放過這些事件，外層的捲動容器就中途接手而拉動面板，讓落點跑掉。
+ */
+private suspend fun PointerInputScope.detectRowDrag(
+    onStart: () -> Unit,
+    onMove: (Float) -> Unit,
+    onCancel: () -> Unit,
+    onEnd: () -> Unit
+) = awaitEachGesture {
+    val down = awaitFirstDown(requireUnconsumed = false)
+    var overSlop = 0f
+    val first = awaitVerticalTouchSlopOrCancellation(down.id) { change, over ->
+        change.consume()
+        overSlop = over
+    } ?: return@awaitEachGesture
+    onStart()
+    onMove(overSlop)
+    if (dragUntilUp(first.id, onMove)) onEnd() else onCancel()
+}
+
+/** 跟著 [id] 這根手指直到放開；被系統取消時回傳 false。 */
+private suspend fun AwaitPointerEventScope.dragUntilUp(id: PointerId, onMove: (Float) -> Unit): Boolean {
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.firstOrNull { it.id == id }
+        if (change == null || change.isConsumed) return false
+        val delta = change.positionChange().y
+        event.changes.forEach { it.consume() }
+        if (change.changedToUpIgnoreConsumed()) return true
+        onMove(delta)
     }
 }
 
