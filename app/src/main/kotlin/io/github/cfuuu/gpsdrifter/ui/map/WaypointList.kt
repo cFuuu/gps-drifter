@@ -164,7 +164,7 @@ internal fun WaypointList(vm: DriftViewModel, editable: Boolean, onRemove: (Int)
                     .offset { IntOffset(0, drag.shiftOf(index, points.size)) }
                     .reorderActions(vm, index, editable),
                 handle = if (editable && points.size > 1) {
-                    { WaypointHandle(vm, index, grab) }
+                    { WaypointHandle(vm, index, modifier = grab) }
                 } else {
                     null
                 },
@@ -231,12 +231,12 @@ private fun WaypointRow(
     }
 }
 
-/** 左側握把：按住拖曳排序（[grab]），點一下開選單直接移到最上面、最下面或移一格。 */
+/** 左側握把：按住拖曳排序（手勢由 [modifier] 帶入），點一下開選單直接移到最上面、最下面或移一格。 */
 @Composable
-private fun WaypointHandle(vm: DriftViewModel, index: Int, grab: Modifier) {
+private fun WaypointHandle(vm: DriftViewModel, index: Int, modifier: Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(
-        modifier = grab.size(ROW_HEIGHT).clickable(role = Role.Button) { open = true },
+        modifier = modifier.size(ROW_HEIGHT).clickable(role = Role.Button) { open = true },
         contentAlignment = Alignment.Center
     ) {
         Icon(
