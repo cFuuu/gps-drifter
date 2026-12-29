@@ -27,10 +27,12 @@
   <string name="current_position">Current position</string>
   <string name="copy_coordinates">Copy coordinates</string>
   <string name="leg_to_next">To point %1$d: %2$s</string>
-  <string name="waypoint_drag">Drag point %1$d to reorder</string>
+  <string name="waypoint_drag">Drag point %1$d to reorder, or tap for move options</string>
   <string name="waypoint_remove">Remove point %1$d</string>
+  <string name="waypoint_top">Move to top</string>
   <string name="waypoint_up">Move up</string>
   <string name="waypoint_down">Move down</string>
+  <string name="waypoint_bottom">Move to bottom</string>
   <string name="pick_route">Choose a saved route</string>
   <string name="pick_place">Choose a saved place</string>
   <string name="pick_saved_legend">Choose a saved route or place</string>

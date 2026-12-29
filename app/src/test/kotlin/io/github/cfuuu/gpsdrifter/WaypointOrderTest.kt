@@ -1,6 +1,7 @@
 package io.github.cfuuu.gpsdrifter
 
 import io.github.cfuuu.gpsdrifter.simulation.GeoPoint
+import io.github.cfuuu.gpsdrifter.ui.map.WaypointMove
 import io.github.cfuuu.gpsdrifter.ui.map.dropIndex
 import io.github.cfuuu.gpsdrifter.ui.state.DriftViewModel
 import org.junit.Assert.assertEquals
@@ -35,5 +36,19 @@ class WaypointOrderTest {
         assertEquals(2, dropIndex(from = 1, offsetPx = 60f, rowPx = 100f, count = 4))
         assertEquals(3, dropIndex(from = 1, offsetPx = 900f, rowPx = 100f, count = 4))
         assertEquals(0, dropIndex(from = 1, offsetPx = -900f, rowPx = 100f, count = 4))
+    }
+
+    @Test
+    fun menuMovesToEitherEnd() {
+        vm.reorderAnchor(2, WaypointMove.TOP.target(2, 4)!!)
+        assertEquals(listOf(2, 0, 1, 3), order())
+        vm.reorderAnchor(1, WaypointMove.BOTTOM.target(1, 4)!!)
+        assertEquals(listOf(2, 1, 3, 0), order())
+    }
+
+    @Test
+    fun menuDisablesMovesPastTheEnds() {
+        assertEquals(listOf(null, null, 1, 3), WaypointMove.entries.map { it.target(0, 4) })
+        assertEquals(listOf(0, 2, null, null), WaypointMove.entries.map { it.target(3, 4) })
     }
 }

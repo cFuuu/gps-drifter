@@ -1,7 +1,10 @@
 package io.github.cfuuu.gpsdrifter.ui.map
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +17,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,17 +28,24 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -103,7 +115,23 @@ private class WaypointDrag(private val rowPx: Float) {
 internal fun dropIndex(from: Int, offsetPx: Float, rowPx: Float, count: Int): Int =
     (from + (offsetPx / rowPx).roundToInt()).coerceIn(0, (count - 1).coerceAtLeast(0))
 
-/** 路徑點清單：編號、到下一點的距離、刪除，並可按住左側握把拖曳排序。[onRemove] 由地圖頁先確認再刪除。 */
+/** 不用拖曳的移動方式。 */
+internal enum class WaypointMove(val label: Int) {
+    TOP(R.string.waypoint_top),
+    UP(R.string.waypoint_up),
+    DOWN(R.string.waypoint_down),
+    BOTTOM(R.string.waypoint_bottom);
+
+    /** 第 [index] 點移動後的位置；已經在頂或底、不能再移時為 null。 */
+    fun target(index: Int, count: Int): Int? = when (this) {
+        TOP -> 0
+        UP -> index - 1
+        DOWN -> index + 1
+        BOTTOM -> count - 1
+    }.takeIf { it in 0 until count && it != index }
+}
+
+/** 路徑點清單：編號、到下一點的距離、刪除，並可按住左側握把拖曳排序，或點一下握把選擇移動方式。[onRemove] 由地圖頁先確認再刪除。 */
 @Composable
 internal fun WaypointList(vm: DriftViewModel, editable: Boolean, onRemove: (Int) -> Unit) {
     val points = vm.anchors
@@ -122,18 +150,16 @@ internal fun WaypointList(vm: DriftViewModel, editable: Boolean, onRemove: (Int)
     Column(modifier = Modifier.onGloballyPositioned { listTop = it.positionInWindow().y }) {
         points.indices.forEach { index ->
             val grab = Modifier.pointerInput(drag, index) {
-                detectVerticalDragGestures(
-                    onDragStart = { drag.start(index) },
-                    onDragCancel = { drag.stop() },
-                    onDragEnd = {
+                detectRowDrag(
+                    onStart = { drag.start(index) },
+                    onMove = drag::move,
+                    onCancel = drag::stop,
+                    onEnd = {
                         val to = drag.target(points.size)
                         drag.stop()
                         vm.reorderAnchor(index, to)
                     }
-                ) { change, delta ->
-                    change.consume()
-                    drag.move(delta)
-                }
+                )
             }
             WaypointRow(
                 text = legText(index, points.size, legs[index]),
@@ -142,10 +168,48 @@ internal fun WaypointList(vm: DriftViewModel, editable: Boolean, onRemove: (Int)
                     .zIndex(if (drag.from == index) 1f else 0f)
                     .offset { IntOffset(0, drag.shiftOf(index, points.size)) }
                     .reorderActions(vm, index, editable),
-                grab = grab.takeIf { editable && points.size > 1 },
+                handle = if (editable && points.size > 1) {
+                    { WaypointHandle(vm, index, modifier = grab) }
+                } else {
+                    null
+                },
                 onRemove = { onRemove(index) }.takeIf { editable }
             )
         }
+    }
+}
+
+/**
+ * 上下拖曳一列。開始後這根手指的事件全部吃掉，包含只有橫移或沒移動的：
+ * detectVerticalDragGestures 會放過這些事件，外層的捲動容器就中途接手而拉動面板，讓落點跑掉。
+ */
+private suspend fun PointerInputScope.detectRowDrag(
+    onStart: () -> Unit,
+    onMove: (Float) -> Unit,
+    onCancel: () -> Unit,
+    onEnd: () -> Unit
+) = awaitEachGesture {
+    val down = awaitFirstDown(requireUnconsumed = false)
+    var overSlop = 0f
+    val first = awaitVerticalTouchSlopOrCancellation(down.id) { change, over ->
+        change.consume()
+        overSlop = over
+    } ?: return@awaitEachGesture
+    onStart()
+    onMove(overSlop)
+    if (dragUntilUp(first.id, onMove)) onEnd() else onCancel()
+}
+
+/** 跟著 [id] 這根手指直到放開；被系統取消時回傳 false。 */
+private suspend fun AwaitPointerEventScope.dragUntilUp(id: PointerId, onMove: (Float) -> Unit): Boolean {
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.firstOrNull { it.id == id }
+        if (change == null || change.isConsumed) return false
+        val delta = change.positionChange().y
+        event.changes.forEach { it.consume() }
+        if (change.changedToUpIgnoreConsumed()) return true
+        onMove(delta)
     }
 }
 
@@ -167,22 +231,20 @@ private fun legText(index: Int, count: Int, meters: Double?): String? = meters?.
 }
 
 @Composable
-private fun WaypointRow(text: String?, number: Int, modifier: Modifier, grab: Modifier?, onRemove: (() -> Unit)?) {
+private fun WaypointRow(
+    text: String?,
+    number: Int,
+    modifier: Modifier,
+    handle: (@Composable () -> Unit)?,
+    onRemove: (() -> Unit)?
+) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier.fillMaxWidth().height(ROW_HEIGHT).background(scheme.surfaceContainer),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (grab != null) {
-            Box(modifier = grab.size(ROW_HEIGHT), contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Filled.DragHandle,
-                    contentDescription = stringResource(R.string.waypoint_drag, number),
-                    tint = scheme.onSurfaceVariant
-                )
-            }
-        }
+        handle?.invoke()
         Box(
             modifier = Modifier.size(BADGE_SIZE).clip(CircleShape).background(scheme.primary),
             contentAlignment = Alignment.Center
@@ -208,15 +270,42 @@ private fun WaypointRow(text: String?, number: Int, modifier: Modifier, grab: Mo
     }
 }
 
-/** 不方便拖曳時（例如螢幕閱讀器）改用「上移」「下移」動作排序。 */
+/** 左側握把：按住拖曳排序（手勢由 [modifier] 帶入），點一下開選單直接移到最上面、最下面或移一格。 */
+@Composable
+private fun WaypointHandle(vm: DriftViewModel, index: Int, modifier: Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier.size(ROW_HEIGHT).clickable(role = Role.Button) { open = true },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Filled.DragHandle,
+            contentDescription = stringResource(R.string.waypoint_drag, index + 1),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            WaypointMove.entries.forEach { move ->
+                val to = move.target(index, vm.anchors.size)
+                DropdownMenuItem(
+                    text = { Text(stringResource(move.label)) },
+                    enabled = to != null,
+                    onClick = {
+                        open = false
+                        to?.let { vm.reorderAnchor(index, it) }
+                    }
+                )
+            }
+        }
+    }
+}
+
+/** 不方便拖曳時（例如螢幕閱讀器）改用動作選單排序，選項和握把的選單相同。 */
 @Composable
 private fun Modifier.reorderActions(vm: DriftViewModel, index: Int, editable: Boolean): Modifier {
     if (!editable) return this
-    val up = stringResource(R.string.waypoint_up)
-    val down = stringResource(R.string.waypoint_down)
-    val actions = buildList {
-        if (index > 0) add(moveAction(up) { vm.reorderAnchor(index, index - 1) })
-        if (index < vm.anchors.lastIndex) add(moveAction(down) { vm.reorderAnchor(index, index + 1) })
+    val actions = WaypointMove.entries.mapNotNull { move ->
+        val label = stringResource(move.label)
+        move.target(index, vm.anchors.size)?.let { to -> moveAction(label) { vm.reorderAnchor(index, to) } }
     }
     return semantics(mergeDescendants = false) { customActions = actions }
 }
