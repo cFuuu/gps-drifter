@@ -72,12 +72,23 @@ private class WaypointDrag(private val rowPx: Float) {
         private set
     private var offsetPx by mutableFloatStateOf(0f)
 
+    /** 手指從抓起處移動多遠，不含自動捲動補回的位移。 */
+    var fingerPx = 0f
+        private set
+
     fun start(index: Int) {
         from = index
         offsetPx = 0f
+        fingerPx = 0f
     }
 
     fun move(deltaPx: Float) {
+        fingerPx += deltaPx
+        offsetPx += deltaPx
+    }
+
+    /** 內容自動捲動了 [deltaPx]，補回位移讓列留在手指下。 */
+    fun scrolled(deltaPx: Float) {
         offsetPx += deltaPx
     }
 
@@ -221,7 +232,13 @@ private fun AutoScrollWhileDragging(drag: WaypointDrag, listTop: () -> Float) {
     LaunchedEffect(panel, drag, drag.active) {
         if (!drag.active) return@LaunchedEffect
         val (edge, speed) = with(density) { SCROLL_EDGE.toPx() to SCROLL_SPEED.toPx() }
-        panel.autoScroll(edge, speed, centerY = { listTop() + drag.centerPx }, onScrolled = drag::move)
+        panel.autoScroll(
+            edge,
+            speed,
+            centerY = { listTop() + drag.centerPx },
+            fingerMoved = { drag.fingerPx },
+            onScrolled = drag::scrolled
+        )
     }
 }
 
